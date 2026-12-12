@@ -1,0 +1,425 @@
+package com.example.telegramstorage.ui.settings
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.telegramstorage.R
+import com.example.telegramstorage.backup.AutoBackup
+import com.example.telegramstorage.data.DustPolicy
+import com.example.telegramstorage.data.FileCategory
+import com.example.telegramstorage.data.TelegramRepository
+import com.example.telegramstorage.data.ThumbnailLoader
+import com.example.telegramstorage.data.UploadFormat
+import com.example.telegramstorage.databinding.ActivitySettingsBinding
+import com.example.telegramstorage.net.NetworkPolicy
+import com.example.telegramstorage.security.AppLock
+import com.example.telegramstorage.security.LockActivity
+import com.example.telegramstorage.ui.applySystemBarPadding
+import com.example.telegramstorage.ui.auth.AuthInputValidation
+import com.example.telegramstorage.ui.auth.AuthViewModel
+import com.example.telegramstorage.ui.displayText
+import com.example.telegramstorage.ui.main.UploadHand
+import com.example.telegramstorage.ui.release.ReleaseHubActivity
+import com.example.telegramstorage.upload.UploadWorker
+import com.example.telegramstorage.vault.VaultRoutes
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+@AndroidEntryPoint
+class SettingsActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivitySettingsBinding
+    @Inject lateinit var repository: TelegramRepository
+    @Inject lateinit var thumbnailLoader: ThumbnailLoader
+    private val viewModel: AuthViewModel by viewModels()
+    private val settingsViewModel: SettingsViewModel by viewModels()
+
+    private var autoBackupSwitchBusy = false
+
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            if (AutoBackup.hasPermission(this) && AutoBackup.enable(this)) {
+                syncAutoBackupSwitch()
+                updatePartialAccessNotice()
+                Toast.makeText(
+                    this,
+                    if (AutoBackup.hasPartialAccessOnly(this)) R.string.auto_backup_partial_on else R.string.auto_backup_on,
+                    Toast.LENGTH_LONG,
+                ).show()
+            } else {
+                syncAutoBackupSwitch()
+                Toast.makeText(this, R.string.auto_backup_permission_needed, Toast.LENGTH_LONG).show()
+            }
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (savedInstanceState != null) {
+            pendingEnable = savedInstanceState.getBoolean(STATE_PENDING_ENABLE, false)
+        }
+        binding = ActivitySettingsBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        binding.root.applySystemBarPadding()
+
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        binding.saveCredentialsButton.setOnClickListener {
+            val apiIdRaw = binding.apiIdInput.text?.toString().orEmpty().trim()
+            val apiHash = binding.apiHashInput.text?.toString().orEmpty().trim()
+            val parsedApiId = AuthInputValidation.apiId(apiIdRaw)
+            if (parsedApiId == null || !AuthInputValidation.apiHash(apiHash)) {
+                Toast.makeText(this, R.string.auth_need_credentials, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            viewModel.saveCredentials(parsedApiId, apiHash)
+            binding.apiIdInput.text?.clear()
+            binding.apiHashInput.text?.clear()
+            Toast.makeText(this, R.string.settings_credentials_saved, Toast.LENGTH_SHORT).show()
+        }
+
+        updatePartialAccessNotice()
+        syncAutoBackupSwitch()
+        binding.autoBackupSwitch.setOnCheckedChangeListener { _, checked ->
+            if (autoBackupSwitchBusy) return@setOnCheckedChangeListener
+            if (checked) {
+                if (AutoBackup.hasPermission(this)) {
+                    if (!AutoBackup.isEnabled(this)) {
+                        if (AutoBackup.enable(this)) {
+                            Toast.makeText(this, R.string.auto_backup_on, Toast.LENGTH_SHORT).show()
+                        } else {
+                            syncAutoBackupSwitch()
+                            Toast.makeText(this, R.string.auto_backup_permission_needed, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                } else {
+                    AppLock.expectReturn() // coming back from the permission screen is not "leaving the app"
+                    permissionLauncher.launch(AutoBackup.requiredPermissions())
+                }
+            } else {
+                AutoBackup.disable(this)
+                Toast.makeText(this, R.string.auto_backup_off, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // Wi-Fi only (default ON).
+        binding.wifiOnlySwitch.isChecked = NetworkPolicy.isWifiOnly(this)
+        binding.wifiOnlySwitch.setOnCheckedChangeListener { _, checked ->
+            NetworkPolicy.setWifiOnly(this, checked)
+            AutoBackup.onNetworkPolicyChanged(this)
+            UploadWorker.schedule(this, replace = true) // queued uploads pick up the new Wi-Fi rule
+        }
+
+        // Photos/videos as real media (default ON) or as original files.
+        binding.mediaFormatSwitch.isChecked = UploadFormat.asMedia(this)
+        binding.mediaFormatSwitch.setOnCheckedChangeListener { _, checked ->
+            UploadFormat.setAsMedia(this, checked)
+        }
+
+        binding.openVaultButton.setOnClickListener {
+            startActivity(VaultRoutes.browser(this))
+        }
+        binding.securityToolsButton.setOnClickListener {
+            startActivity(Intent(this, ReleaseHubActivity::class.java))
+        }
+
+        setUpAppLock()
+        setUpHand()
+        setUpDust()
+
+        binding.clearPreviewButton.setOnClickListener {
+            binding.clearPreviewButton.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    repository.clearPreviewCache()
+                    thumbnailLoader.clearMemory()
+                    Toast.makeText(this@SettingsActivity, R.string.settings_previews_cleared, Toast.LENGTH_SHORT).show()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Toast.makeText(this@SettingsActivity, e.displayText().resolve(this@SettingsActivity), Toast.LENGTH_LONG).show()
+                } finally {
+                    binding.clearPreviewButton.isEnabled = true
+                }
+            }
+        }
+
+        binding.setupChannelsButton.setOnClickListener {
+            settingsViewModel.setupChannels()
+        }
+
+        binding.chooseChannelButton.setOnClickListener { chooseCategoryForChannel() }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    settingsViewModel.busy.collect { busy ->
+                        binding.setupChannelsButton.isEnabled = !busy
+                        binding.chooseChannelButton.isEnabled = !busy
+                    }
+                }
+                launch {
+                    settingsViewModel.messages.collect {
+                        Toast.makeText(this@SettingsActivity, it.resolve(this@SettingsActivity), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
+        binding.logoutButton.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.logout_confirm_title)
+                .setMessage(R.string.logout_confirm_message)
+                .setPositiveButton(R.string.auth_logout) { _, _ ->
+                    viewModel.logOut()
+                    finish()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PENDING_ENABLE, pendingEnable)
+    }
+
+    private fun syncAutoBackupSwitch() {
+        autoBackupSwitchBusy = true
+        binding.autoBackupSwitch.isChecked = AutoBackup.isEnabled(this) && AutoBackup.hasPermission(this)
+        autoBackupSwitchBusy = false
+    }
+
+    // ---- Dust ----
+
+    private fun dustLabel(months: Int): String = when (months) {
+        6 -> getString(R.string.dust_6)
+        12 -> getString(R.string.dust_12)
+        24 -> getString(R.string.dust_24)
+        else -> "$months months"
+    }
+
+    private fun setUpDust() {
+        fun render() {
+            binding.dustButton.text = getString(
+                R.string.settings_dust_button,
+                dustLabel(DustPolicy.months(this)),
+            )
+        }
+        render()
+        binding.dustButton.setOnClickListener {
+            val choices = DustPolicy.CHOICES_MONTHS
+            val current = choices.indexOf(DustPolicy.months(this)).coerceAtLeast(0)
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.settings_dust_title)
+                .setSingleChoiceItems(choices.map { dustLabel(it) }.toTypedArray(), current) { dialog, which ->
+                    DustPolicy.setMonths(this, choices[which])
+                    render()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    // ---- Upload button position ----
+
+    private fun handLabel(h: UploadHand) = getString(
+        when (h) {
+            UploadHand.LEFT -> R.string.hand_left
+            UploadHand.CENTER -> R.string.hand_center
+            UploadHand.RIGHT -> R.string.hand_right
+        },
+    )
+
+    private fun setUpHand() {
+        val hands = UploadHand.values()
+        fun render() {
+            binding.handButton.text = getString(
+                R.string.settings_hand_button,
+                handLabel(UploadHand.get(this)),
+            )
+        }
+        render()
+        binding.handButton.setOnClickListener {
+            val current = hands.indexOf(UploadHand.get(this))
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.settings_hand_title)
+                .setSingleChoiceItems(hands.map { handLabel(it) }.toTypedArray(), current) { dialog, which ->
+                    UploadHand.set(this, hands[which])
+                    render()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    // ---- Security: app lock ----
+
+    private var lockSwitchBusy = false
+    private var pendingEnable = false
+
+    /** Result of the unlock prompt opened before turning the lock on or off. */
+    private val lockResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            if (pendingEnable) AppLock.enable() else AppLock.disable()
+        }
+        renderAppLock()
+    }
+
+    private fun setUpAppLock() {
+        renderAppLock()
+        binding.appLockSwitch.setOnCheckedChangeListener { _, checked ->
+            if (lockSwitchBusy || checked == AppLock.isEnabled()) return@setOnCheckedChangeListener
+            if (checked && !AppLock.canUseDeviceLock(this)) {
+                renderAppLock() // put the switch back to off
+                showNoScreenLockDialog()
+                return@setOnCheckedChangeListener
+            }
+            // Both ways need one successful unlock first: it proves the unlock works before the app
+            // can lock you out, and stops someone with the phone open from just turning the lock off.
+            pendingEnable = checked
+            lockResult.launch(LockActivity.intent(this, LockActivity.MODE_CONFIRM))
+        }
+        binding.lockTimeoutButton.setOnClickListener {
+            val timeouts = AppLock.TIMEOUTS_SECONDS
+            val labels = timeouts.map { timeoutLabel(it) }.toTypedArray()
+            val current = timeouts.indexOf(AppLock.timeoutSeconds()).coerceAtLeast(0)
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.settings_lock_timeout_title)
+                .setSingleChoiceItems(labels, current) { dialog, which ->
+                    AppLock.setTimeoutSeconds(timeouts[which])
+                    renderAppLock()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+        binding.hideRecentsSwitch.setOnCheckedChangeListener { _, checked ->
+            if (lockSwitchBusy) return@setOnCheckedChangeListener
+            AppLock.setHidePreview(checked)
+            AppLock.refreshWindow(this)
+        }
+    }
+
+    private fun timeoutLabel(seconds: Int): String = when (seconds) {
+        0 -> getString(R.string.lock_timeout_immediately)
+        30 -> getString(R.string.lock_timeout_30s)
+        60 -> getString(R.string.lock_timeout_1min)
+        300 -> getString(R.string.lock_timeout_5min)
+        else -> if (seconds % 60 == 0 && seconds > 0) {
+            getString(R.string.progress_minutes, seconds / 60)
+        } else {
+            getString(R.string.progress_seconds, seconds.coerceAtLeast(0))
+        }
+    }
+
+    /** The app lock uses the phone's screen lock, so without one it cannot be turned on. */
+    private fun showNoScreenLockDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_lock_title)
+            .setMessage(R.string.settings_lock_no_screen_lock)
+            .setPositiveButton(R.string.settings_lock_open_phone_settings) { _, _ ->
+                try {
+                    startActivity(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    Toast.makeText(this, R.string.error_unknown, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /** Make the controls show the real state (also after the unlock prompt closed). */
+    private fun renderAppLock() {
+        lockSwitchBusy = true
+        val on = AppLock.isEnabled()
+        binding.appLockSwitch.isChecked = on
+        binding.lockTimeoutButton.visibility = if (on) View.VISIBLE else View.GONE
+        binding.lockTimeoutButton.text =
+            getString(R.string.settings_lock_timeout, timeoutLabel(AppLock.timeoutSeconds()))
+        binding.hideRecentsSwitch.isChecked = AppLock.isHidePreview()
+        lockSwitchBusy = false
+    }
+
+    // ---- Use an existing Telegram channel for a category ----
+
+    private fun chooseCategoryForChannel() {
+        val categories = FileCategory.values().toList()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.choose_channel_category_title)
+            .setItems(categories.map { it.label(resources) }.toTypedArray()) { _, which -> pickChannelFor(categories[which]) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun pickChannelFor(category: FileCategory) {
+        lifecycleScope.launch {
+            val channels = settingsViewModel.loadChannels() ?: return@launch
+            if (channels.isEmpty()) {
+                Toast.makeText(this@SettingsActivity, R.string.choose_channel_none, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            MaterialAlertDialogBuilder(this@SettingsActivity)
+                .setTitle(R.string.choose_channel_title)
+                .setItems(channels.map { it.title }.toTypedArray()) { _, which ->
+                    confirmUseChannel(category, channels[which])
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun confirmUseChannel(category: FileCategory, choice: TelegramRepository.ChannelChoice) {
+        val categoryLabel = category.label(resources)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.choose_channel_confirm_title, categoryLabel))
+            .setMessage(getString(R.string.choose_channel_confirm_message, categoryLabel, choice.title))
+            .setPositiveButton(R.string.choose_channel_switch) { _, _ ->
+                settingsViewModel.useExistingChannel(category, choice)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val guestMode = getSharedPreferences("guest_mode", MODE_PRIVATE).getBoolean("enabled", false)
+        binding.vaultToolsCard.visibility = if (guestMode) View.GONE else View.VISIBLE
+        syncAutoBackupSwitch()
+        renderAppLock()
+        updatePartialAccessNotice() // the user may have changed photo access in system settings
+    }
+
+    /** Android 14 "Select photos": backup only sees what was picked, so say so instead of failing quietly. */
+    private fun updatePartialAccessNotice() {
+        binding.partialAccessNotice.visibility =
+            if (AutoBackup.isEnabled(this) && AutoBackup.hasPartialAccessOnly(this)) View.VISIBLE
+            else View.GONE
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+
+    companion object {
+        private const val STATE_PENDING_ENABLE = "pending_enable"
+    }
+}

@@ -1,0 +1,5 @@
+{
+  "summary":  "Security review summary and verification walkthrough covering the Android-exclusive Kotlin UI + Rust cryptography core (libvault_crypto.so), TDLib InputMessageDocument vault upload routing, Argon2id key derivation, buffered 64 KiB XChaCha20-Poly1305 file streaming, and resolved audit findings.",
+  "updatedAt":  "2026-11-29T06:18:11.034284543Z",
+  "userFacing":  true
+}

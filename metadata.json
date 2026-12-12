@@ -1,0 +1,5 @@
+{
+  "name": "Telegram Storage",
+  "description": "Your private cloud, powered by your own Telegram account. Browse categories, track dusty files, view storage & calendar timelines, and protect files in an encrypted vault.",
+  "requestFramePermissions": []
+}

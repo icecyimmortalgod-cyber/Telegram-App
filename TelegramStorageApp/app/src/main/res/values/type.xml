@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Text scale. Font: system sans-serif (Roboto); semibold = sans-serif-medium. -->
+    <style name="Text" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- Screen title: 22sp bold -->
+    <style name="Text.ScreenTitle">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Section header: 17sp bold -->
+    <style name="Text.Section">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Row name: 13sp semibold -->
+    <style name="Text.Row">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- Buttons: 13sp semibold (colour comes from the button) -->
+    <style name="Text.Button">
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <!-- Body: 13sp -->
+    <style name="Text.Body">
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- Metadata and hints: 11sp -->
+    <style name="Text.Meta">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/mute</item>
+    </style>
+
+    <!-- Tile counts and small chips: 10sp (colour set per element) -->
+    <style name="Text.Tile">
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- Storage total on the glass card: 30sp bold, dark ink -->
+    <style name="Text.StorageTotal">
+        <item name="android:textSize">30sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <!-- Category tile label: 11sp semibold -->
+    <style name="Text.TileLabel">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

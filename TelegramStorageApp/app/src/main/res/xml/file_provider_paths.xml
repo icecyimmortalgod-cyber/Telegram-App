@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only staged files explicitly shared into the upload inbox are exposed from internal storage. -->
+    <files-path name="shared_inbox" path="shared_inbox/" />
+    <!-- Ephemeral decrypted Vault files are served exclusively via FileProvider with FLAG_GRANT_READ_URI_PERMISSION and auto-wiped in Rust onStop. -->
+    <cache-path name="vault_temp" path="vault_temp/" />
+    <!-- "Safe share": temporary copies handed to other apps; deleted when the share ends or expires. -->
+    <cache-path name="safe_share" path="safe_share/" />
+    <!-- Legacy pre-Android-10 downloads are kept under app-specific external storage. -->
+    <external-files-path name="external_downloads" path="." />
+</paths>

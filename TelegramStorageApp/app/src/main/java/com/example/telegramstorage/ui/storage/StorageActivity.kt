@@ -1,0 +1,298 @@
+package com.example.telegramstorage.ui.storage
+
+import android.Manifest
+import android.app.Activity
+import android.app.RecoverableSecurityException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
+import android.text.format.Formatter
+import android.view.View
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.telegramstorage.R
+import com.example.telegramstorage.backup.AutoBackup
+import com.example.telegramstorage.data.FileCategory
+import com.example.telegramstorage.data.FreeUpResult
+import com.example.telegramstorage.data.FreeUpSpace
+import com.example.telegramstorage.data.LocalMedia
+import com.example.telegramstorage.data.TelegramRepository
+import com.example.telegramstorage.data.ThumbnailLoader
+import com.example.telegramstorage.databinding.ActivityStorageBinding
+import com.example.telegramstorage.ui.applySystemBarPadding
+import com.example.telegramstorage.ui.displayText
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * What is stored in Telegram, per category, how much cache the app keeps on this phone, and
+ * "Free up space": removing phone copies of photos and videos that are already safe in Telegram.
+ */
+@AndroidEntryPoint
+class StorageActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityStorageBinding
+    private var loadJob: Job? = null
+    private var freeUpJob: Job? = null
+    private var freeUp: FreeUpResult = FreeUpResult.EMPTY
+
+    /** Phone copies still waiting to be removed (Android 9/10 remove one by one). */
+    private var pendingRemoval: List<LocalMedia> = emptyList()
+    private var pendingBytes: Long = 0L
+
+    private val mediaPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        scanFreeUp()
+    }
+
+    private val legacyWritePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) removeOneByOne() else finishRemoval(removedAll = false)
+    }
+
+    /** Android 11+: the system's "move to bin" dialog. Android 10: the per-file "allow" dialog. */
+    private val systemRemoval = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        if (Build.VERSION.SDK_INT >= 30) {
+            if (result.resultCode == Activity.RESULT_OK) finishRemoval(removedAll = true) else toast(getString(R.string.free_up_cancelled))
+            scanFreeUp()
+        } else if (result.resultCode == Activity.RESULT_OK) {
+            removeOneByOne()
+        } else {
+            finishRemoval(removedAll = false)
+        }
+    }
+
+    @Inject
+    lateinit var repository: TelegramRepository
+
+    @Inject
+    lateinit var thumbnailLoader: ThumbnailLoader
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityStorageBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        binding.root.applySystemBarPadding()
+
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        binding.backupHealthButton.setOnClickListener {
+            startActivity(Intent(this, BackupHealthActivity::class.java))
+        }
+        binding.trashButton.setOnClickListener {
+            startActivity(Intent(this, com.example.telegramstorage.ui.trash.TrashActivity::class.java))
+        }
+        binding.safeShareButton.setOnClickListener {
+            startActivity(Intent(this, com.example.telegramstorage.ui.share.SafeSharesActivity::class.java))
+        }
+        binding.smartCleanupButton.setOnClickListener {
+            startActivity(Intent(this, SmartCleanupActivity::class.java))
+        }
+
+        binding.clearCacheButton.setOnClickListener {
+            binding.clearCacheButton.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    repository.clearPreviewCache()
+                    thumbnailLoader.clearMemory()
+                    Toast.makeText(this@StorageActivity, R.string.settings_previews_cleared, Toast.LENGTH_SHORT).show()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Toast.makeText(this@StorageActivity, e.displayText().resolve(this@StorageActivity), Toast.LENGTH_LONG).show()
+                } finally {
+                    binding.clearCacheButton.isEnabled = true
+                }
+                load()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        load()
+        scanFreeUp()
+    }
+
+    // ---- Free up space ------------------------------------------------------
+
+    private fun scanFreeUp() {
+        freeUpJob?.cancel()
+        binding.freeUpButton.setOnClickListener(null)
+        if (!AutoBackup.hasPermission(this)) {
+            binding.freeUpText.setText(R.string.free_up_need_permission)
+            binding.freeUpButton.setText(R.string.free_up_button_permission)
+            binding.freeUpButton.isEnabled = true
+            binding.freeUpButton.setOnClickListener { mediaPermission.launch(AutoBackup.requiredPermissions()) }
+            return
+        }
+        binding.freeUpText.setText(R.string.free_up_checking)
+        binding.freeUpButton.setText(R.string.free_up_button_idle)
+        binding.freeUpButton.isEnabled = false
+        freeUpJob = lifecycleScope.launch {
+            try {
+                val result = FreeUpSpace(applicationContext, repository).scan { done, total ->
+                    if (total > 0) {
+                        runOnUiThread { binding.freeUpText.text = getString(R.string.free_up_checking_progress, done, total) }
+                    }
+                }
+                showFreeUp(result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                binding.freeUpText.text = e.displayText().resolve(this@StorageActivity)
+            }
+        }
+    }
+
+    private fun showFreeUp(result: FreeUpResult) {
+        freeUp = result
+        if (result.isEmpty) {
+            binding.freeUpText.setText(R.string.free_up_nothing)
+            binding.freeUpButton.setText(R.string.free_up_button_idle)
+            binding.freeUpButton.isEnabled = false
+            return
+        }
+        val size = Formatter.formatShortFileSize(this, result.bytes)
+        binding.freeUpText.text = getString(R.string.free_up_found, itemsText(result.items.size), size)
+        binding.freeUpButton.text = getString(R.string.free_up_button_amount, size)
+        binding.freeUpButton.isEnabled = true
+        binding.freeUpButton.setOnClickListener { confirmFreeUp() }
+    }
+
+    private fun itemsText(count: Int) = resources.getQuantityString(R.plurals.free_up_items, count, count)
+
+    private fun confirmFreeUp() {
+        val result = freeUp.takeIf { !it.isEmpty } ?: return
+        val size = Formatter.formatShortFileSize(this, result.bytes)
+        var message = getString(R.string.free_up_confirm_message, itemsText(result.items.size), size)
+        if (Build.VERSION.SDK_INT >= 30) message += "\n\n" + getString(R.string.free_up_confirm_bin_note)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.free_up_confirm_title)
+            .setMessage(message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.free_up_confirm_action) { _, _ -> startRemoval(result) }
+            .show()
+    }
+
+    private fun startRemoval(result: FreeUpResult) {
+        pendingRemoval = result.items
+        pendingBytes = result.bytes
+        binding.freeUpButton.isEnabled = false
+        val uris: List<Uri> = result.items.map { it.uri }
+        when {
+            // Android 11+: one system dialog moves everything to the phone's bin (restorable for ~30 days).
+            Build.VERSION.SDK_INT >= 30 -> {
+                val request = MediaStore.createTrashRequest(contentResolver, uris, true)
+                systemRemoval.launch(IntentSenderRequest.Builder(request.intentSender).build())
+            }
+            // Android 9 and older need the storage permission to delete gallery files.
+            Build.VERSION.SDK_INT < 29 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED ->
+                legacyWritePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            else -> removeOneByOne()
+        }
+    }
+
+    /** Android 10 and older: remove files one at a time; Android 10 may ask "allow?" for some of them. */
+    private fun removeOneByOne() {
+        lifecycleScope.launch {
+            val remaining = pendingRemoval.toMutableList()
+            var failed = false
+            while (remaining.isNotEmpty()) {
+                val item = remaining.first()
+                try {
+                    withContext(Dispatchers.IO) { contentResolver.delete(item.uri, null, null) }
+                    remaining.removeAt(0)
+                } catch (e: SecurityException) {
+                    if (Build.VERSION.SDK_INT >= 29 && e is RecoverableSecurityException) {
+                        pendingRemoval = remaining
+                        systemRemoval.launch(IntentSenderRequest.Builder(e.userAction.actionIntent.intentSender).build())
+                        return@launch
+                    }
+                    failed = true
+                    remaining.removeAt(0)
+                }
+            }
+            pendingRemoval = emptyList()
+            finishRemoval(removedAll = !failed)
+        }
+    }
+
+    private fun finishRemoval(removedAll: Boolean) {
+        pendingRemoval = emptyList()
+        if (removedAll) {
+            toast(getString(R.string.free_up_done, Formatter.formatShortFileSize(this, pendingBytes)))
+        } else {
+            toast(getString(R.string.free_up_failed))
+        }
+        if (Build.VERSION.SDK_INT < 30) scanFreeUp()
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    private fun load() {
+        loadJob?.cancel()
+        loadJob = lifecycleScope.launch {
+            try {
+                val usage = repository.usageByCategory().associateBy { it.category }
+                val rows = FileCategory.values().mapNotNull { usage[it] }
+                val totalFiles = rows.sumOf { it.fileCount }
+                val totalBytes = rows.sumOf { it.bytes.coerceAtLeast(0L) }
+                val padV = (8 * resources.displayMetrics.density).toInt()
+                binding.categoryList.removeAllViews()
+                for (u in rows) {
+                    val row = TextView(this@StorageActivity).apply {
+                        textSize = 15f
+                        setTextColor(getColor(R.color.on_surface))
+                        setPadding(0, padV, 0, padV)
+                        text = getString(
+                            R.string.storage_row,
+                            u.category.label(resources),
+                            resources.getQuantityString(R.plurals.storage_files, u.fileCount, u.fileCount),
+                            Formatter.formatShortFileSize(this@StorageActivity, u.bytes.coerceAtLeast(0L)),
+                        )
+                    }
+                    binding.categoryList.addView(row)
+                }
+                binding.totalText.text = getString(
+                    R.string.storage_total,
+                    Formatter.formatShortFileSize(this@StorageActivity, totalBytes),
+                    resources.getQuantityString(R.plurals.storage_files, totalFiles, totalFiles),
+                )
+                binding.emptyText.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+
+                val cache = repository.tdlibCacheBytes()?.coerceAtLeast(0L)
+                binding.cacheText.text = getString(
+                    R.string.storage_cache_size,
+                    cache?.let { Formatter.formatShortFileSize(this@StorageActivity, it) } ?: "\u2014",
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(this@StorageActivity, e.displayText().resolve(this@StorageActivity), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+}

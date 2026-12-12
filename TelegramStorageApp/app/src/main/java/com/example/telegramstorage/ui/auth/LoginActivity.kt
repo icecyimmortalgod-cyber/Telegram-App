@@ -1,0 +1,319 @@
+package com.example.telegramstorage.ui.auth
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.telegramstorage.R
+import com.example.telegramstorage.api.AuthState
+import com.example.telegramstorage.databinding.ActivityLoginBinding
+import com.example.telegramstorage.ui.main.MainActivity
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+
+@AndroidEntryPoint
+class LoginActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityLoginBinding
+    private val viewModel: AuthViewModel by viewModels()
+    private var resetDialog: AlertDialog? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Protect API hash, verification code, and 2FA password from screenshots and recents snapshots.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        enableEdgeToEdge()
+
+        binding = ActivityLoginBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        applyEdgeToEdgeInsets()
+        bindInputErrorClearing()
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.errors.collect { msg ->
+                        showInlineOrToastError(msg)
+                    }
+                }
+                launch {
+                    viewModel.codeResent.collect {
+                        Toast.makeText(this@LoginActivity, R.string.auth_code_resent, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                launch {
+                    viewModel.inFlight.collect { busy ->
+                        applyBusyState(busy, viewModel.authState.value)
+                    }
+                }
+                launch {
+                    viewModel.authState.collect { state ->
+                        renderState(state)
+                    }
+                }
+            }
+        }
+
+        binding.saveCredentialsButton.setOnClickListener {
+            val apiIdRaw = binding.apiIdInput.text?.toString().orEmpty()
+            val apiHashRaw = binding.apiHashInput.text?.toString().orEmpty().trim()
+            val parsedApiId = AuthInputValidation.apiId(apiIdRaw)
+            val validHash = AuthInputValidation.apiHash(apiHashRaw)
+
+            binding.apiIdLayout.error = if (parsedApiId == null) getString(R.string.auth_error_invalid_api_id) else null
+            binding.apiHashLayout.error = if (!validHash) getString(R.string.auth_error_invalid_api_hash) else null
+            if (parsedApiId == null || !validHash) return@setOnClickListener
+
+            viewModel.saveCredentials(parsedApiId, apiHashRaw)
+        }
+
+        binding.authActionButton.setOnClickListener {
+            when (viewModel.authState.value) {
+                is AuthState.WaitPhone -> {
+                    val phone = AuthInputValidation.phone(binding.phoneInput.text?.toString().orEmpty())
+                    if (phone == null) {
+                        binding.phoneLayout.error = getString(R.string.auth_error_invalid_phone)
+                        return@setOnClickListener
+                    }
+                    binding.phoneLayout.error = null
+                    viewModel.sendPhone(phone)
+                }
+                is AuthState.WaitCode -> {
+                    val code = binding.codeInput.text?.toString().orEmpty().trim()
+                    if (!AuthInputValidation.code(code)) {
+                        binding.codeLayout.error = getString(R.string.auth_error_invalid_code)
+                        return@setOnClickListener
+                    }
+                    binding.codeLayout.error = null
+                    viewModel.submitCode(code)
+                }
+                is AuthState.WaitPassword -> {
+                    val password = binding.passwordInput.text?.toString().orEmpty()
+                    if (!AuthInputValidation.password(password)) {
+                        binding.passwordLayout.error = getString(R.string.auth_error_invalid_password)
+                        return@setOnClickListener
+                    }
+                    binding.passwordLayout.error = null
+                    viewModel.submitPassword(password)
+                }
+                else -> Unit
+            }
+        }
+
+        binding.resendCodeButton.setOnClickListener { viewModel.resendCode() }
+        binding.changePhoneButton.setOnClickListener { viewModel.changePhoneNumber() }
+        binding.changeCredentialsButton.setOnClickListener { viewModel.changeApiCredentials() }
+        binding.retryButton.setOnClickListener { viewModel.retry() }
+        binding.resetButton.setOnClickListener { confirmReset() }
+        binding.logoutButton.setOnClickListener { viewModel.logOut() }
+    }
+
+    override fun onDestroy() {
+        resetDialog?.dismiss()
+        resetDialog = null
+        super.onDestroy()
+    }
+
+    private fun applyEdgeToEdgeInsets() {
+        val baseLeft = binding.loginScrollView.paddingLeft
+        val baseTop = binding.loginScrollView.paddingTop
+        val baseRight = binding.loginScrollView.paddingRight
+        val baseBottom = binding.loginScrollView.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.loginScrollView) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+            view.setPadding(
+                baseLeft + bars.left,
+                baseTop + bars.top,
+                baseRight + bars.right,
+                baseBottom + bars.bottom,
+            )
+            insets
+        }
+    }
+
+    private fun bindInputErrorClearing() {
+        binding.apiIdInput.doAfterTextChanged { binding.apiIdLayout.error = null }
+        binding.apiHashInput.doAfterTextChanged { binding.apiHashLayout.error = null }
+        binding.phoneInput.doAfterTextChanged { binding.phoneLayout.error = null }
+        binding.codeInput.doAfterTextChanged { binding.codeLayout.error = null }
+        binding.passwordInput.doAfterTextChanged { binding.passwordLayout.error = null }
+    }
+
+    private fun clearFieldErrors() {
+        binding.apiIdLayout.error = null
+        binding.apiHashLayout.error = null
+        binding.phoneLayout.error = null
+        binding.codeLayout.error = null
+        binding.passwordLayout.error = null
+    }
+
+    /** Shows the error under the current step's field; a toast only when no field is on screen. */
+    private fun showInlineOrToastError(msg: String) {
+        val field = when (viewModel.authState.value) {
+            is AuthState.WaitPhone -> binding.phoneLayout
+            is AuthState.WaitCode -> binding.codeLayout
+            is AuthState.WaitPassword -> binding.passwordLayout
+            is AuthState.NeedsApiCredentials -> binding.apiHashLayout
+            else -> null
+        }
+        if (field != null) field.error = msg else Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    }
+
+    private fun renderState(state: AuthState) {
+        clearFieldErrors()
+        when (state) {
+            is AuthState.Initializing -> showInitializing()
+            is AuthState.NeedsApiCredentials -> showCredentialsInputs()
+            is AuthState.WaitPhone -> showPhoneInputs()
+            is AuthState.WaitCode -> showCodeInputs(state.phoneNumber)
+            is AuthState.WaitPassword -> showPasswordInputs(state.hint)
+            is AuthState.Ready -> showAuthorized()
+            is AuthState.LoggingOut -> {
+                hideAllCardsAndActions()
+                binding.statusText.text = getString(R.string.auth_status_logging_out)
+            }
+            is AuthState.Closed -> {
+                hideAllCardsAndActions()
+                binding.statusText.text = getString(R.string.auth_status_initializing)
+            }
+            is AuthState.Failed -> showFailed(state)
+        }
+        applyBusyState(viewModel.inFlight.value, state)
+    }
+
+    private fun applyBusyState(busy: Boolean, state: AuthState) {
+        val loadingState = state is AuthState.Initializing ||
+            state is AuthState.LoggingOut ||
+            state is AuthState.Closed
+        binding.loadingIndicator.visibility = if (busy || loadingState) View.VISIBLE else View.GONE
+
+        val interactive = !busy
+        binding.apiIdLayout.isEnabled = interactive
+        binding.apiHashLayout.isEnabled = interactive
+        binding.saveCredentialsButton.isEnabled = interactive
+        binding.phoneLayout.isEnabled = interactive
+        binding.codeLayout.isEnabled = interactive
+        binding.passwordLayout.isEnabled = interactive
+        binding.authActionButton.isEnabled = interactive
+        binding.resendCodeButton.isEnabled = interactive
+        binding.changePhoneButton.isEnabled = interactive
+        binding.changeCredentialsButton.isEnabled = interactive
+        binding.retryButton.isEnabled = interactive
+        binding.resetButton.isEnabled = interactive
+        binding.logoutButton.isEnabled = interactive
+    }
+
+    private fun hideAllCardsAndActions() {
+        binding.statusText.visibility = View.VISIBLE
+        binding.credentialsCard.visibility = View.GONE
+        binding.authCard.visibility = View.GONE
+        binding.phoneLayout.visibility = View.GONE
+        binding.codeLayout.visibility = View.GONE
+        binding.passwordLayout.visibility = View.GONE
+        binding.resendCodeButton.visibility = View.GONE
+        binding.changePhoneButton.visibility = View.GONE
+        binding.changeCredentialsButton.visibility = View.GONE
+        binding.retryButton.visibility = View.GONE
+        binding.resetButton.visibility = View.GONE
+        binding.logoutButton.visibility = View.GONE
+    }
+
+    private fun showInitializing() {
+        hideAllCardsAndActions()
+        binding.statusText.text = getString(R.string.auth_status_initializing)
+    }
+
+    private fun showCredentialsInputs() {
+        hideAllCardsAndActions()
+        binding.credentialsCard.visibility = View.VISIBLE
+        binding.statusText.visibility = View.GONE // the field label already says this
+    }
+
+    private fun showPhoneInputs() {
+        hideAllCardsAndActions()
+        binding.authCard.visibility = View.VISIBLE
+        binding.phoneLayout.visibility = View.VISIBLE
+        binding.authActionButton.visibility = View.VISIBLE
+        binding.authActionButton.text = getString(R.string.auth_send_code)
+        binding.changeCredentialsButton.visibility = View.VISIBLE
+        binding.statusText.visibility = View.GONE // the field label already says this
+    }
+
+    private fun showCodeInputs(phoneNumber: String?) {
+        hideAllCardsAndActions()
+        binding.authCard.visibility = View.VISIBLE
+        binding.codeLayout.visibility = View.VISIBLE
+        binding.authActionButton.visibility = View.VISIBLE
+        binding.authActionButton.text = getString(R.string.auth_sign_in)
+        binding.resendCodeButton.visibility = View.VISIBLE
+        binding.changePhoneButton.visibility = View.VISIBLE
+        binding.changeCredentialsButton.visibility = View.VISIBLE
+        binding.statusText.text = if (!phoneNumber.isNullOrBlank()) {
+            getString(R.string.auth_status_waiting_code_for, phoneNumber)
+        } else {
+            getString(R.string.auth_status_waiting_code)
+        }
+    }
+
+    private fun showPasswordInputs(hint: String?) {
+        hideAllCardsAndActions()
+        binding.authCard.visibility = View.VISIBLE
+        binding.passwordLayout.visibility = View.VISIBLE
+        binding.passwordLayout.helperText = if (!hint.isNullOrBlank()) {
+            getString(R.string.auth_password_hint_label, hint)
+        } else {
+            null
+        }
+        binding.authActionButton.visibility = View.VISIBLE
+        binding.authActionButton.text = getString(R.string.auth_submit_password)
+        binding.changePhoneButton.visibility = View.VISIBLE
+        binding.changeCredentialsButton.visibility = View.VISIBLE
+        binding.statusText.visibility = View.GONE // the field label already says this
+    }
+
+    private fun showFailed(state: AuthState.Failed) {
+        hideAllCardsAndActions()
+        binding.statusText.text = getString(R.string.auth_error, state.message)
+        binding.retryButton.visibility = View.VISIBLE
+        binding.resetButton.visibility = if (state.canReset) View.VISIBLE else View.GONE
+        binding.changeCredentialsButton.visibility = View.VISIBLE
+
+        if (viewModel.consumeFailedAlert(state)) {
+            Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+            if (state.canReset) confirmReset()
+        }
+    }
+
+    private fun showAuthorized() {
+        hideAllCardsAndActions()
+        binding.statusText.text = getString(R.string.auth_status_ready)
+        binding.logoutButton.visibility = View.VISIBLE
+
+        // Proceed to the main storage screen.
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
+    }
+
+    /** The local database can't be opened (e.g. its key was lost): offer to wipe it and log in again. */
+    private fun confirmReset() {
+        if (isFinishing || isDestroyed || resetDialog?.isShowing == true) return
+        resetDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.reset_title)
+            .setMessage(R.string.reset_message)
+            .setPositiveButton(R.string.reset_confirm) { _, _ -> viewModel.resetLocalData() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener { resetDialog = null }
+            .show()
+    }
+}

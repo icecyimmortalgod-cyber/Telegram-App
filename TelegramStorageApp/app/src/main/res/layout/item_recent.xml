@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One row of Recent activity / search results: its own glass card (background set in RecentHolder), icon tile, name, meta, optional progress, age chip, kebab. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/space_item"
+    android:foreground="?attr/selectableItemBackground">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/height_row"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+
+        <FrameLayout
+            android:id="@+id/recentIconTile"
+            android:layout_width="@dimen/size_row_icon_tile"
+            android:layout_height="@dimen/size_row_icon_tile"
+            android:background="@drawable/bg_icon_tile">
+
+            <ImageView
+                android:id="@+id/recentIcon"
+                android:layout_width="@dimen/size_icon_small"
+                android:layout_height="@dimen/size_icon_small"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/recentName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="middle"
+                android:maxLines="1"
+                android:textAppearance="@style/Text.Row"
+                tools:text="Invoice-November.pdf" />
+
+            <TextView
+                android:id="@+id/recentMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textAppearance="@style/Text.Meta"
+                android:textColor="@color/ink_70"
+                tools:text="4.2 MB · Today" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/recentProgress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:visibility="gone"
+                app:indicatorColor="@color/gauge_dot_on"
+                app:trackColor="@color/progress_track"
+                app:trackCornerRadius="2dp"
+                app:trackThickness="3dp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/ageChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_chip"
+            android:paddingStart="6dp"
+            android:paddingTop="1dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="1dp"
+            android:textAppearance="@style/Text.Tile"
+            android:textColor="@color/chip_text"
+            android:visibility="gone" />
+
+        <!-- 48x52dp touch area around the 16dp dots (the kebab is nominally 32dp). -->
+        <ImageButton
+            android:id="@+id/kebab"
+            android:layout_width="@dimen/size_touch"
+            android:layout_height="@dimen/height_row"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_kebab"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_kebab"
+            app:tint="@color/ink_70" />
+    </LinearLayout>
+</FrameLayout>

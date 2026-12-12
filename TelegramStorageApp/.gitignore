@@ -1,0 +1,29 @@
+# Gradle / Android build output
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local configuration and secrets (never commit these)
+local.properties
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.pem
+*.p12
+*.pfx
+keystore.properties
+google-services.json
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store

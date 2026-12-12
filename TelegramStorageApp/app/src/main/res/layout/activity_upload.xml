@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/v2_bg"
+    android:orientation="vertical"
+    tools:context=".ui.upload.UploadActivity">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="56dp"
+        android:background="@android:color/transparent"
+        app:navigationIcon="?attr/homeAsUpIndicator"
+        app:navigationContentDescription="@string/cd_back"
+        app:navigationIconTint="@color/v2_text"
+        app:title="@string/upload_title"
+        app:titleTextAppearance="@style/V2.Text.ScreenTitle"
+        app:titleTextColor="@color/v2_text" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/wifiNotice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_notice_v2"
+                android:drawableStart="@drawable/ic_wifi_off"
+                android:drawableTint="@color/v2_text"
+                android:drawablePadding="8dp"
+                android:gravity="center_vertical"
+                android:padding="16dp"
+                android:text="@string/upload_need_wifi"
+                android:textAppearance="@style/V2.Text.Meta"
+                android:textColor="@color/v2_text"
+                android:visibility="gone"
+                tools:targetApi="m" />
+
+            <!-- One-time note: Telegram recompresses photos sent as photos. -->
+            <LinearLayout
+                android:id="@+id/qualityNotice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_notice_v2"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="6dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingEnd="8dp"
+                    android:text="@string/upload_quality_note"
+                    android:textAppearance="@style/V2.Text.Meta"
+                    android:textColor="@color/v2_text" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/qualityNoticeSettings"
+                        style="@style/V2.Button.Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/nav_settings" />
+
+                    <Button
+                        android:id="@+id/qualityNoticeDismiss"
+                        style="@style/V2.Button.Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/upload_quality_got_it" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Preview of the picked photo / video. -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/V2.Card"
+                android:layout_width="match_parent"
+                android:layout_height="260dp">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <ImageView
+                        android:id="@+id/selectedPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/pickPlaceholder"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageView
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_line_cloud"
+                            app:tint="@color/v2_muted" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/upload_placeholder"
+                            android:textAppearance="@style/V2.Text.Meta" />
+                    </LinearLayout>
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:id="@+id/selectedFileLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:ellipsize="middle"
+                android:maxLines="1"
+                android:text="@string/upload_no_file"
+                android:textAppearance="@style/V2.Text.Section" />
+
+            <TextView
+                android:id="@+id/categoryText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text=""
+                android:textAppearance="@style/V2.Text.Meta" />
+
+            <com.example.telegramstorage.ui.vault.browser.VaultProtectSwitch
+                android:id="@+id/vaultProtectSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_vault_switch_v2"
+                android:theme="@style/V2.ThemeOverlay.VaultSwitch" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/pickFileButton"
+                style="@style/V2.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/upload_pick_file"
+                app:icon="@drawable/ic_attach_file" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/uploadProgress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:indeterminate="false"
+                android:visibility="gone"
+                app:indicatorColor="@color/v2_accent"
+                app:trackColor="@color/v2_sunken"
+                app:trackCornerRadius="4dp"
+                app:trackThickness="6dp" />
+
+            <TextView
+                android:id="@+id/uploadStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:textAppearance="@style/V2.Text.Meta" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/uploadButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:enabled="false"
+                android:text="@string/upload_start" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colours that custom Views read from the theme; screens without them keep their old colours. -->
+    <attr name="v2RingTrack" format="color" />
+    <attr name="v2RingProgress" format="color" />
+    <attr name="v2RailTrack" format="color" />
+    <attr name="v2RailTint" format="color" />
+    <attr name="v2RailHandle" format="color" />
+    <attr name="v2RailBubble" format="color" />
+    <attr name="v2RailBubbleText" format="color" />
+</resources>

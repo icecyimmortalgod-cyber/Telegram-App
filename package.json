@@ -1,0 +1,15 @@
+{
+  "name": "telegram-storage-android",
+  "version": "1.4.2",
+  "private": true,
+  "type": "module",
+  "description": "Android-exclusive Telegram Personal Cloud Storage (Kotlin UI + Rust vault_crypto core)",
+  "scripts": {
+    "dev": "node scripts/android-workspace-server.mjs",
+    "build": "python3 TelegramStorageApp/scripts/security-preflight.py",
+    "lint": "python3 TelegramStorageApp/scripts/security-preflight.py",
+    "start": "node scripts/android-workspace-server.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

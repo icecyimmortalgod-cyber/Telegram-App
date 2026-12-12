@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Unlock Vault"
+            android:textColor="@color/warm_white"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/vault_d_panic_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Panic mode is active. Use your passphrase to unlock."
+            android:textColor="@color/peach_pale"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/vault_d_biometric_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Unlock with fingerprint / face" />
+
+        <EditText
+            android:id="@+id/vault_d_passphrase"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="48dp"
+            android:hint="Vault passphrase"
+            android:importantForAutofill="no"
+            android:inputType="textPassword|textNoSuggestions"
+            android:textColor="@color/warm_white"
+            android:textColorHint="@color/cool_grey" />
+
+        <Button
+            android:id="@+id/vault_d_passphrase_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Unlock with passphrase" />
+
+        <TextView
+            android:id="@+id/vault_d_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/error_text" />
+    </LinearLayout>
+</ScrollView>

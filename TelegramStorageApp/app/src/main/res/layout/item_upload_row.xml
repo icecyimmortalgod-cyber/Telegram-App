@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="64dp"
+    android:orientation="horizontal"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <ImageView
+        android:id="@+id/rowIcon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_tile_v2"
+        android:contentDescription="@null"
+        android:padding="10dp"
+        android:src="@drawable/ic_file"
+        app:tint="@color/v2_secondary" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/rowName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="middle"
+            android:maxLines="1"
+            android:textAppearance="@style/V2.Text" />
+
+        <TextView
+            android:id="@+id/rowDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:maxLines="2"
+            android:textAppearance="@style/V2.Text.Meta" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/rowBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:max="100"
+            android:visibility="gone"
+            app:indicatorColor="@color/v2_accent"
+            app:trackColor="@color/v2_sunken"
+            app:trackCornerRadius="2dp"
+            app:trackThickness="4dp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/rowPercent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:textAppearance="@style/V2.Text.Meta" />
+
+    <ImageView
+        android:id="@+id/rowDone"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/upload_section_done"
+        android:padding="12dp"
+        android:src="@drawable/ic_check"
+        android:visibility="gone"
+        app:tint="@color/v2_accent" />
+
+    <ImageButton
+        android:id="@+id/rowCancel"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/upload_cd_cancel"
+        android:padding="12dp"
+        android:src="@drawable/ic_close"
+        app:tint="@color/v2_secondary" />
+</LinearLayout>

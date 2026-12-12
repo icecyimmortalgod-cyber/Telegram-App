@@ -1,0 +1,413 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home dashboard. The root is transparent: the window background (bg_two_tone) shows through. -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".ui.main.MainActivity">
+
+    <LinearLayout
+        android:id="@+id/contentColumn"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/space_screen"
+        android:paddingEnd="@dimen/space_screen">
+
+        <!-- Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/height_header"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/homeTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/home_title"
+                android:textAppearance="@style/Text.ScreenTitle" />
+
+            <!-- 48x44dp touch area; the visible 36dp square is its background inset. -->
+            <ImageButton
+                android:id="@+id/dustButton"
+                android:layout_width="@dimen/size_touch"
+                android:layout_height="@dimen/height_header"
+                android:contentDescription="@string/cd_dust"
+                android:padding="14dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_line_sparkle"
+                app:tint="@color/dust_icon" />
+        </LinearLayout>
+
+        <!-- Search -->
+        <LinearLayout
+            android:id="@+id/searchBar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/height_search"
+            android:layout_marginTop="@dimen/space_item"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp">
+
+            <ImageView
+                android:layout_width="@dimen/size_icon_small"
+                android:layout_height="@dimen/size_icon_small"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_search"
+                app:tint="@color/ink_70" />
+
+            <EditText
+                android:id="@+id/searchInput"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/search_hint"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:padding="0dp"
+                android:textAppearance="@style/Text.Body"
+                android:textColorHint="@color/ink_70" />
+        </LinearLayout>
+
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <!-- Dashboard: home card, storage card, tiles, recent activity. -->
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/homeScroll"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingBottom="@dimen/home_scroll_bottom_padding">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- Smart home card as a slim banner (failed uploads, waiting for Wi-Fi, dust nudge, uploading); hidden when all is tidy. -->
+                    <include
+                        android:id="@+id/homeCard"
+                        layout="@layout/view_home_card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="0dp"
+                        android:layout_marginEnd="0dp" />
+
+                    <!-- Storage card: glass (background set in code), numbers on the left, dotted arc gauge on the right. -->
+                    <FrameLayout
+                        android:id="@+id/storageCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_section"
+                        android:clickable="true"
+                        android:contentDescription="@string/cd_storage_card"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:minHeight="92dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_vertical|start"
+                            android:layout_marginStart="18dp"
+                            android:layout_marginTop="14dp"
+                            android:layout_marginBottom="14dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/home_storage_used"
+                                android:textAppearance="@style/Text.Meta"
+                                android:textColor="@color/ink_70" />
+
+                            <TextView
+                                android:id="@+id/totalSize"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:includeFontPadding="false"
+                                android:text="0 B"
+                                android:textAppearance="@style/Text.StorageTotal" />
+
+                            <TextView
+                                android:id="@+id/storageSub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textAppearance="@style/Text.Meta"
+                                android:textColor="@color/storage_sub" />
+                        </LinearLayout>
+
+                        <com.example.telegramstorage.ui.main.DotArcGaugeView
+                            android:id="@+id/dotGauge"
+                            android:layout_width="112dp"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_vertical|end"
+                            android:layout_marginEnd="20dp"
+                            android:importantForAccessibility="no" />
+                    </FrameLayout>
+
+                    <!-- Categories -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_section"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/home_categories_title"
+                            android:textAppearance="@style/Text.Section" />
+
+                        <TextView
+                            android:id="@+id/categoriesSeeAll"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/size_touch"
+                            android:background="?attr/selectableItemBackground"
+                            android:gravity="center"
+                            android:minWidth="@dimen/size_touch"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="@string/home_see_all"
+                            android:textAppearance="@style/Text.Button"
+                            android:textColor="@color/ink_70" />
+                    </LinearLayout>
+
+                    <!-- Category tiles (filled in code) -->
+                    <LinearLayout
+                        android:id="@+id/tileRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="0dp"
+                        android:orientation="horizontal" />
+
+                    <!-- Recent activity -->
+                    <TextView
+                        android:id="@+id/recentTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_section"
+                        android:text="@string/home_recent_title"
+                        android:textAppearance="@style/Text.Section" />
+
+                    <FrameLayout
+                        android:id="@+id/recentContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_item">
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/recentList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:nestedScrollingEnabled="false"
+                            android:overScrollMode="never" />
+
+                        <include
+                            android:id="@+id/homeEmpty"
+                            layout="@layout/view_empty_compact"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:visibility="gone" />
+                    </FrameLayout>
+                </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
+
+            <!-- Search results across all categories; replaces the dashboard while the search box has text. -->
+            <LinearLayout
+                android:id="@+id/searchPanel"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_section"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/home_results_title"
+                        android:textAppearance="@style/Text.Section" />
+
+                    <TextView
+                        android:id="@+id/searchClear"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/size_touch"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:minWidth="@dimen/size_touch"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="@string/home_search_clear"
+                        android:textAppearance="@style/Text.Button"
+                        android:textColor="@color/chip_text" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:id="@+id/searchContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_gap"
+                    android:layout_marginBottom="@dimen/search_results_bottom_margin">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/searchList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <include
+                        android:id="@+id/searchEmpty"
+                        layout="@layout/view_empty_compact"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Bottom bar: Home and Cloud (Storage) on the left, Calendar and Settings on the right, a gap for the raised upload button. -->
+    <LinearLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_bottom_bar"
+        android:minHeight="@dimen/height_bottom_bar"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="@dimen/height_bottom_bar"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/navHome"
+                style="@style/App.NavButton"
+                android:layout_width="@dimen/height_bottom_bar"
+                android:layout_height="@dimen/height_bottom_bar"
+                android:contentDescription="@string/cd_nav_home"
+                android:src="@drawable/ic_line_home"
+                app:tint="@color/nav_selected" />
+
+            <ImageButton
+                android:id="@+id/navStorage"
+                style="@style/App.NavButton"
+                android:layout_width="@dimen/height_bottom_bar"
+                android:layout_height="@dimen/height_bottom_bar"
+                android:contentDescription="@string/cd_nav_storage"
+                android:src="@drawable/ic_line_cloud"
+                app:tint="@color/nav_unselected" />
+        </LinearLayout>
+
+        <Space
+            android:layout_width="76dp"
+            android:layout_height="@dimen/height_bottom_bar" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="@dimen/height_bottom_bar"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/navCalendar"
+                style="@style/App.NavButton"
+                android:layout_width="@dimen/height_bottom_bar"
+                android:layout_height="@dimen/height_bottom_bar"
+                android:contentDescription="@string/cd_nav_calendar"
+                android:src="@drawable/ic_line_calendar"
+                app:tint="@color/nav_unselected" />
+
+            <ImageButton
+                android:id="@+id/navAccount"
+                style="@style/App.NavButton"
+                android:layout_width="@dimen/height_bottom_bar"
+                android:layout_height="@dimen/height_bottom_bar"
+                android:contentDescription="@string/cd_settings"
+                android:src="@drawable/ic_line_sliders"
+                app:tint="@color/nav_unselected" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Dims the screen while the thumb arc is open; the arc's buttons are added to it in code. -->
+    <FrameLayout
+        android:id="@+id/arcOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
+    <!-- Upload progress chip (percent, or "Waiting for Wi-Fi"); sits above the raised upload button. -->
+    <TextView
+        android:id="@+id/uploadChip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="@dimen/upload_chip_bottom_margin"
+        android:background="@drawable/bg_banner"
+        android:gravity="center"
+        android:minWidth="@dimen/size_touch"
+        android:minHeight="@dimen/size_touch"
+        android:paddingStart="14dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="8dp"
+        android:textAppearance="@style/Text.Button"
+        android:textColor="@color/warm_white"
+        android:visibility="gone" />
+
+    <!-- The upload button: a 58dp white button inside a 72dp host that draws the sky-blue ring (and the progress over it).
+         Centred on the bar's top edge. -->
+    <FrameLayout
+        android:id="@+id/uploadHost"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="@dimen/fab_host_bottom_margin">
+
+        <com.example.telegramstorage.ui.main.ProgressRingView
+            android:id="@+id/uploadRing"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/uploadFab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:contentDescription="@string/cd_upload"
+            app:backgroundTint="@color/fab_bg"
+            app:fabCustomSize="@dimen/size_fab"
+            app:srcCompat="@drawable/ic_line_plus"
+            app:tint="@color/fab_icon" />
+    </FrameLayout>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

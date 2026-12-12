@@ -1,0 +1,72 @@
+package com.example.telegramstorage
+
+import android.app.Application
+import android.util.Log
+import com.example.telegramstorage.backup.AutoBackup
+import com.example.telegramstorage.ocr.PhotoTextWorker
+import com.example.telegramstorage.share.SafeShareExpiryWorker
+import com.example.telegramstorage.release.ReleaseMaintenanceWorker
+import com.example.telegramstorage.release.RemoteLockAgent
+import com.example.telegramstorage.security.AppLock
+import com.example.telegramstorage.vault.keys.VaultAutoLock
+import com.example.telegramstorage.vault.panic.VaultTempFileStartup
+import dagger.Lazy
+import dagger.hilt.android.HiltAndroidApp
+import java.io.File
+import javax.inject.Inject
+
+/** Hilt application entry point. Declared in AndroidManifest.xml. */
+@HiltAndroidApp
+class TelegramStorageApplication : Application() {
+    @Inject lateinit var remoteLockAgent: Lazy<RemoteLockAgent>
+
+    override fun onCreate() {
+        super.onCreate()
+        // Initialize locks before starting any background observers (08-10).
+        AppLock.init(this)
+        VaultAutoLock.init(this)
+        VaultTempFileStartup.start(this) // wipes leftover decrypted temp files off Main
+        // Lazily trigger the Saved Messages remote-lock watcher after locks are armed (08-10).
+        remoteLockAgent.get().start()
+        ReleaseMaintenanceWorker.schedule(this) // weekly verified checks + 30-day recycle-bin expiry
+        SafeShareExpiryWorker.schedule(this) // ends expired safe shares and deletes their temporary copies
+        PhotoTextWorker.schedule(this) // finds words inside photos so they can be searched (Wi-Fi + battery ok)
+        if (AutoBackup.isEnabled(this) && AutoBackup.hasPermission(this)) AutoBackup.schedule(this)
+        sweepStaleUploadCopies()
+    }
+
+    /**
+     * An upload works on a private copy of the file (cache/uploads/<random>/, up to 2 GB). If the
+     * process is killed mid-upload that copy is never cleaned up. Judges each folder by its newest
+     * file on a named daemon thread and logs failures (08-09).
+     */
+    private fun sweepStaleUploadCopies() {
+        Thread(
+            {
+                try {
+                    val cutoff = System.currentTimeMillis() - 10 * 60 * 1000L
+                    File(cacheDir, "uploads").listFiles()?.forEach { entry ->
+                        val newest = if (entry.isDirectory) {
+                            entry.walkTopDown().maxOfOrNull { it.lastModified() } ?: entry.lastModified()
+                        } else {
+                            entry.lastModified()
+                        }
+                        if (newest < cutoff && !entry.deleteRecursively()) {
+                            Log.w(TAG, "Failed to sweep stale upload cache entry")
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Upload cache sweep failed (${e.javaClass.simpleName})")
+                }
+            },
+            "upload-cache-sweep",
+        ).apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private companion object {
+        const val TAG = "TelegramStorageApp"
+    }
+}

@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="AppTheme.V2" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/v2_accent</item>
+        <item name="colorPrimaryVariant">@color/v2_accent</item>
+        <item name="colorOnPrimary">@color/v2_on_accent</item>
+        <item name="colorSecondary">@color/v2_accent</item>
+        <item name="colorOnSecondary">@color/v2_on_accent</item>
+        <item name="colorPrimaryDark">@color/v2_bg</item>
+        <item name="colorAccent">@color/v2_accent</item>
+        <item name="android:colorBackground">@color/v2_bg</item>
+        <item name="android:windowBackground">@color/v2_bg</item>
+        <item name="colorSurface">@color/v2_card</item>
+        <item name="colorOnSurface">@color/v2_text</item>
+        <item name="colorOnBackground">@color/v2_text</item>
+        <item name="colorError">@color/v2_error</item>
+        <item name="android:textColorPrimary">@color/v2_text</item>
+        <item name="android:textColorSecondary">@color/v2_secondary</item>
+        <item name="android:statusBarColor">@color/v2_bg</item>
+        <item name="android:navigationBarColor">@color/v2_bg</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">@bool/v2_light_bars</item>
+        <item name="materialButtonStyle">@style/V2.Button</item>
+        <item name="shapeAppearanceSmallComponent">@style/V2.Shape.Control</item>
+        <item name="shapeAppearanceMediumComponent">@style/V2.Shape.Card</item>
+    </style>
+
+    <!-- Edge to edge: the screen draws behind the system bars. -->
+    <style name="AppTheme.V2.Edge">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/v2_nav_bar</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/v2_light_bars</item>
+        <item name="v2RingTrack">@color/v2_bg</item>
+        <item name="v2RingProgress">@color/v2_accent</item>
+    </style>
+
+    <!-- One folder full screen. -->
+    <style name="AppTheme.V2.Edge.Folder">
+        <item name="windowActionModeOverlay">true</item>
+        <item name="actionModeBackground">@color/v2_card</item>
+        <item name="v2RailTrack">@color/v2_outline</item>
+        <item name="v2RailTint">@color/v2_accent</item>
+        <item name="v2RailHandle">@color/v2_accent</item>
+        <item name="v2RailBubble">@color/v2_text</item>
+        <item name="v2RailBubbleText">@color/v2_bg</item>
+    </style>
+
+    <style name="V2.Shape.Thumb" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <style name="V2.Chip" parent="Widget.MaterialComponents.Chip.Filter">
+        <item name="chipBackgroundColor">@color/v2_chip_bg</item>
+        <item name="chipStrokeColor">@color/v2_chip_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="android:textColor">@color/v2_chip_text</item>
+        <item name="checkedIconTint">@color/v2_on_accent</item>
+    </style>
+
+    <style name="V2.Shape.Control" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+        <item name="cornerSize">12dp</item>
+    </style>
+    <style name="V2.Shape.Card" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <style name="V2.Text" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/v2_text</item>
+    </style>
+    <style name="V2.Text.Display">
+        <item name="android:textSize">32sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textFontWeight" tools:targetApi="p">600</item>
+    </style>
+    <style name="V2.Text.ScreenTitle">
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="V2.Text.Section">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="V2.Text.Label">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="V2.Text.Secondary">
+        <item name="android:textColor">@color/v2_secondary</item>
+    </style>
+    <style name="V2.Text.Meta" parent="V2.Text.Secondary">
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="V2.Button" parent="Widget.MaterialComponents.Button.UnelevatedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="V2.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="V2.Button.Destructive" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/v2_error</item>
+        <item name="strokeColor">@color/v2_error</item>
+    </style>
+
+    <style name="V2.Button.Secondary" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="strokeColor">@color/v2_outline</item>
+    </style>
+
+    <style name="V2.Card" parent="Widget.MaterialComponents.CardView">
+        <item name="cardBackgroundColor">@color/v2_card</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardCornerRadius">16dp</item>
+        <item name="strokeColor">@color/v2_sunken</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!-- VaultProtectSwitch (protected code) draws a near-white label, so it sits on a dark panel in both modes. -->
+    <style name="V2.ThemeOverlay.VaultSwitch" parent="ThemeOverlay.MaterialComponents.Dark">
+        <item name="colorSecondary">#C4E456</item>
+        <item name="colorOnSurface">#EDEEE8</item>
+        <item name="colorSurface">#C0C3B8</item>
+    </style>
+
+    <style name="V2.Text.Figure">
+        <item name="android:textSize">28sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- Upload progress sheet: opens over Home, so it carries its own v2 theme. -->
+    <style name="V2.BottomSheet" parent="Theme.MaterialComponents.DayNight.BottomSheetDialog">
+        <item name="colorPrimary">@color/v2_accent</item>
+        <item name="colorSecondary">@color/v2_accent</item>
+        <item name="colorSurface">@color/v2_card</item>
+        <item name="colorOnSurface">@color/v2_text</item>
+        <item name="android:textColorPrimary">@color/v2_text</item>
+        <item name="android:textColorSecondary">@color/v2_secondary</item>
+        <item name="materialButtonStyle">@style/V2.Button</item>
+    </style>
+
+    <style name="V2.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorPrimary">@color/v2_accent</item>
+        <item name="colorSurface">@color/v2_card</item>
+        <item name="colorOnSurface">@color/v2_text</item>
+        <item name="android:textColorPrimary">@color/v2_text</item>
+        <item name="android:textColorSecondary">@color/v2_secondary</item>
+    </style>
+
+    <!-- Photo and video viewer: always black. -->
+    <style name="AppTheme.V2.Viewer" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">#C4E456</item>
+        <item name="colorSecondary">#C4E456</item>
+        <item name="colorOnPrimary">#1A1C17</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="materialButtonStyle">@style/V2.Button</item>
+        <item name="shapeAppearanceSmallComponent">@style/V2.Shape.Control</item>
+    </style>
+
+    <style name="V2.Field" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="expandedHintEnabled">false</item>
+        <item name="errorEnabled">true</item>
+    </style>
+</resources>

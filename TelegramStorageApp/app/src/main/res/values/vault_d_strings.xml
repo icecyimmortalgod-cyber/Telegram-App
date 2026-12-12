@@ -1,0 +1,11 @@
+<resources>
+    <string name="vault_d_save_recovery_first">Save your recovery code and tick the confirmation box to continue.</string>
+    <string name="vault_d_already_setup">A Vault is already set up on this device.</string>
+    <string name="vault_d_setup_failed">Vault setup could not be completed.</string>
+    <string name="vault_d_unlock_failed">Unlock could not be completed. Try again.</string>
+    <string name="vault_d_wrong_passphrase">That passphrase is incorrect.</string>
+    <string name="vault_d_biometric_cancelled">Biometric prompt was cancelled.</string>
+    <string name="vault_d_biometric_unavailable">Strong biometrics are unavailable. Use your passphrase.</string>
+    <string name="vault_d_not_setup">No Vault is set up on this device.</string>
+    <string name="vault_d_wait">Please wait %1$d seconds before trying again.</string>
+</resources>

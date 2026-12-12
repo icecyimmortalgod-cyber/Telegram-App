@@ -1,0 +1,481 @@
+<resources>
+    <string name="app_name">Telegram Storage</string>
+
+    <!-- Auth -->
+    <string name="auth_title">Log in to Telegram</string>
+    <string name="auth_api_id_hint">e.g. 123456</string>
+    <string name="auth_phone_hint">+919876543210</string>
+    <string name="auth_code_hint">12345</string>
+    <string name="auth_label_api_id">API ID</string>
+    <string name="auth_label_api_hash">API hash</string>
+    <string name="auth_label_phone">Phone number</string>
+    <string name="auth_label_code">Login code</string>
+    <string name="auth_label_password">Password</string>
+    <string name="auth_credentials_source">Get these at my.telegram.org</string>
+    <string name="auth_password_hint_label">Hint: %1$s</string>
+    <string name="auth_save">Save credentials</string>
+    <string name="auth_send_code">Send code</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_submit_password">Submit password</string>
+    <string name="auth_resend_code">Resend code</string>
+    <string name="auth_change_phone">Change phone number</string>
+    <string name="auth_change_credentials">Change API credentials</string>
+    <string name="auth_logout">Log out</string>
+    <string name="auth_status_initializing">Connecting to Telegram\u2026</string>
+    <string name="auth_status_logging_out">Logging out\u2026</string>
+    <string name="auth_status_ready">Authorized</string>
+    <string name="auth_status_waiting_phone">Waiting for phone number</string>
+    <string name="auth_status_waiting_code">Waiting for login code</string>
+    <string name="auth_status_waiting_code_for">Enter the code sent to %1$s</string>
+    <string name="auth_status_waiting_password">Waiting for password (2FA)</string>
+    <string name="auth_error">Error: %1$s</string>
+    <string name="auth_need_credentials">Enter API ID and API hash first</string>
+    <string name="auth_error_invalid_api_id">Enter a valid numeric API ID</string>
+    <string name="auth_error_invalid_api_hash">Enter a valid 32-character hex API hash</string>
+    <string name="auth_error_invalid_phone">Use international format with +, e.g. +919876543210</string>
+    <string name="auth_error_invalid_code">Enter the 4\u201310 digit code</string>
+    <string name="auth_error_invalid_password">Enter your 2-step verification password</string>
+    <string name="auth_error_phone_invalid">Invalid phone number. Use international format, e.g. +919876543210.</string>
+    <string name="auth_error_flood">Too many attempts. Wait a while and try again.</string>
+    <string name="auth_error_code_invalid">Wrong code.</string>
+    <string name="auth_error_code_expired">Code expired. Tap Resend code or change phone number.</string>
+    <string name="auth_error_password_invalid">Wrong 2-step verification password.</string>
+    <string name="auth_error_api_invalid">Invalid API ID / API hash.</string>
+    <string name="auth_error_timeout">Request timed out. Check your connection and try again.</string>
+    <string name="auth_error_secure_storage">Could not set up secure storage: %1$s</string>
+    <string name="auth_error_key_lost">Database key lost</string>
+    <string name="auth_error_unsupported_step">Unsupported login step: %1$s</string>
+    <string name="auth_error_reset_timeout">Could not close Telegram cleanly before resetting. Try again.</string>
+    <string name="auth_error_reset_delete_failed">Could not remove local Telegram files. Try again.</string>
+    <string name="auth_error_restart_limit">Connection kept closing unexpectedly. Tap Retry to try again.</string>
+    <string name="auth_code_resent">A new login code was requested.</string>
+
+    <!-- Main / categories -->
+    <string name="nav_settings">Settings</string>
+    <string name="nav_storage">Storage</string>
+    <string name="category_images">Images</string>
+    <string name="category_videos">Videos</string>
+    <string name="category_pdfs">PDFs</string>
+    <string name="category_documents">Documents</string>
+    <string name="category_other">Other</string>
+    <string name="category_setup">Set up channels</string>
+    <string name="channel_not_set">Not set up</string>
+    <string name="no_files">Tap Upload to add your first file.</string>
+    <string name="uploading">Uploading…</string>
+
+    <!-- Upload -->
+    <string name="upload_title">Upload file</string>
+    <string name="upload_pick_file">Pick a file</string>
+    <string name="upload_start">Start upload</string>
+    <string name="upload_failed">Upload failed: %1$s</string>
+    <string name="upload_goes_to">Goes to: %1$s</string>
+    <string name="upload_quality_note">Telegram recompresses photos that are sent as photos, so the stored copy can look slightly softer than your original. For untouched originals, turn off \u201cSend as photos and videos\u201d in Settings. Videos are not affected.</string>
+    <string name="upload_quality_got_it">Got it</string>
+
+    <!-- File detail -->
+    <string name="detail_download">Download</string>
+    <string name="detail_open">Open</string>
+    <string name="detail_view_in_telegram">View in Telegram</string>
+    <string name="detail_delete">Move to trash</string>
+    <string name="detail_delete_confirm">Move %1$s to the trash? You can restore it from Trash for 30 days, then it is deleted from your Telegram channel for good. A copy already saved to Downloads is kept.</string>
+    <string name="detail_deleted">Moved to trash</string>
+    <string name="selection_move">Move to…</string>
+    <string name="move_dialog_title">Move to which category?</string>
+    <string name="selection_move_failed">Move failed: %1$s</string>
+    <string name="move_not_confirmed">Telegram did not confirm the move in time. Try again.</string>
+    <string name="settings_choose_channel_button">Use an existing channel…</string>
+    <string name="choose_channel_category_title">Which category?</string>
+    <string name="choose_channel_title">Choose a channel (you must be an administrator)</string>
+    <string name="choose_channel_none">No channels found in this account.</string>
+    <string name="choose_channel_done">%1$s is now used; %2$d files imported</string>
+    <string name="channel_not_admin">You must be an administrator of that channel.</string>
+    <string name="viewer_cannot_play">This video cannot be played here. Open it from the file screen instead.</string>
+    <string name="viewer_try_again">Try again</string>
+    <string name="viewer_cannot_show">This image cannot be shown here. Open it from the file screen instead.</string>
+    <string name="viewer_failed">Could not load the file: %1$s</string>
+    <string name="selection_delete_failed">Delete failed: %1$s</string>
+    <string name="search">Search</string>
+    <string name="storage_title">Storage</string>
+    <string name="storage_in_telegram">Stored in Telegram</string>
+    <string name="storage_on_phone">On this phone</string>
+    <string name="storage_total">Total: %1$s (%2$s)</string>
+    <string name="storage_row">%1$s: %2$s, %3$s</string>
+    <string name="storage_cache_size">Preview cache: %1$s</string>
+    <string name="widget_description">Backup status at a glance, with a quick upload button</string>
+    <string name="widget_all_safe">All safe ✓</string>
+    <string name="widget_upload">Upload files</string>
+    <string name="widget_tap_to_retry">Open the app to retry</string>
+    <string name="widget_backup_off">Auto-backup is off</string>
+    <string name="widget_backup_on">Auto-backup is on</string>
+    <string name="widget_last_backup">Last backup %1$s</string>
+    <string name="free_up_title">Free up space on this phone</string>
+    <string name="free_up_checking">Checking which photos and videos are already safe in Telegram…</string>
+    <string name="free_up_checking_progress">Checking photos and videos… %1$d of %2$d</string>
+    <string name="free_up_nothing">Nothing to free up right now. Photos and videos show up here once they are safely in Telegram.</string>
+    <string name="free_up_found">%1$s (%2$s) are safely in Telegram and can be removed from this phone. You can download them again any time.</string>
+    <string name="free_up_need_permission">Allow access to photos and videos so the app can find copies that are already safe in Telegram.</string>
+    <string name="free_up_button_idle">Free up space</string>
+    <string name="free_up_button_amount">Free up %1$s</string>
+    <string name="free_up_button_permission">Allow access</string>
+    <string name="free_up_confirm_title">Remove from this phone?</string>
+    <string name="free_up_confirm_message">%1$s (%2$s) will be removed from this phone only. They stay safe in Telegram.</string>
+    <string name="free_up_confirm_bin_note">They go to your phone\'s bin first, so you can still restore them there for a while.</string>
+    <string name="free_up_confirm_action">Remove</string>
+    <string name="free_up_done">Freed %1$s</string>
+    <string name="free_up_cancelled">Nothing was removed</string>
+    <string name="free_up_failed">Some files could not be removed</string>
+    <string name="search_hint">Search files</string>
+    <string name="detail_downloading">Downloading…</string>
+    <string name="detail_downloading_percent">Downloading… %1$d%%</string>
+    <string name="detail_cancel_download">Cancel download</string>
+    <string name="detail_download_cancelled">Download cancelled</string>
+    <string name="detail_download_complete">Saved to %1$s</string>
+    <string name="detail_cannot_open">No app available to open this file</string>
+    <string name="detail_size">Size: %1$s</string>
+    <string name="detail_uploaded">Uploaded: %1$s</string>
+    <string name="detail_taken">Taken: %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_credentials">Telegram API credentials</string>
+    <string name="settings_api_id">API ID</string>
+    <string name="settings_api_hash">API Hash</string>
+    <string name="settings_phone">Phone number</string>
+    <string name="settings_channels">Category channels</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_credentials_saved">Credentials saved</string>
+
+    <!-- Auto backup -->
+    <string name="auto_backup_title">Auto backup</string>
+    <string name="auto_backup_desc">Automatically upload new photos and videos to your Telegram channels. Only files added after you turn this on are backed up.</string>
+    <string name="auto_backup_switch">Back up new photos &amp; videos</string>
+    <string name="auto_backup_on">Auto backup is on</string>
+    <string name="auto_backup_off">Auto backup is off</string>
+    <string name="auto_backup_permission_needed">Allow access to photos and videos to use auto backup</string>
+
+    <!-- Generic -->
+    <string name="cancel">Cancel</string>
+    <string name="error_unknown">An unexpected error occurred.</string>
+
+    <string name="reset_title">Local data can\'t be opened</string>
+    <string name="reset_message">The app\'s local Telegram database can\'t be unlocked (its encryption key is missing or unreadable). You can reset it and sign in again. Files stored in your Telegram channels are not affected.</string>
+    <string name="reset_confirm">Reset and sign in again</string>
+
+    <!-- v7: Wi-Fi only, previews, redesign -->
+    <string name="auth_subtitle">Your private cloud, powered by your own Telegram account.</string>
+    <string name="empty_title">Nothing here yet</string>
+    <string name="upload_need_wifi">You are not on Wi-Fi. Connect to Wi-Fi to upload, or turn off \"Upload on Wi-Fi only\" in Settings.</string>
+    <string name="upload_placeholder">Choose a photo, video or file</string>
+    <string name="upload_no_file">No file selected</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+
+    <string name="settings_wifi_title">Upload on Wi-Fi only</string>
+    <string name="settings_wifi_desc">Saves your mobile data. Uploads and auto backup wait for Wi-Fi. Browsing, previews and downloads still work on mobile data.</string>
+    <string name="settings_wifi_switch">Only upload on Wi-Fi</string>
+    <string name="settings_media_title">Photos and videos in Telegram</string>
+    <string name="settings_media_desc">On: photos and videos appear as pictures and videos in the Telegram app. Telegram recompresses photos (videos keep their original quality), and HEIC/GIF files, photos over 10 MB and unusual sizes are still sent as files. Off: everything is sent as an untouched original file, which shows as a file in Telegram. Only affects new uploads.</string>
+    <string name="settings_media_switch">Send as photos and videos</string>
+    <string name="settings_previews_title">Previews</string>
+    <string name="settings_previews_desc">Photos and videos show a small preview (about 10-25 KB each) so they are easy to find. Your originals are never changed. If space gets tight, clear the preview cache; previews download again when needed.</string>
+    <string name="settings_previews_clear">Clear preview cache</string>
+    <string name="settings_previews_cleared">Preview cache cleared</string>
+    <string name="settings_channels_desc">Create the private Telegram channels used for each file type.</string>
+    <string name="settings_channels_button">Set up category channels</string>
+
+    <!-- Background uploads / failures -->
+    <string name="upload_channel_name">Uploads</string>
+    <string name="upload_notification_title">Uploading to Telegram</string>
+    <string name="upload_login_first">Log in to Telegram Storage first, then share the file again.</string>
+    <string name="upload_queued_background">Upload started. It keeps going in the background.</string>
+    <string name="upload_failed_tap_retry">Open the app to retry.</string>
+    <string name="banner_retry">Retry</string>
+    <string name="chip_dusty">Dusty</string>
+    <string name="chip_biggest">Biggest first</string>
+    <string name="selection_keep">Keep forever</string>
+    <string name="dust_empty_title">No dusty files</string>
+    <string name="dust_empty_hint">Nothing here has been untouched for a long time.</string>
+    <string name="timeline_bubble_dusty">%1$s \u00B7 %2$d dusty</string>
+    <string name="settings_dust_title">Dust</string>
+    <string name="settings_dust_desc">Files you have not opened in this app for a while are called dusty. The Dusty chip on the lists shows only those, and the timeline marks the months that hold them. A file counts as untouched if you have not opened it here; opening it in Telegram itself is not visible to the app, and files that were already in your channel count from their upload date until you open them. Dust only suggests: nothing is deleted without your confirmation.</string>
+    <string name="settings_dust_button">Untouched for: %1$s</string>
+    <string name="dust_6">6 months</string>
+    <string name="dust_12">12 months</string>
+    <string name="dust_24">24 months</string>
+    <string name="upload_notification_hidden">Uploading a file</string>
+    <string name="upload_menu_title">Upload a file</string>
+    <string name="chip_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="chip_preparing">Preparing</string>
+    <string name="progress_starting">Starting\u2026</string>
+    <string name="progress_nothing">Nothing is uploading.</string>
+    <string name="progress_name_backup">%1$s  (Auto backup)</string>
+    <string name="step_queued">Queued</string>
+    <string name="step_preparing">Preparing</string>
+    <string name="step_sending">Sending</string>
+    <string name="step_saved">Saved</string>
+    <string name="progress_speed">%1$s/s</string>
+    <string name="progress_eta">%1$s left</string>
+    <string name="progress_seconds">%1$d s</string>
+    <string name="progress_minutes">%1$d min</string>
+    <string name="progress_hours_minutes">%1$d h %2$d min</string>
+    <string name="progress_waiting_wifi">Waiting for Wi-Fi. Uploads continue when you connect.</string>
+    <string name="settings_hand_title">Upload button</string>
+    <string name="settings_hand_desc">Choose where the plus button sits and which way its arc opens, so it suits your thumb.</string>
+    <string name="settings_hand_button">Position: %1$s</string>
+    <string name="hand_left">Left</string>
+    <string name="hand_center">Center</string>
+    <string name="hand_right">Right</string>
+    <string name="lock_title">Telegram Storage is locked</string>
+    <string name="lock_hint">Use your fingerprint, your face, or your phone\'s PIN or pattern.</string>
+    <string name="lock_unlock_button">Unlock</string>
+    <string name="lock_prompt_title">Unlock Telegram Storage</string>
+    <string name="lock_confirm_title">Confirm it\'s you</string>
+    <string name="lock_screen_lock_removed">Your phone no longer has a screen lock, so App lock was turned off.</string>
+    <string name="settings_security_title">Security</string>
+    <string name="settings_lock_title">App lock</string>
+    <string name="settings_lock_desc">Ask for your fingerprint or face (or your phone\'s PIN or pattern) when the app is opened and after you have been away. Uploads and auto backup keep running while it is locked, and upload notifications hide file names.</string>
+    <string name="settings_lock_switch">App lock</string>
+    <string name="settings_lock_no_screen_lock">App lock uses your phone\'s screen lock, and this phone has none. Set a PIN, pattern or password in your phone\'s settings first, then turn App lock on here.</string>
+    <string name="settings_lock_open_phone_settings">Open phone settings</string>
+    <string name="settings_lock_timeout">Lock after: %1$s</string>
+    <string name="settings_lock_timeout_title">Lock after</string>
+    <string name="settings_hide_recents">Hide preview in recents</string>
+    <string name="settings_hide_recents_desc">The app shows blank in the recent-apps list. Screenshots are blocked too.</string>
+    <string name="lock_timeout_immediately">Right away</string>
+    <string name="lock_timeout_30s">30 seconds</string>
+    <string name="lock_timeout_1min">1 minute</string>
+    <string name="lock_timeout_5min">5 minutes</string>
+    <string name="upload_cancel">Cancel</string>
+    <string name="upload_cancel_all">Cancel all</string>
+    <string name="upload_cancelled">Uploads cancelled</string>
+    <string name="banner_dismiss">Dismiss</string>
+    <string name="auto_backup_partial_access">Only the photos and videos you selected are visible to the app, so new photos are NOT backed up automatically. Allow access to all photos in system settings for full backup.</string>
+    <string name="auto_backup_partial_on">Auto backup is on, but with partial photo access</string>
+
+    <!-- Messages emitted by view models (resolved through UiText) -->
+    <string name="refresh_no_channel">No channel for this category yet. Open Settings → Set up channels.</string>
+    <string name="refresh_synced">Synced: %1$d added, %2$d removed</string>
+    <string name="refresh_failed">Refresh failed: %1$s</string>
+    <string name="channels_already_set_up">All channels are already set up</string>
+    <string name="channel_setup_failed">Channel setup failed: %1$s</string>
+    <string name="upload_queue_failed">Could not queue the upload</string>
+
+    <!-- Errors raised by the app itself (carried by TdError.uiText) -->
+    <string name="upload_wifi_required">Waiting for Wi-Fi. Uploads are set to Wi-Fi only (change in Settings).</string>
+    <string name="upload_wifi_lost">Upload stopped because Wi-Fi was lost. Try again on Wi-Fi.</string>
+    <string name="upload_charging_lost">Upload paused because the phone is no longer charging.</string>
+    <string name="upload_charging_required">Uploads are set to run only while the phone is charging.</string>
+    <string name="error_cannot_open_file">Cannot open the selected file</string>
+    <string name="error_cannot_read_file">Could not read the selected file: %1$s</string>
+    <string name="error_cannot_read_shared_file">Cannot read the shared file</string>
+    <string name="error_upload_not_saved">Could not save the uploaded file</string>
+    <string name="error_upload_too_large">%1$s is %2$s, over Telegram\'s %3$s limit.</string>
+    <string name="error_upload_too_large_premium">%1$s is %2$s, over Telegram\'s %3$s limit (Telegram Premium raises it to 4 GB).</string>
+    <string name="error_no_space_upload">Not enough free space to upload %1$s: needs %2$s, %3$s free. Free some space and retry.</string>
+    <string name="error_no_space_download">Not enough free space to download %1$s: needs %2$s, %3$s free.</string>
+    <string name="error_delete_not_applied">Telegram did not delete the file. Check your connection and that you are an admin of the channel with the right to delete messages, then try again.</string>
+    <string name="error_download_incomplete">Download did not complete for %1$s</string>
+    <string name="error_download_stopped">The download stopped before the file was complete</string>
+    <string name="error_download_not_found">Could not find %1$s on Telegram</string>
+    <string name="error_save_failed">Could not save %1$s: %2$s</string>
+    <string name="error_downloads_folder">Could not create a file in Downloads</string>
+    <string name="error_no_save_folder">No folder available to save the file</string>
+    <string name="download_location_downloads">Downloads/Telegram Storage</string>
+
+    <!-- Search with no results -->
+    <string name="search_no_matches_title">No matches</string>
+    <string name="search_no_matches_hint">Nothing in this category matches “%1$s”.</string>
+    <!-- Smart home card (cloud buddy) -->
+    <string name="home_card_retry">Retry</string>
+    <string name="home_card_sleepy">Waiting for Wi-Fi</string>
+    <string name="home_card_review">Review</string>
+    <string name="home_card_freed">Done! %1$s freed</string>
+    <string name="home_card_happy">All tidy</string>
+    <string name="home_card_open_progress">Open upload progress</string>
+
+    <!-- Two-tone redesign -->
+    <string name="home_title">Your cloud</string>
+    <string name="cd_dust">Dusty files</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_kebab">More options</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_upload">Upload</string>
+    <string name="cd_nav_home">Home</string>
+    <string name="cd_nav_folders">Folders</string>
+    <string name="cd_nav_starred">Starred</string>
+    <string name="cd_nav_account">Account</string>
+
+    <plurals name="home_files_in_telegram">
+        <item quantity="one">%1$d file in Telegram</item>
+        <item quantity="other">%1$d files in Telegram</item>
+    </plurals>
+    <string name="home_dust_size">Dust %1$s</string>
+    <string name="cd_storage_card">Storage details</string>
+
+    <!-- Home: recent activity and search results -->
+    <string name="home_recent_title">Recent activity</string>
+    <string name="home_results_title">Results</string>
+    <string name="home_search_clear">Clear</string>
+    <string name="recent_share_link">Share link</string>
+    <string name="recent_unkeep">Stop keeping forever</string>
+    <string name="recent_uploading_percent">Uploading… %1$d%%</string>
+    <string name="recent_uploading_prepare">Uploading…</string>
+
+    <string name="cd_nav_storage">Storage</string>
+
+    <!-- Sky home design -->
+    <string name="home_storage_used">Storage used</string>
+    <string name="home_storage_sub">%1$s · %2$s</string>
+    <string name="home_categories_title">Categories</string>
+    <string name="home_see_all">See all</string>
+    <string name="just_now">Just now</string>
+    <string name="cd_dust_gauge">%1$d%% of your storage is dusty</string>
+
+    <!-- Upload queue sheet -->
+    <string name="upload_queue_title">Uploads</string>
+    <string name="upload_section_uploading">Uploading now</string>
+    <string name="upload_section_queue">In the queue</string>
+    <string name="upload_section_failed">Failed</string>
+    <string name="upload_section_done">Done</string>
+    <string name="upload_clear">Clear</string>
+    <string name="upload_stat_speed">Speed</string>
+    <string name="upload_stat_left">Time left</string>
+    <string name="upload_stat_files">Sent</string>
+    <string name="upload_summary_files">%1$d of %2$d done</string>
+    <string name="upload_summary_unknown">\u2013</string>
+    <string name="upload_summary_calculating">Calculating\u2026</string>
+    <string name="upload_summary_percent">%1$d%%</string>
+    <string name="upload_size_of">%1$s of %2$s</string>
+    <string name="upload_queue_position">Waiting \u00B7 #%1$d in the queue</string>
+    <string name="upload_starting_file">Starting\u2026</string>
+    <string name="upload_preparing_file">Preparing\u2026</string>
+    <string name="upload_done_file">Saved \u00B7 %1$s</string>
+    <string name="upload_cd_cancel">Cancel this upload</string>
+    <string name="upload_summary_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="upload_queue_more">+%1$d more in queue</string>
+    <string name="cd_photo_thumbnail">Thumbnail for %1$s</string>
+    <string name="cd_selected">Selected</string>
+    <string name="upload_queue_partial_failed">Queued %1$d of %2$d files before error: %3$s</string>
+    <string name="upload_failures_channel_name">Upload alerts</string>
+    <string name="upload_auth_required_title">Sign in to resume uploads</string>
+    <string name="upload_auth_required_body">Queued uploads are paused until you sign back into Telegram.</string>
+    <string name="upload_cancel_all_confirm">Stop all active and waiting uploads? Files already saved to Telegram will stay.</string>
+    <string name="upload_vault_protected">File protected in Vault</string>
+    <string name="upload_vault_protect_failed">Could not protect the selected file. Check that the Vault is unlocked and try again.</string>
+    <string name="dismiss_failed_confirm">Dismiss all failed uploads from the queue? The files on your device are not affected.</string>
+    <string name="logout_confirm_title">Log out of Telegram?</string>
+    <string name="logout_confirm_message">Local cached files and pending uploads will be cleared from this phone. Files already uploaded to your Telegram channels are kept.</string>
+    <string name="choose_channel_confirm_title">Switch channel for %1$s?</string>
+    <string name="choose_channel_confirm_message">Future uploads will go to \"%2$s\". Files in the previous channel stay in Telegram but will be removed from this app\'s local list.</string>
+    <string name="choose_channel_switch">Switch</string>
+
+    <!-- Smart cleanup -->
+    <string name="cleanup_title">Smart cleanup</string>
+    <string name="cleanup_card_desc">Find duplicates, screenshots, blurry photos and very big videos on this phone.</string>
+    <string name="cleanup_card_button">Find clutter</string>
+    <string name="cleanup_checking">Looking through photos and videos on this phone…</string>
+    <string name="cleanup_checking_duplicates">Looking for duplicates… %1$d of %2$d</string>
+    <string name="cleanup_checking_blurry">Checking photo sharpness… %1$d of %2$d</string>
+    <string name="cleanup_need_permission">Allow access to photos and videos so the app can look for clutter.</string>
+    <string name="cleanup_button_permission">Allow access</string>
+    <string name="cleanup_nothing">Nothing to clean up right now. Your photos and videos look tidy.</string>
+    <string name="cleanup_found_summary">Found something to clean up. Pick a group below to review.</string>
+    <string name="cleanup_kind_duplicates">Duplicates</string>
+    <string name="cleanup_kind_screenshots">Screenshots</string>
+    <string name="cleanup_kind_blurry">Blurry photos</string>
+    <string name="cleanup_kind_big_videos">Big videos</string>
+    <string name="cleanup_desc_duplicates">Exact copies of the same file. One copy of each is always kept.</string>
+    <string name="cleanup_desc_screenshots">Pictures of your screen.</string>
+    <string name="cleanup_desc_blurry">Photos with almost no sharp detail. A few good photos can look soft, so look before you remove.</string>
+    <string name="cleanup_desc_big_videos">Videos of 200 MB or more, biggest first.</string>
+    <string name="cleanup_group_summary">%1$s (%2$s). %3$s</string>
+    <string name="cleanup_group_empty">None found.</string>
+    <string name="cleanup_group_button">Remove %1$s</string>
+    <string name="cleanup_confirm_title">Remove from this phone?</string>
+    <string name="cleanup_confirm_message">%1$s (%2$s) will be removed from this phone. These files are not checked against Telegram, so make sure you do not need them.</string>
+    <string name="cleanup_confirm_bin_note">They go to your phone\'s bin first, so you can restore them there for a while.</string>
+    <string name="cleanup_confirm_no_bin_note">This phone has no bin for them, so removal cannot be undone.</string>
+    <string name="cleanup_confirm_action">Remove</string>
+    <string name="cleanup_done">Freed %1$s</string>
+    <string name="cleanup_cancelled">Nothing was removed</string>
+    <string name="cleanup_failed">Some files could not be removed</string>
+    <string name="cleanup_privacy_note">Everything is checked on this phone. No picture is sent anywhere.</string>
+
+    <!-- Backup health -->
+    <string name="health_title">Backup health</string>
+    <string name="health_card_desc">Check that every file in your library is still in Telegram and can be opened.</string>
+    <string name="health_card_button">Open backup health</string>
+    <string name="health_intro">Asks Telegram whether each file is still there. Nothing is downloaded, changed or deleted.</string>
+    <string name="health_not_checked">Not checked yet</string>
+    <string name="health_check_button">Check my backup</string>
+    <string name="health_check_again">Check again</string>
+    <string name="health_checking">Checking your backup\u2026</string>
+    <string name="health_checking_detail">Asking Telegram about your files.</string>
+    <string name="health_checking_progress">Checked %1$d of %2$d files\u2026</string>
+    <string name="health_failed">The check could not finish</string>
+    <string name="health_last_check_title">Last check</string>
+    <string name="health_last_check_detail">%1$s: %2$d files checked, %3$d with a problem. Check again for the latest.</string>
+    <string name="health_empty_title">No files to check</string>
+    <string name="health_empty_detail">Files appear here once they are uploaded to Telegram.</string>
+    <string name="health_good_title">All good</string>
+    <string name="health_partial_title">Nothing wrong found, but not everything could be checked</string>
+    <string name="health_partial_detail">%1$d files are fine. %2$d could not be checked, probably because Telegram could not be reached. Try again with a good connection.</string>
+    <string name="health_problem_detail">%1$d of %2$d files are fine. These need your attention:</string>
+    <string name="health_problem_row">%1$s \u2014 %2$s (%3$s)</string>
+    <string name="health_reason_missing">no longer in Telegram</string>
+    <string name="health_reason_no_file">the Telegram message has no file</string>
+    <string name="health_reason_size">size in Telegram differs from the upload</string>
+    <string name="health_reason_unchecked">could not be checked</string>
+    <string name="health_note">This checks that each file is there and can be downloaded. To compare the actual bytes with the original, use Verify stored files in the release tools.</string>
+
+    <!-- Vault intruder photos -->
+    <string name="intruder_title">Intruder photos</string>
+    <string name="intruder_intro">After a wrong Vault passphrase, the front camera takes one picture. Pictures are encrypted, stay on this phone (never sent to Telegram), and only the newest 10 are kept. Only you can see them here, with the Vault unlocked. Android shows its camera indicator while a picture is taken.</string>
+    <string name="intruder_toggle">Take a photo after a wrong passphrase</string>
+    <string name="intruder_permission_denied">Camera access was not allowed, so intruder photos stay off.</string>
+    <string name="intruder_unlock_first">Unlock the Vault first.</string>
+    <string name="intruder_none">No photos yet.</string>
+    <string name="intruder_photo_description">Picture taken after a wrong passphrase</string>
+    <string name="intruder_delete_all">Delete all photos</string>
+    <string name="intruder_delete_title">Delete all intruder photos?</string>
+    <string name="intruder_delete_message">The pictures are deleted from this phone and cannot be brought back.</string>
+    <string name="intruder_open_button">Intruder photos</string>
+
+    <!-- Safe share -->
+    <string name="safe_share_action">Share safely (temporary)</string>
+    <string name="safe_share_title">Share safely</string>
+    <string name="safe_share_dialog_message">Sends a temporary copy of %1$s. The link stops working and your copy is deleted when the time is up, or sooner if you stop it. Location and camera details are removed from JPEG photos.</string>
+    <string name="safe_share_for_10m">Available for 10 minutes</string>
+    <string name="safe_share_for_1h">Available for 1 hour</string>
+    <string name="safe_share_for_24h">Available for 24 hours</string>
+    <string name="safe_share_confirm">Share</string>
+    <string name="safe_share_preparing">Preparing a temporary copy\u2026</string>
+    <string name="safe_share_chooser">Share %1$s</string>
+    <string name="safe_share_failed">Could not prepare the file for sharing</string>
+    <string name="safe_share_card_desc">Files you shared with a time limit. Stop any of them early.</string>
+    <string name="safe_share_card_button">Active shares</string>
+    <string name="safe_share_screen_intro">Each file below is a temporary copy. The link stops working and the copy is deleted when its time is up.</string>
+    <string name="safe_share_limit_note">Stopping removes your copy and the link. It cannot take back a file the other person\'s app has already saved.</string>
+    <string name="safe_share_none">Nothing is being shared right now.</string>
+    <string name="safe_share_ends_in">Stops %1$s</string>
+    <string name="safe_share_stop">Stop sharing</string>
+    <string name="safe_share_stopped">Sharing stopped</string>
+
+    <!-- Trash -->
+    <string name="trash_title">Trash</string>
+    <string name="trash_card_desc">Deleted files wait here for 30 days. Restore them any time before then.</string>
+    <string name="trash_card_button">Open trash</string>
+    <string name="trash_intro">Files you delete stay here for 30 days, then they are removed from your Telegram channel for good.</string>
+    <string name="trash_empty">The trash is empty.</string>
+    <string name="trash_row_detail">%1$s \u00b7 %2$s</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_delete_forever">Delete forever</string>
+    <string name="trash_empty_button">Empty trash</string>
+    <string name="trash_restored">Restored</string>
+    <string name="trash_deleted_forever">Deleted for good</string>
+    <string name="trash_failed">Could not finish: %1$s</string>
+    <string name="trash_forever_title">Delete forever?</string>
+    <string name="trash_forever_message">%1$s will be removed from your Telegram channel and cannot be brought back. A copy already saved to Downloads is kept.</string>
+    <string name="trash_empty_title">Empty the trash?</string>
+    <string name="trash_empty_message">%1$s will be removed from your Telegram channel and cannot be brought back.</string>
+</resources>

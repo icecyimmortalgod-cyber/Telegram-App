@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calendar screen: its own sizes, shape and strings. Colours come from colors_v2. -->
+<resources>
+    <dimen name="calendar_day_size">36dp</dimen>
+    <dimen name="calendar_row_height">48dp</dimen>
+    <dimen name="calendar_chip_height">48dp</dimen>
+
+    <style name="App.Shape.CalendarThumb" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <string name="calendar_title">Calendar</string>
+    <string name="cd_nav_calendar">Calendar</string>
+    <string name="calendar_pick_month">Choose month</string>
+    <string name="cd_calendar_month">Choose month, now %1$s</string>
+    <string name="cd_calendar_prev">Previous month</string>
+    <string name="cd_calendar_next">Next month</string>
+    <string name="calendar_filter_all">All</string>
+    <string name="calendar_filter_chip">%1$s %2$d</string>
+    <string name="calendar_pick_day">Tap a date to see its files</string>
+    <string name="calendar_no_files_day">No files on this day</string>
+    <string name="calendar_no_files_filter">No files of this type on this day</string>
+    <string name="calendar_day_description">%1$s, %2$s</string>
+    <plurals name="calendar_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesign (ui-v2) tokens. Old tokens stay until every screen has moved. -->
+<resources>
+    <color name="v2_bg">#121310</color>
+    <color name="v2_card">#1B1D19</color>
+    <color name="v2_sunken">#252722</color>
+    <color name="v2_text">#EDEEE8</color>
+    <color name="v2_secondary">#C0C3B8</color>
+    <color name="v2_muted">#999E91</color>
+    <color name="v2_accent">#C4E456</color>
+    <color name="v2_on_accent">#1A1C17</color>
+    <color name="v2_error">#FFB4AB</color>
+    <color name="v2_outline">#777C70</color>
+    <bool name="v2_light_bars">false</bool>
+</resources>

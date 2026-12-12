@@ -1,0 +1,1021 @@
+package com.example.telegramstorage.ui.release
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.example.telegramstorage.data.TelegramFile
+import com.example.telegramstorage.data.TelegramRepository
+import com.example.telegramstorage.data.TelegramRepository.VerificationResult
+import com.example.telegramstorage.net.NetworkPolicy
+import com.example.telegramstorage.release.DeviceRiskScanner
+import com.example.telegramstorage.release.LibraryMetadataStore
+import com.example.telegramstorage.release.RecoveryBundleCodec
+import com.example.telegramstorage.release.RecycleBinStore
+import com.example.telegramstorage.release.RemoteLockProtocol
+import com.example.telegramstorage.release.RemoteLockSecretStore
+import com.example.telegramstorage.release.UploadPolicy
+import com.example.telegramstorage.ui.applySystemBarPadding
+import com.example.telegramstorage.ui.detail.FileDetailActivity
+import com.example.telegramstorage.vault.UnlockResult
+import com.example.telegramstorage.vault.VaultCrypto
+import com.example.telegramstorage.vault.VaultKeyManager
+import com.example.telegramstorage.vault.VaultLockState
+import com.example.telegramstorage.vault.VaultPolicy
+import com.example.telegramstorage.vault.VaultStore
+import com.example.telegramstorage.vault.hardenPassphraseInput
+import com.example.telegramstorage.vault.secureVaultWindow
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
+import java.util.Date
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Combined Releases 3–5 tools: recovery/security, reliability, and daily library organization. */
+@AndroidEntryPoint
+class ReleaseHubActivity : AppCompatActivity() {
+    @Inject lateinit var repository: TelegramRepository
+    @Inject lateinit var metadata: LibraryMetadataStore
+    @Inject lateinit var recycleBin: RecycleBinStore
+    @Inject lateinit var keyManager: VaultKeyManager
+    @Inject lateinit var vaultStore: VaultStore
+    @Inject lateinit var vaultCrypto: VaultCrypto
+    @Inject lateinit var remoteSecrets: RemoteLockSecretStore
+
+    private lateinit var content: LinearLayout
+    private lateinit var status: TextView
+    private lateinit var search: EditText
+    private lateinit var fileListContainer: LinearLayout
+    private var allFiles: List<TelegramFile> = emptyList()
+    private var showFavoritesOnly = false
+    private var searchDebounceJob: Job? = null
+
+    private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) lifecycleScope.launch { exportRecoveryBundle(uri) }
+    }
+    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) askRecoverySecrets(uri)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val scroll = ScrollView(this)
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(20), dp(18), dp(32))
+        }
+        scroll.addView(content)
+        scroll.applySystemBarPadding()
+        secureVaultWindow()
+        setContentView(scroll)
+        addText("Release 3–5", 25f, true)
+        addText("Vault hardening · Reliability · Daily library", 14f, false)
+        status = addText("Loading your library…", 13f, false)
+        search = EditText(this).apply {
+            hint = "Search names on this device"
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine(true)
+        }
+        content.addView(search, matchWrap())
+        search.addTextChangedListener(SimpleTextWatcher {
+            searchDebounceJob?.cancel()
+            searchDebounceJob = lifecycleScope.launch {
+                delay(200L)
+                renderFiles()
+            }
+        })
+
+        section("Release 3 · Vault hardening")
+        action("Security health check", ::runHealthCheck)
+        action("Change Vault passphrase", ::showChangePassphraseDialog)
+        action("Back up encrypted Vault index to Telegram", ::confirmBackupVaultToTelegram)
+        action("Restore Vault from Telegram backup", ::restoreVaultFromTelegram)
+        action("Generate / import remote-lock pairing code", ::pairRemoteLock)
+        action("Send remote lock to my other paired devices", ::sendRemoteLock)
+        action("Export / restore on a new phone", ::showRecoveryActions)
+        action("Guest mode · lock Vault and hide its shortcut", ::toggleGuestMode)
+
+        section("Release 4 · Reliability")
+        action("Open 30-day recycle bin", ::showRecycleBin)
+        action("Verify stored files", ::verifyFiles)
+        action("Restore drill · test encrypted Vault index", ::restoreDrill)
+        action("Offline encrypted Vault export", ::confirmOfflineExport)
+        action("Large-file splitting status", ::showSplitStatus)
+        action("Free up preview cache", ::freePreviewCache)
+        val charging = android.widget.Switch(this).apply {
+            text = "Upload only while charging"
+            minHeight = dp(48)
+            isChecked = UploadPolicy.chargingOnly(this@ReleaseHubActivity)
+            setOnCheckedChangeListener { _, checked ->
+                UploadPolicy.setChargingOnly(this@ReleaseHubActivity, checked)
+                com.example.telegramstorage.upload.UploadWorker.schedule(this@ReleaseHubActivity, replace = false)
+                com.example.telegramstorage.backup.AutoBackup.onNetworkPolicyChanged(this@ReleaseHubActivity)
+            }
+        }
+        content.addView(charging, matchWrap())
+
+        section("Release 5 · Daily features")
+        action("Show all files", { showFavoritesOnly = false; renderFiles() })
+        action("Show favorites", { showFavoritesOnly = true; renderFiles() })
+        action("Find and review duplicates", ::reviewDuplicates)
+        action("Albums and tags", ::showAlbumsAndTags)
+        addText("Tap a file to open its details and built-in viewer. Search, calendar and the normal photo/video/PDF viewers from Release 1 remain available.", 12f, false)
+        section("Your files")
+        fileListContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(fileListContainer, matchWrap())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::fileListContainer.isInitialized) lifecycleScope.launch {
+            allFiles = withContext(Dispatchers.IO) { repository.allFiles().first() }
+            purgeExpiredItems()
+            val binCount = withContext(Dispatchers.IO) { recycleBin.all().size }
+            status.text = "${allFiles.size} files · $binCount in recycle bin"
+            renderFiles()
+        }
+    }
+
+    private fun addText(value: String, size: Float, bold: Boolean): TextView = TextView(this).also {
+        it.text = value
+        it.textSize = size
+        it.setTextColor(getColor(com.example.telegramstorage.R.color.ink))
+        if (bold) it.setTypeface(null, android.graphics.Typeface.BOLD)
+        it.setPadding(0, dp(6), 0, dp(6))
+        content.addView(it, matchWrap())
+    }
+
+    private fun section(name: String) {
+        addText(name, 17f, true)
+    }
+
+    private fun action(label: String, run: () -> Unit) {
+        val b = Button(this).apply {
+            text = label
+            isAllCaps = false
+            minHeight = dp(48)
+            setOnClickListener { run() }
+        }
+        content.addView(b, matchWrap())
+    }
+
+    private fun matchWrap() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun renderFiles() {
+        if (!::fileListContainer.isInitialized) return
+        val q = search.text?.toString()?.trim().orEmpty()
+        lifecycleScope.launch {
+            val filtered = withContext(Dispatchers.IO) {
+                allFiles.filter { f ->
+                    (q.isEmpty() || f.fileName.contains(q, true) ||
+                        metadata.tags(f.id).any { it.contains(q, true) } ||
+                        metadata.album(f.id)?.contains(q, true) == true) &&
+                        (!showFavoritesOnly || metadata.isFavorite(f.id))
+                }
+            }
+            fileListContainer.removeAllViews()
+            if (filtered.isEmpty()) {
+                val empty = TextView(this@ReleaseHubActivity).apply {
+                    text = if (showFavoritesOnly) "No favorites yet" else "No matching files"
+                    setPadding(0, dp(10), 0, dp(10))
+                }
+                fileListContainer.addView(empty, matchWrap())
+                return@launch
+            }
+            filtered.take(150).forEach { file ->
+                val isFav = metadata.isFavorite(file.id)
+                val isVerified = metadata.verifiedAt(file.id) != null
+                val card = LinearLayout(this@ReleaseHubActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(10), dp(8), dp(10), dp(8))
+                }
+                val title = TextView(this@ReleaseHubActivity).apply {
+                    text = "${if (isFav) "★ " else "☆ "}${if (isVerified) "✓ " else ""}${file.fileName}\n${android.text.format.Formatter.formatShortFileSize(this@ReleaseHubActivity, file.fileSize.coerceAtLeast(0L))} · ${file.category.label(resources)}"
+                    textSize = 14f
+                    setTextColor(getColor(com.example.telegramstorage.R.color.ink))
+                    setOnClickListener {
+                        startActivity(Intent(this@ReleaseHubActivity, FileDetailActivity::class.java).putExtra("file_id", file.id))
+                    }
+                }
+                card.addView(title, matchWrap())
+                val controls = LinearLayout(this@ReleaseHubActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.END
+                }
+                smallButton(if (isFav) "Unstar" else "Favorite") {
+                    metadata.setFavorite(file.id, !metadata.isFavorite(file.id))
+                    renderFiles()
+                }.also { controls.addView(it) }
+                smallButton("Tag / album") { editLabels(file) }.also { controls.addView(it) }
+                smallButton("Trash") { trash(file) }.also { controls.addView(it) }
+                card.addView(controls, matchWrap())
+                fileListContainer.addView(card, matchWrap())
+            }
+            if (filtered.size > 150) {
+                fileListContainer.addView(
+                    TextView(this@ReleaseHubActivity).apply {
+                        text = "Showing first 150 matches. Refine your search to see more."
+                        textSize = 12f
+                    },
+                    matchWrap(),
+                )
+            }
+        }
+    }
+
+    private fun smallButton(label: String, run: () -> Unit) = Button(this).apply {
+        text = label
+        textSize = 12f
+        isAllCaps = false
+        minHeight = dp(48)
+        minWidth = dp(48)
+        setPadding(dp(10), 0, dp(10), 0)
+        setOnClickListener { run() }
+    }
+
+    private fun editLabels(file: TelegramFile) {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0) }
+        val tags = EditText(this).apply { hint = "Comma-separated tags"; setText(metadata.tags(file.id).joinToString(", ")) }
+        val album = EditText(this).apply { hint = "Album name (optional)"; setText(metadata.album(file.id).orEmpty()) }
+        box.addView(tags)
+        box.addView(album)
+        MaterialAlertDialogBuilder(this).setTitle("Organize file").setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                metadata.setTags(file.id, tags.text.toString().split(',').map(String::trim))
+                metadata.setAlbum(file.id, album.text.toString())
+                renderFiles()
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun trash(file: TelegramFile) {
+        MaterialAlertDialogBuilder(this).setTitle("Move to recycle bin?")
+            .setMessage("The Telegram copy will be kept for 30 days. You can restore it during that time.")
+            .setNegativeButton("Cancel", null).setPositiveButton("Move") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        withContext(Dispatchers.IO) { recycleBin.put(file) }
+                        try {
+                            repository.hideFromLibrary(file)
+                        } catch (e: Exception) {
+                            // Roll back the bin entry if hiding from the library fails (P7-15).
+                            withContext(Dispatchers.IO) { recycleBin.remove(file.id) }
+                            throw e
+                        }
+                        allFiles = allFiles.filterNot { it.id == file.id }
+                        renderFiles()
+                        val binCount = withContext(Dispatchers.IO) { recycleBin.all().size }
+                        status.text = "${allFiles.size} files · $binCount in recycle bin"
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        toast("Could not move file: ${e.message}")
+                    }
+                }
+            }.show()
+    }
+
+    private fun showRecycleBin() {
+        lifecycleScope.launch {
+            val items = withContext(Dispatchers.IO) { recycleBin.all() }
+            if (items.isEmpty()) {
+                toast("Recycle bin is empty")
+                return@launch
+            }
+            val labels = items.map { "${it.file.fileName} · expires ${Date(it.expiresAt)}" }.toTypedArray()
+            MaterialAlertDialogBuilder(this@ReleaseHubActivity).setTitle("Recycle bin · 30 days")
+                .setItems(labels) { _, which ->
+                    val item = items[which]
+                    MaterialAlertDialogBuilder(this@ReleaseHubActivity).setTitle(item.file.fileName)
+                        .setItems(arrayOf("Restore", "Delete permanently")) { _, action ->
+                            if (action == 0) {
+                                lifecycleScope.launch {
+                                    try {
+                                        repository.restoreFromRecycleBin(item.file)
+                                        withContext(Dispatchers.IO) { recycleBin.remove(item.file.id) }
+                                        allFiles = withContext(Dispatchers.IO) { repository.allFiles().first() }
+                                        renderFiles()
+                                        val binCount = withContext(Dispatchers.IO) { recycleBin.all().size }
+                                        status.text = "${allFiles.size} files · $binCount in recycle bin"
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        toast("Restore failed: ${e.message}")
+                                    }
+                                }
+                            } else {
+                                // Require confirmation before permanent deletion (P7-30).
+                                MaterialAlertDialogBuilder(this@ReleaseHubActivity)
+                                    .setTitle("Delete permanently?")
+                                    .setMessage("This removes \"${item.file.fileName}\" from Telegram and cannot be undone.")
+                                    .setNegativeButton("Cancel", null)
+                                    .setPositiveButton("Delete") { _, _ ->
+                                        lifecycleScope.launch {
+                                            try {
+                                                repository.deleteFile(item.file)
+                                                withContext(Dispatchers.IO) { recycleBin.remove(item.file.id) }
+                                                allFiles = withContext(Dispatchers.IO) { repository.allFiles().first() }
+                                                renderFiles()
+                                                val binCount = withContext(Dispatchers.IO) { recycleBin.all().size }
+                                                status.text = "${allFiles.size} files · $binCount in recycle bin"
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } catch (e: Exception) {
+                                                toast("Delete failed: ${e.message}")
+                                            }
+                                        }
+                                    }.show()
+                            }
+                        }.setNegativeButton("Cancel", null).show()
+                }.setNegativeButton("Close", null).show()
+        }
+    }
+
+    private suspend fun purgeExpiredItems() {
+        val expired = withContext(Dispatchers.IO) { recycleBin.expired() }
+        expired.forEach { item ->
+            try {
+                repository.deleteFile(item.file)
+                withContext(Dispatchers.IO) { recycleBin.remove(item.file.id) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                /* keep until deletion is confirmed */
+            }
+        }
+    }
+
+    private fun reviewDuplicates() {
+        // Respect Wi-Fi-only policy or warn on metered data before downloading up to 500 MiB (P7-16).
+        if (NetworkPolicy.isWifiOnly(this) && !NetworkPolicy.isOnUnmeteredWifi(this)) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Scan duplicates on mobile data?")
+                .setMessage("Duplicate verification downloads candidate files to compare hashes. Continue without unmetered Wi-Fi?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Continue") { _, _ -> runDuplicateScan() }
+                .show()
+            return
+        }
+        runDuplicateScan()
+    }
+
+    private fun runDuplicateScan() {
+        lifecycleScope.launch {
+            // Group-aware candidate selection: keep whole groups together instead of cutting a group in half (P7-16).
+            val candidateGroups = allFiles
+                .filter { it.fileSize in 1L..(50L * 1024 * 1024) }
+                .groupBy { Triple(it.fileName.lowercase(), it.fileSize, it.category) }
+                .values
+                .filter { it.size > 1 }
+            val candidates = mutableListOf<TelegramFile>()
+            for (group in candidateGroups) {
+                if (candidates.isNotEmpty() && candidates.size + group.size > 10) break
+                candidates.addAll(group)
+                if (candidates.size >= 10) break
+            }
+            if (candidates.size < 2) {
+                toast("No same-name/same-size candidates found within the scan limit (10 files, 50 MiB each).")
+                return@launch
+            }
+            status.text = "Checking ${candidates.size} possible duplicate files…"
+            val hashes = linkedMapOf<String, MutableList<TelegramFile>>()
+            candidates.forEach { file ->
+                try {
+                    val hash = repository.computeRemoteHash(file)
+                    hashes.getOrPut(hash) { mutableListOf() }.add(file)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // skip unreachable candidate
+                }
+            }
+            // Keep the oldest copy first and mark newer copies as extras to trash (P7-16).
+            val groups = hashes.values.filter { it.size > 1 }.map { it.sortedBy(TelegramFile::uploadedAt) }
+            status.text = "Duplicate scan complete · ${groups.size} confirmed groups"
+            if (groups.isEmpty()) {
+                toast("No confirmed duplicates found among the checked candidates.")
+                return@launch
+            }
+            val labels = groups.map { "${it.size} copies · ${it.first().fileName}" }.toTypedArray()
+            MaterialAlertDialogBuilder(this@ReleaseHubActivity).setTitle("Confirmed duplicate groups")
+                .setItems(labels) { _, index ->
+                    val group = groups[index]
+                    MaterialAlertDialogBuilder(this@ReleaseHubActivity).setTitle("Review copies")
+                        .setMessage(
+                            "Keeping the oldest copy and moving ${group.size - 1} newer duplicate(s) to the recycle bin:\n\n" +
+                                group.joinToString("\n\n") {
+                                    "${it.fileName} · ${android.text.format.Formatter.formatShortFileSize(this@ReleaseHubActivity, it.fileSize.coerceAtLeast(0L))}"
+                                },
+                        )
+                        .setPositiveButton("Move extra copies to recycle bin") { _, _ ->
+                            lifecycleScope.launch {
+                                var moved = 0
+                                var failed = 0
+                                for (file in group.drop(1)) {
+                                    try {
+                                        withContext(Dispatchers.IO) { recycleBin.put(file) }
+                                        try {
+                                            repository.hideFromLibrary(file)
+                                            moved++
+                                        } catch (e: Exception) {
+                                            withContext(Dispatchers.IO) { recycleBin.remove(file.id) }
+                                            throw e
+                                        }
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        failed++
+                                    }
+                                }
+                                allFiles = withContext(Dispatchers.IO) { repository.allFiles().first() }
+                                renderFiles()
+                                val binCount = withContext(Dispatchers.IO) { recycleBin.all().size }
+                                status.text = "${allFiles.size} files · $binCount in recycle bin"
+                                toast(
+                                    if (failed == 0) "Moved $moved duplicate(s) to recycle bin"
+                                    else "Moved $moved duplicate(s); $failed failed",
+                                )
+                            }
+                        }.setNegativeButton("Keep all", null).show()
+                }.setNegativeButton("Close", null).show()
+        }
+    }
+
+    private fun showAlbumsAndTags() {
+        val albums = allFiles.mapNotNull { metadata.album(it.id) }.distinct().sorted()
+        val tagged = allFiles.count { metadata.tags(it.id).isNotEmpty() }
+        val favorites = allFiles.count { metadata.isFavorite(it.id) }
+        MaterialAlertDialogBuilder(this).setTitle("Your library organization")
+            .setMessage("Favorites: $favorites\nFiles with tags: $tagged\nAlbums: ${albums.size}\n\n${albums.joinToString("\n").ifBlank { "No albums yet. Use Tag / album on a file to create one." }}")
+            .setPositiveButton("Show albums") { _, _ ->
+                if (albums.isNotEmpty()) {
+                    MaterialAlertDialogBuilder(this).setTitle("Albums").setItems(albums.toTypedArray()) { _, which ->
+                        val albumFiles = allFiles.filter { metadata.album(it.id) == albums[which] }
+                        val names = albumFiles.map { it.fileName }.toTypedArray()
+                        MaterialAlertDialogBuilder(this).setTitle(albums[which]).setItems(names) { _, ix ->
+                            startActivity(Intent(this, FileDetailActivity::class.java).putExtra("file_id", albumFiles[ix].id))
+                        }.show()
+                    }.show()
+                } else {
+                    toast("Create an album by assigning a name to a file.")
+                }
+            }.setNegativeButton("Close", null).show()
+    }
+
+    private fun verifyFiles() {
+        MaterialAlertDialogBuilder(this).setTitle("Verify stored files")
+            .setMessage("This may download many Telegram files and use significant data and time. Recompressed media photos and files without an original hash will be skipped.")
+            .setNegativeButton("Cancel", null).setPositiveButton("Start") { _, _ -> runVerification() }.show()
+    }
+
+    private fun runVerification() {
+        lifecycleScope.launch {
+            var good = 0
+            var bad = 0
+            var unavailable = 0
+            status.text = "Verifying remote files…"
+            allFiles.forEach { file ->
+                if (file.contentHash.isNullOrBlank()) {
+                    unavailable++
+                    return@forEach
+                }
+                try {
+                    // Use tri-state remote verification so per-message MessagePhoto detection works regardless of current UploadFormat setting (P7-17).
+                    when (repository.verifyRemoteFileResult(file)) {
+                        VerificationResult.VERIFIED -> {
+                            metadata.markVerified(file.id)
+                            good++
+                        }
+                        VerificationResult.MISMATCH -> {
+                            metadata.markUnverified(file.id)
+                            bad++
+                        }
+                        VerificationResult.NOT_VERIFIABLE -> {
+                            metadata.markChecked(file.id)
+                            unavailable++
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    bad++
+                }
+            }
+            status.text = "Verification complete · $good verified · $bad failed/unavailable · $unavailable without comparable hash"
+            toast(status.text.toString())
+        }
+    }
+
+    private fun restoreDrill() {
+        lifecycleScope.launch {
+            try {
+                if (keyManager.state.value != VaultLockState.UNLOCKED) {
+                    toast("Unlock Vault first")
+                    return@launch
+                }
+                val sealed = vaultStore.exportSealedSnapshot()
+                try {
+                    // Read-only verification without mutating the live store (P7-14).
+                    val verifiedCount = vaultStore.verifySealedSnapshot(sealed)
+                    toast("Restore drill passed · $verifiedCount Vault entries authenticated")
+                } finally {
+                    sealed.fill(0)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toast("Restore drill failed: ${e.message}")
+            }
+        }
+    }
+
+    private fun exportRecoveryBundle(uri: Uri) {
+        lifecycleScope.launch {
+            try {
+                if (keyManager.state.value != VaultLockState.UNLOCKED) {
+                    toast("Unlock Vault before exporting")
+                    return@launch
+                }
+                val header = keyManager.exportRecoveryHeader() ?: throw IllegalStateException("Vault header unavailable")
+                var index: ByteArray? = null
+                var bundle: ByteArray? = null
+                try {
+                    val sealedIndex = vaultStore.exportSealedSnapshot()
+                    index = sealedIndex
+                    val encodedBundle = RecoveryBundleCodec.encode(header, sealedIndex)
+                    bundle = encodedBundle
+                    // Use "wt" mode so overwriting an existing file truncates trailing bytes on Android 10+ (P7-31).
+                    withContext(Dispatchers.IO) {
+                        contentResolver.openOutputStream(uri, "wt")?.use { it.write(encodedBundle) }
+                            ?: error("Could not create export file")
+                    }
+                    toast("Encrypted recovery bundle saved. Keep it offline and keep your recovery code separately.")
+                } finally {
+                    header.fill(0)
+                    index?.fill(0)
+                    bundle?.fill(0)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toast("Export failed: ${e.message}")
+            }
+        }
+    }
+
+    private fun confirmOfflineExport() {
+        requirePassphraseConfirmation(
+            title = "Confirm Vault passphrase",
+            message = "Re-enter your Vault passphrase to export an encrypted offline recovery bundle.",
+        ) {
+            exportLauncher.launch("vault-recovery.vrb")
+        }
+    }
+
+    private fun confirmBackupVaultToTelegram() {
+        requirePassphraseConfirmation(
+            title = "Back up encrypted Vault index",
+            message = "Re-enter your Vault passphrase to upload an encrypted copy of your Vault index and wrapped key header to your private Vault channel.",
+        ) {
+            backupVaultToTelegram()
+        }
+    }
+
+    private fun backupVaultToTelegram() {
+        lifecycleScope.launch {
+            try {
+                if (keyManager.state.value != VaultLockState.UNLOCKED) {
+                    toast("Unlock Vault before backing up")
+                    return@launch
+                }
+                val header = keyManager.exportRecoveryHeader() ?: throw IllegalStateException("Vault header unavailable")
+                var index: ByteArray? = null
+                var bundle: ByteArray? = null
+                try {
+                    val sealedIndex = vaultStore.exportSealedSnapshot()
+                    index = sealedIndex
+                    val encodedBundle = RecoveryBundleCodec.encode(header, sealedIndex)
+                    bundle = encodedBundle
+                    repository.uploadVaultBackupBundle(encodedBundle)
+                    toast("Encrypted Vault index backed up to your private Telegram Vault channel. Keep your recovery code offline.")
+                } finally {
+                    header.fill(0)
+                    index?.fill(0)
+                    bundle?.fill(0)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toast("Telegram backup failed: ${e.message}")
+            }
+        }
+    }
+
+    private fun restoreVaultFromTelegram() {
+        lifecycleScope.launch {
+            status.text = "Searching your private Telegram Vault channel for a backup…"
+            try {
+                val bundleBytes = repository.downloadLatestVaultBackupBundle()
+                if (bundleBytes == null) {
+                    status.text = "${allFiles.size} files"
+                    toast("No encrypted Vault backup found in Telegram")
+                    return@launch
+                }
+                status.text = "${allFiles.size} files"
+                askRecoverySecretsForBytes(bundleBytes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status.text = "${allFiles.size} files"
+                toast("Could not fetch Telegram backup: ${e.message}")
+            }
+        }
+    }
+
+    private fun requirePassphraseConfirmation(
+        title: String,
+        message: String,
+        onVerified: () -> Unit,
+    ) {
+        if (keyManager.state.value != VaultLockState.UNLOCKED) {
+            toast("Unlock Vault first")
+            return
+        }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0) }
+        val pass = EditText(this).apply {
+            hint = "Vault passphrase"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            hardenPassphraseInput(blockClipboard = true)
+        }
+        box.addView(pass)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setView(box)
+            .setPositiveButton("Continue") { _, _ ->
+                val passChars = CharArray(pass.text.length).also { pass.text.getChars(0, pass.text.length, it, 0) }
+                pass.text.clear()
+                lifecycleScope.launch {
+                    try {
+                        when (val result = keyManager.unlockWithPassphrase(passChars)) {
+                            UnlockResult.Success -> onVerified()
+                            UnlockResult.WrongPassphrase -> toast("Incorrect Vault passphrase")
+                            is UnlockResult.Throttled -> toast("Wait ${(result.waitMs / 1000L).coerceAtLeast(1L)}s before trying again")
+                            is UnlockResult.Failure -> toast(result.message)
+                            else -> toast("Passphrase verification failed")
+                        }
+                    } finally {
+                        passChars.fill('\u0000')
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.show()
+    }
+
+    private fun showChangePassphraseDialog() {
+        if (!keyManager.isSetUp()) {
+            toast("Set up the Vault first")
+            return
+        }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0) }
+        val currentInput = EditText(this).apply {
+            hint = "Current passphrase"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            hardenPassphraseInput(blockClipboard = true)
+        }
+        val newInput = EditText(this).apply {
+            hint = "New passphrase (min ${VaultPolicy.MIN_PASSPHRASE_LENGTH} chars)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            hardenPassphraseInput(blockClipboard = true)
+        }
+        val confirmInput = EditText(this).apply {
+            hint = "Confirm new passphrase"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            hardenPassphraseInput(blockClipboard = true)
+        }
+        box.addView(currentInput)
+        box.addView(newInput)
+        box.addView(confirmInput)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Change Vault passphrase")
+            .setMessage("Re-wraps your Vault master key under the new passphrase without re-encrypting stored files. Your recovery code remains valid.")
+            .setView(box)
+            .setPositiveButton("Update") { _, _ ->
+                val curChars = CharArray(currentInput.text.length).also { currentInput.text.getChars(0, currentInput.text.length, it, 0) }
+                val newChars = CharArray(newInput.text.length).also { newInput.text.getChars(0, newInput.text.length, it, 0) }
+                val confirmChars = CharArray(confirmInput.text.length).also { confirmInput.text.getChars(0, confirmInput.text.length, it, 0) }
+                currentInput.text.clear()
+                newInput.text.clear()
+                confirmInput.text.clear()
+                if (newChars.size < VaultPolicy.MIN_PASSPHRASE_LENGTH) {
+                    curChars.fill('\u0000')
+                    newChars.fill('\u0000')
+                    confirmChars.fill('\u0000')
+                    toast("New passphrase must be at least ${VaultPolicy.MIN_PASSPHRASE_LENGTH} characters")
+                    return@setPositiveButton
+                }
+                if (!newChars.contentEquals(confirmChars)) {
+                    curChars.fill('\u0000')
+                    newChars.fill('\u0000')
+                    confirmChars.fill('\u0000')
+                    toast("New passphrases do not match")
+                    return@setPositiveButton
+                }
+                confirmChars.fill('\u0000')
+                lifecycleScope.launch {
+                    try {
+                        when (val result = keyManager.changePassphrase(curChars, newChars)) {
+                            UnlockResult.Success -> toast("Vault passphrase updated without re-encrypting files")
+                            UnlockResult.WrongPassphrase -> toast("Current passphrase is incorrect")
+                            is UnlockResult.Throttled -> toast("Wait ${(result.waitMs / 1000L).coerceAtLeast(1L)}s before trying again")
+                            is UnlockResult.Failure -> toast(result.message)
+                            else -> toast("Could not update passphrase")
+                        }
+                    } finally {
+                        curChars.fill('\u0000')
+                        newChars.fill('\u0000')
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.show()
+    }
+
+    private fun showRecoveryActions() {
+        MaterialAlertDialogBuilder(this).setTitle("New-phone recovery")
+            .setMessage("On the old phone, export an encrypted recovery bundle or back up the encrypted Vault index to Telegram while Vault is unlocked. On the new phone, import it and enter both your Vault passphrase and recovery code.")
+            .setPositiveButton("Import bundle file") { _, _ -> importLauncher.launch(arrayOf("application/octet-stream", "application/*", "*/*")) }
+            .setNeutralButton("Export bundle") { _, _ -> confirmOfflineExport() }
+            .setNegativeButton("Close", null).show()
+    }
+
+    private fun askRecoverySecrets(uri: Uri) {
+        askRecoverySecretsInternal(uri = uri, preloadedBytes = null)
+    }
+
+    private fun askRecoverySecretsForBytes(bundleBytes: ByteArray) {
+        askRecoverySecretsInternal(uri = null, preloadedBytes = bundleBytes)
+    }
+
+    private fun askRecoverySecretsInternal(uri: Uri?, preloadedBytes: ByteArray?) {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0) }
+        val pass = EditText(this).apply {
+            hint = "Vault passphrase (or choose a new one)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            hardenPassphraseInput(blockClipboard = true)
+        }
+        // Password + no-suggestions + no-personalized-learning flags (allow paste from password manager for recovery code).
+        val code = EditText(this).apply {
+            hint = "Recovery code"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            hardenPassphraseInput(blockClipboard = false)
+        }
+        box.addView(pass)
+        box.addView(code)
+        // Warn explicitly that restoring replaces any existing local Vault key on this phone (P7-13).
+        val warning = if (keyManager.isSetUp()) {
+            "Warning: restoring will replace any existing Vault key on this phone if recovery is permitted. The recovery code unwraps the backup key."
+        } else {
+            "The recovery code unwraps the Vault key. Enter your existing passphrase or choose a new one for this phone."
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Restore Vault")
+            .setMessage(warning)
+            .setView(box)
+            .setPositiveButton("Restore") { _, _ ->
+                val passChars = CharArray(pass.text.length).also { pass.text.getChars(0, pass.text.length, it, 0) }
+                val codeChars = CharArray(code.text.length).also { code.text.getChars(0, code.text.length, it, 0) }
+                pass.text.clear()
+                code.text.clear()
+                lifecycleScope.launch {
+                    var bytes: ByteArray? = preloadedBytes
+                    var bundle: com.example.telegramstorage.release.RecoveryBundle? = null
+                    try {
+                        if (bytes == null && uri != null) {
+                            bytes = withContext(Dispatchers.IO) { readBoundedRecoveryFile(uri) }
+                        }
+                        val decoded = RecoveryBundleCodec.decode(bytes ?: error("Cannot read recovery bundle"))
+                        bundle = decoded
+                        val result = keyManager.restoreFromRecoveryHeader(decoded.wrappedKeyHeader, passChars, codeChars)
+                        if (result == UnlockResult.Success) {
+                            val count = vaultStore.importSealedSnapshot(decoded.sealedIndex)
+                            toast("Vault restored · $count entries recovered")
+                        } else {
+                            toast("Restore failed: ${result.javaClass.simpleName}")
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        toast("Restore failed: ${e.message}")
+                    } finally {
+                        passChars.fill('\u0000')
+                        codeChars.fill('\u0000')
+                        bytes?.fill(0)
+                        bundle?.wrappedKeyHeader?.fill(0)
+                        bundle?.sealedIndex?.fill(0)
+                    }
+                }
+            }
+            .setNegativeButton("Cancel") { _, _ ->
+                preloadedBytes?.fill(0)
+            }
+            .setOnCancelListener {
+                preloadedBytes?.fill(0)
+            }
+            .create()
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.show()
+    }
+
+    private fun pairRemoteLock() {
+        val alreadyPaired = remoteSecrets.pairingCode() != null
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0) }
+        val code = EditText(this).apply {
+            hint = "Paste pairing code from another device"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            hardenPassphraseInput(blockClipboard = false)
+        }
+        box.addView(code)
+        val promptDialog = MaterialAlertDialogBuilder(this).setTitle("Remote lock pairing")
+            .setMessage((if (alreadyPaired) "This phone is already paired. " else "Not paired yet. ") + "Use the same pairing code on every device. It is stored encrypted on this phone; never post it in a public chat.")
+            .setView(box)
+            .setNeutralButton("Generate new code") { _, _ ->
+                if (alreadyPaired) {
+                    // Confirm before overwriting an existing pairing code (P7-11).
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Replace existing pairing code?")
+                        .setMessage("Generating a new code will stop previously paired devices from locking this phone until they import the new code.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Replace") { _, _ -> generateAndShowPairingCode() }
+                        .show()
+                } else {
+                    generateAndShowPairingCode()
+                }
+            }
+            .setPositiveButton("Save code") { _, _ ->
+                val entered = code.text.toString()
+                code.text.clear()
+                runCatching { remoteSecrets.setPairingCode(entered) }
+                    .onSuccess { toast("Remote lock pairing saved") }
+                    .onFailure { toast("Invalid pairing code") }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        promptDialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        promptDialog.show()
+    }
+
+    private fun generateAndShowPairingCode() {
+        val generated = RemoteLockProtocol.newPairingCode()
+        remoteSecrets.setPairingCode(generated)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Pairing code · show once")
+            .setMessage(generated)
+            .setPositiveButton("Done", null)
+            .create()
+        // Protect the dialog's own window from screenshots and screen recordings (P7-11).
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.show()
+    }
+
+    private fun sendRemoteLock() {
+        val code = remoteSecrets.pairingCode()
+        if (code == null) {
+            toast("Pair this phone with your other device first")
+            return
+        }
+        MaterialAlertDialogBuilder(this).setTitle("Send remote lock?")
+            .setMessage("A signed lock command will be sent to Saved Messages. Other online devices with the same pairing code will lock the Vault and wipe decrypted previews.")
+            .setNegativeButton("Cancel", null).setPositiveButton("Send lock") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        repository.sendRemoteLockCommand(RemoteLockProtocol.createCommand(code))
+                        toast("Remote lock command queued in Saved Messages")
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        toast("Could not send command: ${e.message}")
+                    }
+                }
+            }.show()
+    }
+
+    private fun toggleGuestMode() {
+        val prefs = getSharedPreferences("guest_mode", MODE_PRIVATE)
+        val next = !prefs.getBoolean("enabled", false)
+        prefs.edit().putBoolean("enabled", next).apply()
+        if (next) keyManager.lock()
+        toast(if (next) "Guest mode on · Vault shortcut hidden" else "Guest mode off")
+    }
+
+    private fun runHealthCheck() {
+        lifecycleScope.launch {
+            val warnings = withContext(Dispatchers.IO) { DeviceRiskScanner.scan(this@ReleaseHubActivity) }
+            val state = keyManager.state.value.name
+            val unlocked = keyManager.state.value == VaultLockState.UNLOCKED
+            val count = if (unlocked) runCatching { vaultStore.count() }.getOrNull()?.toString() ?: "unavailable" else "locked"
+            val cryptoResult = if (unlocked) runCatching {
+                val key = keyManager.currentKey() ?: error("Vault key unavailable")
+                val plain = "vault-health-check".toByteArray(Charsets.UTF_8)
+                val aad = "release-health-v1".toByteArray(Charsets.UTF_8)
+                var sealed: ByteArray? = null
+                var opened: ByteArray? = null
+                try {
+                    sealed = vaultCrypto.sealBlob(plain, key, aad)
+                    val resultBytes = vaultCrypto.openBlob(sealed, key, aad)
+                    opened = resultBytes
+                    check(resultBytes.contentEquals(plain))
+                } finally {
+                    plain.fill(0)
+                    aad.fill(0)
+                    sealed?.fill(0)
+                    opened?.fill(0)
+                }
+                "passed"
+            }.getOrElse { "failed" } else "not run while locked"
+            val signingSha256 = withContext(Dispatchers.IO) { DeviceRiskScanner.signingCertificateSha256(this@ReleaseHubActivity) }
+            val report = buildString {
+                append("Vault state: $state\nVault entries: $count\nCrypto self-test: $cryptoResult\nStrong biometric available: ${keyManager.biometricAvailable()}\n")
+                if (!signingSha256.isNullOrBlank()) {
+                    append("APK signing SHA-256:\n$signingSha256\n")
+                }
+                if (warnings.isEmpty()) append("No obvious device-risk indicators found.")
+                else append("\nWarnings:\n• ").append(warnings.joinToString("\n• "))
+                append("\n\nThese checks are best-effort; they cannot certify a device as malware-free or untampered.")
+            }
+            MaterialAlertDialogBuilder(this@ReleaseHubActivity).setTitle("Security health check").setMessage(report).setPositiveButton("OK", null).show()
+        }
+    }
+
+    private fun freePreviewCache() {
+        lifecycleScope.launch {
+            try {
+                val bytes = repository.clearPreviewCache() ?: 0L
+                toast("Preview cache cleared · ${android.text.format.Formatter.formatShortFileSize(this@ReleaseHubActivity, bytes)}")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toast("Could not clear cache: ${e.message}")
+            }
+        }
+    }
+
+    private fun showSplitStatus() {
+        MaterialAlertDialogBuilder(this).setTitle("Large-file splitting")
+            .setMessage("A streaming split/reassembly helper is included and has a unit test. It is not yet connected to Telegram multipart upload/download manifests, so normal uploads still follow Telegram's existing per-file size limit.")
+            .setPositiveButton("OK", null).show()
+    }
+
+    private fun readBoundedRecoveryFile(uri: Uri): ByteArray {
+        val maxBytes = 64L * 1024 * 1024 + 32_768L
+        val output = java.io.ByteArrayOutputStream()
+        contentResolver.openInputStream(uri)?.use { input ->
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            try {
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    total += n
+                    require(total <= maxBytes) { "Recovery bundle is too large" }
+                    output.write(buffer, 0, n)
+                }
+            } finally {
+                buffer.fill(0)
+            }
+        } ?: error("Cannot read recovery bundle")
+        return output.toByteArray()
+    }
+
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+}
+
+private class SimpleTextWatcher(private val changed: () -> Unit) : android.text.TextWatcher {
+    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = changed()
+    override fun afterTextChanged(s: android.text.Editable?) = Unit
+}

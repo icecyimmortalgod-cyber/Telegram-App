@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.example.telegramstorage">
+
+    <!-- Network (TDLib talks to Telegram over the internet). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Manual uploads use the system file picker and need no permission.
+         These are only for Auto backup, which watches for new photos/videos. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Android 9 and older only: "Free up space" removes phone copies that are already safe in Telegram.
+         Android 10+ asks the user through the system's own delete/bin dialog instead. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Android 14+: lets the user share only selected photos/videos ("partial access"). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- Android 10+: preserves original GPS EXIF metadata during photo auto-backup. -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+
+    <!-- Uploads keep running after leaving the screen as a foreground data-sync job with a notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Optional fingerprint / face unlock for the app lock. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Vault "intruder photos" (opt-in, asked only when the owner turns it on). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+
+    <!-- Package visibility (Android 11+): needed so resolveActivity() can see
+         apps that open files and web/Telegram links. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".TelegramStorageApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:replace="android:allowBackup"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@drawable/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <!-- Hilt generates the Application. -->
+        <meta-data
+            android:name="android.hilt.applied"
+            android:value="true" />
+
+        <activity
+            android:name=".ui.auth.LoginActivity"
+            android:exported="true"
+            android:theme="@style/AuthTheme"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.main.MainActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Edge"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Also the share-sheet target: "Share > Telegram Storage" from the gallery or a file manager.
+             Exported only for ACTION_SEND / SEND_MULTIPLE; it just queues what the user then confirms. -->
+        <activity
+            android:name=".ui.upload.UploadActivity"
+            android:exported="true"
+            android:theme="@style/AppTheme.V2">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- The PIN screen of the app lock; also used to set or confirm the PIN from Settings. -->
+        <activity
+            android:name=".security.LockActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:theme="@style/AppTheme" />
+
+        <!-- Vault (Release 2). Declared once here in Step 0 so parallel tracks never edit the manifest.
+             Every vault screen sets FLAG_SECURE itself (secureVaultWindow). -->
+        <activity
+            android:name=".ui.vault.setup.VaultSetupActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/AppTheme" />
+
+        <activity
+            android:name=".ui.vault.unlock.VaultUnlockActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:theme="@style/AppTheme" />
+
+        <activity
+            android:name=".ui.vault.browser.VaultBrowserActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/AppTheme.Edge"
+            android:parentActivityName=".ui.main.MainActivity" />
+
+        <activity
+            android:name=".ui.vault.intruder.IntruderPhotosActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/AppTheme" />
+
+        <activity
+            android:name=".ui.vault.viewer.VaultViewerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/AppTheme" />
+
+        <!-- Panic button as a Quick Settings tile (Android 7.0+; the service is simply never bound on older phones). -->
+        <service
+            android:name=".vault.panic.VaultPanicTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            tools:targetApi="24">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- One category full-screen (hosts CategoryFragment), opened from the home screen. -->
+        <activity
+            android:name=".ui.main.CategoryActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.V2.Edge.Folder"
+            android:parentActivityName=".ui.main.MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Calendar: files by date; same sky look as Home. -->
+        <activity
+            android:name=".ui.calendar.CalendarActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.V2.Edge"
+            android:parentActivityName=".ui.main.MainActivity" />
+
+        <activity
+            android:name=".ui.storage.StorageActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:parentActivityName=".ui.main.MainActivity" />
+
+        <activity
+            android:name=".ui.trash.TrashActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:parentActivityName=".ui.storage.StorageActivity" />
+
+        <activity
+            android:name=".ui.share.SafeSharesActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:parentActivityName=".ui.storage.StorageActivity" />
+
+        <activity
+            android:name=".ui.storage.SmartCleanupActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:parentActivityName=".ui.storage.StorageActivity" />
+
+        <activity
+            android:name=".ui.storage.BackupHealthActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:parentActivityName=".ui.storage.StorageActivity" />
+
+        <activity
+            android:name=".ui.release.ReleaseHubActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:parentActivityName=".ui.main.MainActivity" />
+
+        <activity
+            android:name=".ui.settings.SettingsActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
+
+        <activity
+            android:name=".ui.detail.FileDetailActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Details"
+            android:parentActivityName=".ui.main.MainActivity" />
+
+        <!-- Full-screen photo/video viewer; handles rotation itself so a running download or video is not restarted. -->
+        <activity
+            android:name=".ui.viewer.ViewerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme.V2.Viewer" />
+
+        <!-- WorkManager's foreground service must declare its type (required from Android 14). -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
+        <!-- "Cancel" action of the upload notification. -->
+        <receiver
+            android:name=".upload.UploadCancelReceiver"
+            android:exported="false" />
+
+        <!-- FileProvider for sharing downloaded files with other apps (open file). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_provider_paths" />
+        </provider>
+        <!-- Home-screen widget: backup status (counts only, never file names) + quick upload. -->
+        <receiver
+            android:name=".widget.BackupWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/backup_widget_info" />
+        </receiver>
+    </application>
+
+</manifest>

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plural strings referenced from code. The wording was missing from the project and has been rewritten
+     to match each call site (which arguments it passes, and where the text is shown). -->
+<resources>
+    <!-- Action bar title while files are selected -->
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+
+    <!-- Toasts after a bulk action; the count is the only argument -->
+    <plurals name="selection_deleted">
+        <item quantity="one">%1$d file moved to trash</item>
+        <item quantity="other">%1$d files moved to trash</item>
+    </plurals>
+    <plurals name="selection_kept">
+        <item quantity="one">%1$d file will be kept forever</item>
+        <item quantity="other">%1$d files will be kept forever</item>
+    </plurals>
+    <plurals name="selection_unkept">
+        <item quantity="one">%1$d file is no longer kept forever</item>
+        <item quantity="other">%1$d files are no longer kept forever</item>
+    </plurals>
+    <plurals name="selection_moved">
+        <item quantity="one">Moved %1$d file</item>
+        <item quantity="other">Moved %1$d files</item>
+    </plurals>
+
+    <!-- Delete confirmation: %1$d = number of files, %2$s = their total size -->
+    <plurals name="selection_delete_confirm_size">
+        <item quantity="one">Move %1$d file (%2$s) to the trash? You can restore it from Trash for 30 days, then it is deleted from your Telegram channel for good. A copy already saved to Downloads is kept.</item>
+        <item quantity="other">Move %1$d files (%2$s) to the trash? You can restore them from Trash for 30 days, then they are deleted from your Telegram channel for good. Copies already saved to Downloads are kept.</item>
+    </plurals>
+
+    <!-- Smart home card (cloud buddy) -->
+    <plurals name="home_card_busy">
+        <item quantity="one">Uploading %1$d file…</item>
+        <item quantity="other">Uploading %1$d files…</item>
+    </plurals>
+    <plurals name="home_card_worried">
+        <item quantity="one">%1$d file could not be uploaded</item>
+        <item quantity="other">%1$d files could not be uploaded</item>
+    </plurals>
+    <plurals name="home_card_uploaded">
+        <item quantity="one">%1$d file uploaded</item>
+        <item quantity="other">%1$d files uploaded</item>
+    </plurals>
+    <!-- Dust nudge: %1$d = number of files, %2$s = their total size -->
+    <plurals name="home_card_dust_6">
+        <item quantity="one">%1$d file (%2$s) untouched for 6 months</item>
+        <item quantity="other">%1$d files (%2$s) untouched for 6 months</item>
+    </plurals>
+    <plurals name="home_card_dust_12">
+        <item quantity="one">%1$d file (%2$s) untouched for 12 months</item>
+        <item quantity="other">%1$d files (%2$s) untouched for 12 months</item>
+    </plurals>
+    <plurals name="home_card_dust_24">
+        <item quantity="one">%1$d file (%2$s) untouched for 24 months</item>
+        <item quantity="other">%1$d files (%2$s) untouched for 24 months</item>
+    </plurals>
+
+    <!-- Settings: after "Set up category channels" -->
+    <plurals name="channels_created">
+        <item quantity="one">%1$d channel created</item>
+        <item quantity="other">%1$d channels created</item>
+    </plurals>
+
+    <!-- Upload progress sheet and the failure notification title -->
+    <plurals name="files_failed">
+        <item quantity="one">%1$d upload failed</item>
+        <item quantity="other">%1$d uploads failed</item>
+    </plurals>
+    <plurals name="progress_waiting">
+        <item quantity="one">%1$d more file waiting</item>
+        <item quantity="other">%1$d more files waiting</item>
+    </plurals>
+
+    <!-- Storage screen rows and totals -->
+    <plurals name="widget_waiting">
+        <item quantity="one">%d waiting to upload</item>
+        <item quantity="other">%d waiting to upload</item>
+    </plurals>
+    <plurals name="widget_failed">
+        <item quantity="one">%d upload failed</item>
+        <item quantity="other">%d uploads failed</item>
+    </plurals>
+    <plurals name="free_up_items">
+        <item quantity="one">%d photo or video</item>
+        <item quantity="other">%d photos and videos</item>
+    </plurals>
+    <plurals name="storage_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+
+    <!-- Upload screen: label when several files are picked -->
+    <plurals name="upload_files_selected">
+        <item quantity="one">%1$d file selected</item>
+        <item quantity="other">%1$d files selected</item>
+    </plurals>
+
+    <plurals name="upload_notification_files">
+        <item quantity="one">Uploading %1$d file</item>
+        <item quantity="other">Uploading %1$d files</item>
+    </plurals>
+
+    <plurals name="cleanup_items">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+
+    <plurals name="health_good_detail">
+        <item quantity="one">%1$d file is in Telegram and can be downloaded.</item>
+        <item quantity="other">All %1$d files are in Telegram and can be downloaded.</item>
+    </plurals>
+    <plurals name="health_problem_title">
+        <item quantity="one">%1$d file has a problem</item>
+        <item quantity="other">%1$d files have a problem</item>
+    </plurals>
+    <plurals name="health_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
+
+    <plurals name="trash_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="trash_count_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">All %1$d files</item>
+    </plurals>
+</resources>

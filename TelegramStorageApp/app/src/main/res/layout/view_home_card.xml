@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The smart home card as a slim banner: cloud buddy, one line of text, at most one button (and a close mark when it can be dismissed).
+     The background (glass, info or failure colours) is set in HomeCardController; it is hidden in the "all tidy" state. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/space_item"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="4dp">
+
+    <com.example.telegramstorage.ui.main.CloudBuddyView
+        android:id="@+id/buddy"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/homeCardText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:accessibilityLiveRegion="polite"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textAppearance="@style/Text.Body" />
+
+    <Button
+        android:id="@+id/homeCardButton"
+        style="?attr/borderlessButtonStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="0dp"
+        android:minHeight="48dp"
+        android:textAppearance="@style/Text.Button"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/homeCardClose"
+        style="?attr/borderlessButtonStyle"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/banner_dismiss"
+        android:padding="16dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_close"
+        android:visibility="gone" />
+</LinearLayout>

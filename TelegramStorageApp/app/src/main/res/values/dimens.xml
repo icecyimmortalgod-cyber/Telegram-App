@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing -->
+    <dimen name="space_screen">16dp</dimen>
+    <dimen name="space_gap">6dp</dimen>
+    <dimen name="space_item">8dp</dimen>
+    <dimen name="space_section">18dp</dimen>
+
+    <!-- Heights and sizes -->
+    <dimen name="height_header">48dp</dimen>
+    <dimen name="size_header_btn">36dp</dimen>
+    <dimen name="height_search">46dp</dimen>
+    <dimen name="height_button">36dp</dimen>
+    <dimen name="height_row">60dp</dimen>
+    <dimen name="size_row_icon_tile">38dp</dimen>
+    <dimen name="size_kebab">32dp</dimen>
+    <dimen name="size_icon_small">18dp</dimen>
+    <dimen name="size_icon_tile">22dp</dimen>
+    <dimen name="height_tile">76dp</dimen>
+    <dimen name="height_card">104dp</dimen>
+    <dimen name="height_bottom_bar">64dp</dimen>
+    <dimen name="size_fab">58dp</dimen>
+
+    <!-- Corner radii -->
+    <dimen name="radius_small">10dp</dimen>
+    <dimen name="radius_medium">16dp</dimen>
+    <dimen name="radius_large">20dp</dimen>
+    <dimen name="radius_card">22dp</dimen>
+
+    <dimen name="size_touch">48dp</dimen>
+
+    <!-- Sky design -->
+    <dimen name="radius_glass_card">22dp</dimen>
+    <dimen name="radius_glass_row">18dp</dimen>
+    <dimen name="radius_glass_tile">18dp</dimen>
+    <dimen name="fab_host_bottom_margin">28dp</dimen>
+    <dimen name="home_scroll_bottom_padding">124dp</dimen>
+    <dimen name="upload_chip_bottom_margin">108dp</dimen>
+    <dimen name="search_results_bottom_margin">104dp</dimen>
+</resources>

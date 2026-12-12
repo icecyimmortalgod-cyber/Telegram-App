@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two tones. COOL body: slate fading to ink. WARM glow on top: wine -> red -> peach, then fading out into the cool body.
+     Built from stacked layers because multi-stop gradients need API 24 and minSdk is 23. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- cool body -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/tone_cool_top"
+                android:endColor="@color/tone_bottom" />
+        </shape>
+    </item>
+    <!-- warm glow, three bands stacked: wine -> red, red -> peach, then peach fades out over the cool body -->
+    <item android:height="150dp" android:gravity="top|fill_horizontal">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="@color/tone_top" android:endColor="@color/tone_glow_mid" />
+        </shape>
+    </item>
+    <item android:height="110dp" android:top="150dp" android:gravity="top|fill_horizontal">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="@color/tone_glow_mid" android:endColor="@color/tone_glow_peak" />
+        </shape>
+    </item>
+    <item android:height="160dp" android:top="260dp" android:gravity="top|fill_horizontal">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="@color/tone_glow_peak" android:endColor="#00FFA586" />
+        </shape>
+    </item>
+    <item
+        android:drawable="@drawable/ic_bg_cloud"
+        android:width="190dp"
+        android:height="95dp"
+        android:gravity="top|start"
+        android:left="-50dp"
+        android:top="36dp" />
+    <item
+        android:drawable="@drawable/ic_bg_cloud"
+        android:width="230dp"
+        android:height="115dp"
+        android:gravity="top|end"
+        android:right="-90dp"
+        android:top="330dp" />
+</layer-list>

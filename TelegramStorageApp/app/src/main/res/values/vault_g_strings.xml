@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_g_button_label">Panic</string>
+    <string name="vault_g_button_description">Panic button. Locks the vault and wipes vault data from this phone.</string>
+    <string name="vault_g_confirm_title">Use panic mode?</string>
+    <string name="vault_g_confirm_message">The vault locks now, fingerprint unlock is switched off, and temporary vault data on this phone is erased. You can open the vault again with your passphrase.</string>
+    <string name="vault_g_confirm_message_hard">The vault locks now and temporary vault data on this phone is erased. The unlock key kept on this phone is destroyed too, so you cannot open the vault here until it is restored.</string>
+    <string name="vault_g_confirm_yes">Lock and wipe</string>
+    <string name="vault_g_confirm_no">Cancel</string>
+    <string name="vault_g_tile_label">Vault panic</string>
+    <string name="vault_g_tile_unavailable">No vault yet</string>
+    <string name="vault_g_tile_ready">Tap to lock</string>
+</resources>

@@ -1,0 +1,192 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.ksp)
+}
+
+// Release signing comes only from environment variables (CI/local shell), never project properties.
+// Without them, assembleRelease still works but produces an unsigned APK.
+def releaseStoreFile = System.getenv("RELEASE_STORE_FILE")
+def releaseSigningValues = [
+    "RELEASE_STORE_PASSWORD",
+    "RELEASE_KEY_ALIAS",
+    "RELEASE_KEY_PASSWORD"
+]
+if (releaseStoreFile) {
+    def missingSigningValues = releaseSigningValues.findAll { !System.getenv(it) }
+    if (!file(releaseStoreFile).exists()) {
+        throw new GradleException("RELEASE_STORE_FILE does not point to an existing keystore file")
+    }
+    if (!missingSigningValues.isEmpty()) {
+        throw new GradleException("Missing release signing environment variables: " + missingSigningValues.join(", "))
+    }
+}
+
+// Room writes the schema of every database version to app/schemas/ (commit those files), so a
+// migration can be checked against the real previous schema.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas".toString())
+}
+
+android {
+    namespace = "com.example.telegramstorage"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.example.telegramstorage"
+        minSdk = 23
+        targetSdk = 35
+        versionCode = 8
+        versionName = "1.4.3"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        release {
+            if (releaseStoreFile) {
+                storeFile = file(releaseStoreFile)
+                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Sign debug builds with the same fixed key when CI provides it, so each new GitHub
+            // build installs as an update instead of "package conflicts with an existing package".
+            if (releaseStoreFile) {
+                signingConfig = signingConfigs.release
+            }
+        }
+        release {
+            debuggable = false
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (releaseStoreFile) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = "1.8"
+    }
+
+    buildFeatures {
+        viewBinding = true
+        buildConfig = true
+    }
+
+    testOptions {
+        // android.jar stubs return defaults instead of throwing in plain JVM unit tests.
+        unitTests.returnDefaultValues = true
+        unitTests.all {
+            // Point JVM unit tests to the host-compiled libvault_crypto.so (built by cargo build --release).
+            systemProperty("java.library.path", "${rootDir}/rust/vault_crypto/target/release")
+        }
+    }
+
+    sourceSets {
+        main {
+            // TDLib native libraries (arm64-v8a, armeabi-v7a, x86_64, x86).
+            // Place prebuilt .so files in src/main/jniLibs/<abi>/.
+            // Alternative: use the TDLib AAR below (which bundles them).
+            jniLibs.srcDirs = ["src/main/jniLibs"]
+        }
+        // Exported Room schemas, for MigrationTestHelper in instrumented tests.
+        androidTest {
+            assets.srcDirs += files("$projectDir/schemas".toString())
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1,LGPL3.0}"
+        }
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+
+    // Coroutines (the Kotlin stdlib comes with the Kotlin plugin).
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.core)
+
+    // AndroidX
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.exifinterface)
+    // Video streaming: plays Telegram videos while they download (ui/viewer/TelegramDataSource).
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui)
+    // androidx.annotation.OptIn: Media3's @UnstableApi ignores Kotlin's own @OptIn.
+    implementation(libs.androidx.annotation.experimental)
+    implementation(libs.mlkit.text.recognition)
+    // Vault "intruder photos": one silent front-camera picture after a wrong passphrase (opt-in).
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.material)
+    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.viewpager2)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.biometric) // system unlock prompt for the app lock
+    implementation(libs.androidx.swiperefreshlayout)
+
+    // Paging 3 (list screens load files in pages straight from Room)
+    implementation(libs.androidx.paging.runtime.ktx)
+
+    // Hilt DI
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+
+    // Room (local metadata database)
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.room.paging)
+
+    // SQLCipher: encrypts the Room metadata database at rest (see data/EncryptedDatabase.kt).
+    implementation("net.zetetic:sqlcipher-android:${libs.versions.sqlcipher.get()}@aar")
+    implementation(libs.androidx.sqlite)
+
+    // TDLib Java binding + native libs for all ABIs.
+    // Vendored copy wins: drop the AAR at app/libs/td.aar (see scripts/vendor-tdlib.sh) and the build
+    // no longer depends on JitPack being up. Otherwise it falls back to the JitPack fork.
+    // TdlibClient finds the binding by reflection, so the package name doesn't matter.
+    def vendoredTdlib = file("libs/td.aar")
+    if (vendoredTdlib.exists()) {
+        implementation(files(vendoredTdlib))
+    } else {
+        implementation(libs.tdlib)
+    }
+
+    // Background work (auto backup of new photos/videos)
+    implementation(libs.androidx.work.runtime.ktx)
+
+    // Vault cryptography executes exclusively in the native Rust crate (rust/vault_crypto -> libvault_crypto.so).
+
+    // Unit tests (plain JVM, run by ./gradlew testDebugUnitTest)
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+}

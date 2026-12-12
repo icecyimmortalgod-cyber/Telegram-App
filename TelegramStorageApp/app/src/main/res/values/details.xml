@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- File information screen: always dark, so these colours have no night variant. -->
+<resources>
+    <color name="detail_bg">@color/pal_ink</color>
+    <color name="detail_btn">@color/pal_navy</color>
+    <color name="detail_card_dark">@color/pal_navy</color>
+    <color name="detail_card_light">@color/warm_white</color>
+    <color name="detail_text">@color/warm_white</color>
+    <color name="detail_meta">@color/cool_grey</color>
+    <color name="detail_on_light">@color/pal_ink</color>
+    <color name="detail_on_light_meta">#5C667C</color>
+    <color name="detail_chip_bg">@color/pal_slate</color>
+    <color name="detail_ok_bg">@color/pal_slate</color>
+    <color name="detail_ok_text">@color/pal_peach</color>
+    <color name="detail_panel_top">@color/pal_wine</color>
+    <color name="detail_panel_bottom">@color/pal_ink</color>
+    <color name="detail_row_bg">#66151E2F</color>
+    <color name="detail_row_label">#CBB8BE</color>
+    <color name="detail_ruler">#33151E2F</color>
+    <color name="detail_ruler_dark">#40FFF3EE</color>
+    <color name="ruler_marker">@color/pal_red</color>
+    <color name="detail_accent">@color/pal_peach</color>
+    <color name="detail_action_bg">#33151E2F</color>
+
+    <dimen name="detail_preview_size">76dp</dimen>
+    <dimen name="detail_card_min">84dp</dimen>
+    <dimen name="detail_peek">196dp</dimen>
+
+    <style name="AppTheme.Details" parent="AppTheme.Edge">
+        <item name="android:windowBackground">@color/detail_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="App.Shape.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- Action in the graphite panel: icon over a small label -->
+    <style name="Detail.Action" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+
+    <!-- Info row of the graphite panel -->
+    <style name="Detail.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_detail_row</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">4dp</item>
+    </style>
+    <style name="Detail.RowIcon" parent="">
+        <item name="android:layout_width">28dp</item>
+        <item name="android:layout_height">28dp</item>
+        <item name="android:background">@drawable/bg_detail_row_icon</item>
+    </style>
+    <style name="Detail.RowIconImage" parent="">
+        <item name="android:layout_width">14dp</item>
+        <item name="android:layout_height">14dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:tint">@color/detail_text</item>
+    </style>
+    <style name="Detail.RowText" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="Detail.RowLabel" parent="Text.Meta">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/detail_row_label</item>
+    </style>
+    <style name="Detail.RowValue" parent="Text.Row">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/detail_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="Detail.ActionIcon" parent="">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:background">@drawable/bg_detail_action</item>
+        <item name="android:padding">11dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:tint">@color/detail_text</item>
+    </style>
+    <style name="Detail.ActionLabel" parent="Text.Tile">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/detail_text</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <string name="detail_title">Details</string>
+    <string name="detail_in_channel">%1$s, in the %2$s channel</string>
+    <string name="detail_kind_image">Image</string>
+    <string name="detail_kind_video">Video</string>
+    <string name="detail_kind_pdf">PDF</string>
+    <string name="detail_kind_document">Document</string>
+    <string name="detail_kind_other">File</string>
+    <string name="detail_backed_up">Backed up</string>
+    <string name="detail_kept">Kept forever</string>
+    <string name="detail_stat_size">Size</string>
+    <string name="detail_stat_resolution">Resolution</string>
+    <string name="detail_stat_type">Type</string>
+    <string name="detail_resolution_value">%1$d x %2$d</string>
+    <string name="detail_info_title">Detailed information</string>
+    <string name="detail_label_uploaded">Uploaded</string>
+    <string name="detail_label_taken">Taken</string>
+    <string name="detail_label_hash">SHA-256</string>
+    <string name="detail_copy_hash">Copy hash</string>
+    <string name="detail_hash_copied">Hash copied</string>
+    <string name="detail_action_telegram">Telegram</string>
+</resources>

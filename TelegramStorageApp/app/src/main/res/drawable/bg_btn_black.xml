@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 36x36dp black rounded square drawn inside a 48x44dp touch area. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="6dp"
+    android:insetTop="4dp"
+    android:insetRight="6dp"
+    android:insetBottom="4dp">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/nav_black" />
+        <corners android:radius="12dp" />
+    </shape>
+</inset>

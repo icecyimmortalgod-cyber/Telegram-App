@@ -1,0 +1,36 @@
+[package]
+name = "vault_crypto"
+version = "1.0.0"
+edition = "2021"
+description = "Memory-safe Rust cryptography core for TelegramStorageApp (libvault_crypto.so)"
+publish = false
+
+[lib]
+name = "vault_crypto"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Approved RustCrypto ecosystem primitives only.
+aes-gcm = { version = "0.10.3", features = ["stream"] }
+argon2 = "0.5.3"
+base64 = "0.22.1"
+chacha20poly1305 = { version = "0.10.1", features = ["stream"] }
+hkdf = "0.12.4"
+hmac = "0.12.1"
+jni = { version = "0.21.1", optional = true }
+pbkdf2 = { version = "0.12.2", default-features = false, features = ["hmac"] }
+rand_core = { version = "0.6.4", features = ["getrandom"] }
+sha2 = "0.10.8"
+subtle = "2.6.1"
+zeroize = { version = "1.8.1", features = ["derive"] }
+
+[features]
+default = ["android-jni"]
+android-jni = ["dep:jni"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The two-tone background for the upload queue sheet: same colours as bg_two_tone, but the warm glow is
+     short, so it ends behind the summary card and the section titles below sit on the cool body. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/tone_cool_top"
+                android:endColor="@color/tone_bottom" />
+        </shape>
+    </item>
+    <item android:height="100dp" android:gravity="top|fill_horizontal">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="@color/tone_top" android:endColor="@color/tone_glow_mid" />
+        </shape>
+    </item>
+    <item android:height="50dp" android:top="100dp" android:gravity="top|fill_horizontal">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="@color/tone_glow_mid" android:endColor="@color/tone_glow_peak" />
+        </shape>
+    </item>
+    <item android:height="110dp" android:top="150dp" android:gravity="top|fill_horizontal">
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="@color/tone_glow_peak" android:endColor="#00FFA586" />
+        </shape>
+    </item>
+</layer-list>
