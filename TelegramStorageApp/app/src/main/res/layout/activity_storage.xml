@@ -36,7 +36,7 @@
                 style="@style/App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                android:layout_marginTop="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -83,7 +83,7 @@
                 style="@style/App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                android:layout_marginTop="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -121,7 +121,7 @@
                         style="@style/App.Button.Tonal"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="16dp"
                         android:text="@string/settings_previews_clear" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -130,7 +130,7 @@
                 style="@style/App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                android:layout_marginTop="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -157,149 +157,103 @@
                         style="@style/App.Button.Tonal"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="16dp"
                         android:enabled="false"
                         android:text="@string/free_up_button_idle" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/smartCleanupCard"
                 style="@style/App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                android:layout_marginTop="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:divider="@drawable/divider_hair"
                     android:orientation="vertical"
-                    android:padding="16dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/cleanup_title"
-                        android:textColor="@color/on_surface"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/cleanup_card_desc"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
-                    <com.google.android.material.button.MaterialButton
+                    android:showDividers="middle">
+
+                    <LinearLayout
                         android:id="@+id/smartCleanupButton"
-                        style="@style/App.Button.Tonal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="@string/cleanup_card_button" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/backupHealthCard"
-                style="@style/App.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                        style="@style/App.ListRow">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/health_title"
-                        android:textColor="@color/on_surface"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/health_card_desc"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
-                    <com.google.android.material.button.MaterialButton
+                        <LinearLayout style="@style/App.ListRow.Text">
+
+                            <TextView
+                                style="@style/App.ListRow.Title"
+                                android:text="@string/cleanup_title" />
+
+                            <TextView
+                                style="@style/App.ListRow.Desc"
+                                android:text="@string/cleanup_card_desc" />
+                        </LinearLayout>
+
+                        <ImageView
+                            style="@style/App.ListRow.Chevron"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
+
+                    <LinearLayout
                         android:id="@+id/backupHealthButton"
-                        style="@style/App.Button.Tonal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="@string/health_card_button" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/safeShareCard"
-                style="@style/App.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                        style="@style/App.ListRow">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/safe_share_title"
-                        android:textColor="@color/on_surface"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/safe_share_card_desc"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
-                    <com.google.android.material.button.MaterialButton
+                        <LinearLayout style="@style/App.ListRow.Text">
+
+                            <TextView
+                                style="@style/App.ListRow.Title"
+                                android:text="@string/health_title" />
+
+                            <TextView
+                                style="@style/App.ListRow.Desc"
+                                android:text="@string/health_card_desc" />
+                        </LinearLayout>
+
+                        <ImageView
+                            style="@style/App.ListRow.Chevron"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
+
+                    <LinearLayout
                         android:id="@+id/safeShareButton"
-                        style="@style/App.Button.Tonal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="@string/safe_share_card_button" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/trashCard"
-                style="@style/App.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                        style="@style/App.ListRow">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/trash_title"
-                        android:textColor="@color/on_surface"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/trash_card_desc"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
-                    <com.google.android.material.button.MaterialButton
+                        <LinearLayout style="@style/App.ListRow.Text">
+
+                            <TextView
+                                style="@style/App.ListRow.Title"
+                                android:text="@string/safe_share_title" />
+
+                            <TextView
+                                style="@style/App.ListRow.Desc"
+                                android:text="@string/safe_share_card_desc" />
+                        </LinearLayout>
+
+                        <ImageView
+                            style="@style/App.ListRow.Chevron"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
+
+                    <LinearLayout
                         android:id="@+id/trashButton"
-                        style="@style/App.Button.Tonal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="@string/trash_card_button" />
+                        style="@style/App.ListRow">
+
+                        <LinearLayout style="@style/App.ListRow.Text">
+
+                            <TextView
+                                style="@style/App.ListRow.Title"
+                                android:text="@string/trash_title" />
+
+                            <TextView
+                                style="@style/App.ListRow.Desc"
+                                android:text="@string/trash_card_desc" />
+                        </LinearLayout>
+
+                        <ImageView
+                            style="@style/App.ListRow.Chevron"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>

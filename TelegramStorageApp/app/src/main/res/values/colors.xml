@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Two-tone palette (always dark; no night variant).
-    WARM tone : wine -> red -> peach  (the glow at the top of every screen)
+    WARM tone : wine  (a soft glow at the top of every screen)
     COOL tone : slate -> navy -> ink  (cards, rows, bars, the body of every screen)
-  Peach is the action colour. Red is used sparingly (glow, upload progress, videos). No thick red rings.
+  Peach is the action colour. Red is used sparingly (upload progress, videos). No thick red rings.
 -->
 <resources>
     <!-- The six palette swatches -->
@@ -53,12 +53,9 @@
     <color name="buddy_outline">@color/pal_slate</color>
     <color name="buddy_drop">@color/pal_peach</color>
 
-    <!-- Two-tone background: warm glow on top, cool body below (see drawable/bg_two_tone) -->
+    <!-- Two-tone background: wine glow on top, ink body below (see drawable/bg_two_tone) -->
     <color name="tone_top">@color/pal_wine</color>
     <color name="tone_bottom">@color/pal_ink</color>
-    <color name="tone_glow_mid">@color/pal_red</color>
-    <color name="tone_glow_peak">@color/pal_peach</color>
-    <color name="tone_cool_top">@color/pal_slate</color>
     <color name="blue_1">@color/pal_navy</color>
     <color name="blue_2">@color/pal_slate</color>
     <color name="storage_card_start">@color/pal_navy</color>
@@ -110,6 +107,5 @@
     <color name="storage_sub">@color/cool_grey</color>
     <color name="gauge_dot_on">@color/pal_peach</color>
     <color name="gauge_dot_off">@color/pal_slate</color>
-    <color name="cloud">#1FFFA586</color>
     <color name="nav_selected">@color/warm_white</color>
 </resources>

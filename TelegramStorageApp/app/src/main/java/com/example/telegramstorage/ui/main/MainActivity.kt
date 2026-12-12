@@ -467,7 +467,6 @@ class MainActivity : AppCompatActivity() {
     private val tileCounts = mutableMapOf<FileCategory, TextView>()
 
     private fun setupHeaderAndSearch() {
-        Glass.apply(binding.dustButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
         Glass.apply(binding.searchBar, 23f) // a full pill (46dp tall)
         Glass.apply(binding.storageCard, 22f)
         binding.storageCard.clipToOutline = true
@@ -492,12 +491,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildTiles() {
-        val gap = resources.getDimensionPixelSize(R.dimen.space_gap)
-        categories.forEachIndexed { index, category ->
+        Glass.apply(binding.tileRow, 18f) // one card for all five, not five boxes
+        categories.forEach { category ->
             val tile = ItemCategoryTileBinding.inflate(layoutInflater, binding.tileRow, false)
-            (tile.root.layoutParams as LinearLayout.LayoutParams).marginStart = if (index == 0) 0 else gap
-            Glass.apply(tile.root, 18f)
-            tile.root.clipToOutline = true
             tile.tileIcon.setImageResource(
                 when (category) {
                     FileCategory.IMAGES -> R.drawable.ic_line_image

@@ -32,7 +32,7 @@
                 android:text="@string/home_title"
                 android:textAppearance="@style/Text.ScreenTitle" />
 
-            <!-- 48x44dp touch area; the visible 36dp square is its background inset. -->
+            <!-- Dusty files: a plain icon with a 48dp touch area. -->
             <ImageButton
                 android:id="@+id/dustButton"
                 android:layout_width="@dimen/size_touch"
@@ -40,8 +40,8 @@
                 android:contentDescription="@string/cd_dust"
                 android:padding="14dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_line_sparkle"
-                app:tint="@color/dust_icon" />
+                android:src="@drawable/ic_line_clock"
+                app:tint="@color/ink_70" />
         </LinearLayout>
 
         <!-- Search -->
@@ -196,6 +196,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="0dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
                         android:orientation="horizontal" />
 
                     <!-- Recent activity -->

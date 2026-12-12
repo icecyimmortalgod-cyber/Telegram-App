@@ -83,6 +83,34 @@ class UploadArc(
         },
     )
 
+    private fun iconOf(target: ArcTarget): Int = when (target) {
+        ArcTarget.PrivateVault -> R.drawable.ic_line_lock
+        is ArcTarget.Category -> when (target.category) {
+            FileCategory.IMAGES -> R.drawable.ic_line_image
+            FileCategory.VIDEOS -> R.drawable.ic_line_video
+            FileCategory.PDFS -> R.drawable.ic_line_pdf
+            FileCategory.DOCUMENTS -> R.drawable.ic_line_doc
+            FileCategory.OTHER -> R.drawable.ic_line_folder
+        }
+    }
+
+    /** At rest: a navy circle with the category's icon colour. Under the thumb: solid peach, the app's action colour. */
+    private fun paint(button: MaterialButton, target: ArcTarget, selected: Boolean) {
+        val fill = when {
+            selected -> R.color.pal_peach
+            target is ArcTarget.PrivateVault -> R.color.pal_wine
+            else -> R.color.pal_navy
+        }
+        val icon = when {
+            selected -> activity.getColor(R.color.pal_ink)
+            target is ArcTarget.Category -> colorOf(target.category)
+            else -> activity.getColor(R.color.pal_peach)
+        }
+        button.backgroundTintList = ColorStateList.valueOf(activity.getColor(fill))
+        button.iconTint = ColorStateList.valueOf(icon)
+        button.setTextColor(activity.getColor(if (selected) R.color.pal_ink else R.color.warm_white))
+    }
+
     fun open(hand: UploadHand, fromDrag: Boolean = false) {
         if (isOpen) return
         isOpen = true
@@ -93,7 +121,7 @@ class UploadArc(
         )
         overlay.removeAllViews()
         entries.clear()
-        overlay.setBackgroundColor(Color.parseColor("#B8151E2F"))
+        overlay.setBackgroundColor(Color.parseColor("#F5151E2F"))
         overlay.visibility = View.VISIBLE
         overlay.alpha = 0f
         overlay.animate().alpha(1f).setDuration(140).start()
@@ -103,15 +131,15 @@ class UploadArc(
         host.getLocationInWindow(h); overlay.getLocationInWindow(o)
         val cx = h[0] - o[0] + host.width / 2f
         val cy = h[1] - o[1] + host.height / 2f
-        val size = dp(54f).toInt()
-        val radius = dp(134f)
+        val size = dp(62f).toInt()
+        val radius = dp(146f)
 
         val targets = categories.map<FileCategory, ArcTarget> { ArcTarget.Category(it) } + ArcTarget.PrivateVault
         val presets = angles(hand, targets.size)
 
         // Floating status caption above the arc showing the currently targeted option.
         val caption = TextView(activity).apply {
-            text = if (fromDrag) "Slide thumb to a file type" else "Choose a file type or Private Vault"
+            text = if (fromDrag) "Slide thumb to a file type" else "Choose what to upload"
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(activity.getColor(R.color.warm_white))
@@ -141,29 +169,24 @@ class UploadArc(
                 is ArcTarget.Category -> target.category.label(activity.resources)
                 ArcTarget.PrivateVault -> "Private"
             }
-            val bgColor = when (target) {
-                is ArcTarget.Category -> colorOf(target.category)
-                ArcTarget.PrivateVault -> activity.getColor(R.color.pal_wine)
-            }
-            val fgColor = when (target) {
-                is ArcTarget.Category -> activity.getColor(R.color.pal_ink)
-                ArcTarget.PrivateVault -> activity.getColor(R.color.pal_peach)
-            }
-
             val b = MaterialButton(activity).apply {
                 text = labelText
                 textSize = 10.5f
                 isAllCaps = false
+                letterSpacing = 0f
                 insetTop = 0; insetBottom = 0
-                setPadding(0, 0, 0, 0)
+                setPadding(0, dp(10f).toInt(), 0, 0)
                 minWidth = 0; minHeight = 0
                 cornerRadius = size / 2
-                backgroundTintList = ColorStateList.valueOf(bgColor)
-                setTextColor(fgColor)
-                if (isPrivate) {
-                    strokeColor = ColorStateList.valueOf(activity.getColor(R.color.pal_peach))
-                    strokeWidth = dp(1.75f).toInt()
-                }
+                setIconResource(iconOf(target))
+                iconGravity = MaterialButton.ICON_GRAVITY_TEXT_TOP
+                iconSize = dp(20f).toInt()
+                iconPadding = dp(2f).toInt()
+                strokeColor = ColorStateList.valueOf(
+                    activity.getColor(if (isPrivate) R.color.pal_peach else R.color.pal_slate),
+                )
+                strokeWidth = dp(1f).toInt()
+                paint(this, target, selected = false)
                 contentDescription = if (isPrivate) "Add private file to Vault" else labelText
                 setOnClickListener {
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -249,6 +272,7 @@ class UploadArc(
                 entries[snappedIdx].button.performHapticFeedback(feedback)
             }
             updateCaption(snappedIdx)
+            entries.forEachIndexed { idx, entry -> paint(entry.button, entry.target, idx == snappedIdx) }
         }
 
         entries.forEachIndexed { idx, entry ->
