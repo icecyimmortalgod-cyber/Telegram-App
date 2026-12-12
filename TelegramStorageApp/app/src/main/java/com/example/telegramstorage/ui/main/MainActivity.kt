@@ -467,9 +467,8 @@ class MainActivity : AppCompatActivity() {
     private val tileCounts = mutableMapOf<FileCategory, TextView>()
 
     private fun setupHeaderAndSearch() {
-        Glass.apply(binding.dustButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
-        Glass.apply(binding.searchBar, 23f) // a full pill (46dp tall)
-        Glass.apply(binding.storageCard, 22f)
+        Glass.apply(binding.searchBar, 12f)
+        Glass.apply(binding.storageCard, 16f)
         binding.storageCard.clipToOutline = true
         binding.categoriesSeeAll.setOnClickListener { showFolders() }
         binding.dustButton.setOnClickListener { reviewDust() }
@@ -492,32 +491,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildTiles() {
-        val gap = resources.getDimensionPixelSize(R.dimen.space_gap)
-        categories.forEachIndexed { index, category ->
+        Glass.apply(binding.tileRow, 16f) // one card, one row per type
+        categories.forEach { category ->
             val tile = ItemCategoryTileBinding.inflate(layoutInflater, binding.tileRow, false)
-            (tile.root.layoutParams as LinearLayout.LayoutParams).marginStart = if (index == 0) 0 else gap
-            Glass.apply(tile.root, 18f)
-            tile.root.clipToOutline = true
-            tile.tileIcon.setImageResource(
-                when (category) {
-                    FileCategory.IMAGES -> R.drawable.ic_line_image
-                    FileCategory.VIDEOS -> R.drawable.ic_line_video
-                    FileCategory.PDFS -> R.drawable.ic_line_pdf
-                    FileCategory.DOCUMENTS -> R.drawable.ic_line_doc
-                    FileCategory.OTHER -> R.drawable.ic_line_folder
-                },
-            )
-            tile.tileIcon.imageTintList = ColorStateList.valueOf(
-                getColor(
-                    when (category) {
-                        FileCategory.IMAGES -> R.color.tile_images_icon
-                        FileCategory.VIDEOS -> R.color.tile_videos_icon
-                        FileCategory.PDFS -> R.color.tile_pdfs_icon
-                        FileCategory.DOCUMENTS -> R.color.tile_docs_icon
-                        FileCategory.OTHER -> R.color.tile_other_icon
-                    },
-                ),
-            )
+            tile.tileIcon.imageTintList = ColorStateList.valueOf(getColor(TypeBarView.colorOf(category)))
             tile.tileLabel.text = category.label(resources)
             tile.root.setOnClickListener { startActivity(CategoryActivity.intent(this, category)) }
             tileCounts[category] = tile.tileCount
@@ -535,7 +512,7 @@ class MainActivity : AppCompatActivity() {
         )
         binding.totalSize.text = totalText
         binding.storageSub.text = subText
-        binding.dotGauge.fraction = state.dustFraction
+        binding.typeBar.bytes = state.bytes
         binding.storageCard.contentDescription = listOf(
             getString(R.string.home_storage_used),
             totalText,
@@ -543,7 +520,11 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.cd_dust_gauge, (state.dustFraction * 100).toInt()),
             getString(R.string.cd_storage_card),
         ).joinToString(". ")
-        for ((category, countView) in tileCounts) countView.text = (state.counts[category] ?: 0).toString()
+        for ((category, countView) in tileCounts) {
+            val count = state.counts[category] ?: 0
+            countView.text = if (count == 0) "0" else
+                "$count · ${Formatter.formatShortFileSize(this, state.bytes[category] ?: 0L)}"
+        }
         lastState = state
         renderRecent()
     }
@@ -559,8 +540,8 @@ class MainActivity : AppCompatActivity() {
     private val searchAdapter = SearchAdapter(onTap = { openFile(it) }, onMenu = { file, anchor -> showFileMenu(file, anchor) })
 
     private fun setupLists() {
-        Glass.apply(binding.homeEmpty.root, 20f) // the rows are glass cards themselves; only the empty states need a card
-        Glass.apply(binding.searchEmpty.root, 20f)
+        Glass.apply(binding.homeEmpty.root, 16f) // the rows are glass cards themselves; only the empty states need a card
+        Glass.apply(binding.searchEmpty.root, 16f)
         binding.recentList.layoutManager = LinearLayoutManager(this)
         binding.recentList.adapter = recentAdapter
         binding.recentList.isNestedScrollingEnabled = false
