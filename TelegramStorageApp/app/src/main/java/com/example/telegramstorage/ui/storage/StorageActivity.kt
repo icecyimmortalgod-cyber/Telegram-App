@@ -30,6 +30,7 @@ import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.databinding.ActivityStorageBinding
 import com.example.telegramstorage.ui.applySystemBarPadding
 import com.example.telegramstorage.ui.displayText
+import com.example.telegramstorage.ui.main.TypeBarView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -268,9 +269,15 @@ class StorageActivity : AppCompatActivity() {
                             resources.getQuantityString(R.plurals.storage_files, u.fileCount, u.fileCount),
                             Formatter.formatShortFileSize(this@StorageActivity, u.bytes.coerceAtLeast(0L)),
                         )
+                        // The same colour dot as this type's part of the bar.
+                        val dot = ContextCompat.getDrawable(context, R.drawable.dot)?.mutate()
+                        dot?.setTint(getColor(TypeBarView.colorOf(u.category)))
+                        compoundDrawablePadding = padV
+                        setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null)
                     }
                     binding.categoryList.addView(row)
                 }
+                binding.typeBar.bytes = rows.associate { it.category to it.bytes }
                 binding.totalText.text = getString(
                     R.string.storage_total,
                     Formatter.formatShortFileSize(this@StorageActivity, totalBytes),

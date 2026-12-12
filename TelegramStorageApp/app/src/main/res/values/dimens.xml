@@ -2,14 +2,14 @@
 <resources>
     <!-- Spacing -->
     <dimen name="space_screen">16dp</dimen>
-    <dimen name="space_gap">6dp</dimen>
+    <dimen name="space_gap">8dp</dimen>
     <dimen name="space_item">8dp</dimen>
-    <dimen name="space_section">18dp</dimen>
+    <dimen name="space_section">24dp</dimen>
 
     <!-- Heights and sizes -->
     <dimen name="height_header">48dp</dimen>
     <dimen name="size_header_btn">36dp</dimen>
-    <dimen name="height_search">46dp</dimen>
+    <dimen name="height_search">48dp</dimen>
     <dimen name="height_button">36dp</dimen>
     <dimen name="height_row">60dp</dimen>
     <dimen name="size_row_icon_tile">38dp</dimen>
@@ -24,8 +24,8 @@
     <!-- Corner radii -->
     <dimen name="radius_small">10dp</dimen>
     <dimen name="radius_medium">16dp</dimen>
-    <dimen name="radius_large">20dp</dimen>
-    <dimen name="radius_card">22dp</dimen>
+    <dimen name="radius_large">16dp</dimen>
+    <dimen name="radius_card">16dp</dimen>
 
     <dimen name="size_touch">48dp</dimen>
 

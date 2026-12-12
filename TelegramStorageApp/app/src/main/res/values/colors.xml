@@ -71,7 +71,7 @@
     <color name="chip_bg">@color/pal_slate</color>
     <color name="chip_text">@color/pal_peach</color>
     <color name="glass_fill">#F2242F49</color>
-    <color name="glass_edge">@color/pal_slate</color>
+    <color name="glass_edge">#14FFF3EE</color>
     <color name="ink">@color/warm_white</color>
     <color name="ink_70">#B3FFF3EE</color>
     <color name="mute">@color/cool_grey</color>
@@ -86,9 +86,9 @@
     <color name="tile_videos_bg">@color/pal_wine</color>
     <color name="tile_videos_icon">@color/red_tint</color>
     <color name="tile_pdfs_bg">@color/pal_slate</color>
-    <color name="tile_pdfs_icon">@color/peach_pale</color>
+    <color name="tile_pdfs_icon">#E9BE72</color>
     <color name="tile_docs_bg">@color/pal_wine</color>
-    <color name="tile_docs_icon">@color/rose_dusty</color>
+    <color name="tile_docs_icon">#B794C9</color>
     <color name="tile_other_bg">@color/pal_ink</color>
     <color name="tile_other_icon">@color/cool_grey</color>
 

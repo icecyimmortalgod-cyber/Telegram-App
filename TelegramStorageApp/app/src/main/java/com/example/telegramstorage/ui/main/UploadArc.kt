@@ -73,15 +73,7 @@ class UploadArc(
         return List(count) { i -> start + (end - start) * i / (count - 1) }
     }
 
-    private fun colorOf(c: FileCategory) = activity.getColor(
-        when (c) {
-            FileCategory.IMAGES -> R.color.category_images
-            FileCategory.VIDEOS -> R.color.category_videos
-            FileCategory.PDFS -> R.color.category_pdfs
-            FileCategory.DOCUMENTS -> R.color.category_documents
-            FileCategory.OTHER -> R.color.category_other
-        },
-    )
+    private fun colorOf(c: FileCategory) = activity.getColor(TypeBarView.colorOf(c))
 
     private fun iconOf(target: ArcTarget): Int = when (target) {
         ArcTarget.PrivateVault -> R.drawable.ic_line_lock

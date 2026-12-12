@@ -14,6 +14,8 @@ data class HomeState(
     /** Files per category; every category is present (0 when empty). */
     val counts: Map<FileCategory, Int>,
     val recent: List<TelegramFile>,
+    /** Stored bytes per category, for the type bar. */
+    val bytes: Map<FileCategory, Long> = emptyMap(),
 ) {
     /** Dust as a share of everything stored, 0f..1f, for the storage-card gauge. */
     val dustFraction: Float get() = gaugeFraction(dustBytes, totalBytes)
@@ -35,6 +37,7 @@ data class HomeState(
                 dustFiles = summary.dustFiles,
                 counts = counts,
                 recent = recent,
+                bytes = usage.associate { it.category to it.bytes.coerceAtLeast(0L) },
             )
         }
     }

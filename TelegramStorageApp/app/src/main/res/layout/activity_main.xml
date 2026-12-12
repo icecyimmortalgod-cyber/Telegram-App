@@ -107,7 +107,7 @@
                         android:layout_marginStart="0dp"
                         android:layout_marginEnd="0dp" />
 
-                    <!-- Storage card: glass (background set in code), numbers on the left, dotted arc gauge on the right. -->
+                    <!-- Storage card: the total, then one bar showing which file types fill it. -->
                     <FrameLayout
                         android:id="@+id/storageCard"
                         android:layout_width="match_parent"
@@ -120,12 +120,9 @@
                         android:minHeight="92dp">
 
                         <LinearLayout
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical|start"
-                            android:layout_marginStart="18dp"
-                            android:layout_marginTop="14dp"
-                            android:layout_marginBottom="14dp"
+                            android:padding="20dp"
                             android:orientation="vertical">
 
                             <TextView
@@ -150,15 +147,15 @@
                                 android:layout_marginTop="2dp"
                                 android:textAppearance="@style/Text.Meta"
                                 android:textColor="@color/storage_sub" />
+
+                            <com.example.telegramstorage.ui.main.TypeBarView
+                                android:id="@+id/typeBar"
+                                android:layout_width="match_parent"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="16dp"
+                                android:importantForAccessibility="no" />
                         </LinearLayout>
 
-                        <com.example.telegramstorage.ui.main.DotArcGaugeView
-                            android:id="@+id/dotGauge"
-                            android:layout_width="112dp"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical|end"
-                            android:layout_marginEnd="20dp"
-                            android:importantForAccessibility="no" />
                     </FrameLayout>
 
                     <!-- Categories -->
@@ -187,10 +184,10 @@
                             android:paddingEnd="4dp"
                             android:text="@string/home_see_all"
                             android:textAppearance="@style/Text.Button"
-                            android:textColor="@color/ink_70" />
+                            android:textColor="@color/chip_text" />
                     </LinearLayout>
 
-                    <!-- Category tiles (filled in code) -->
+                    <!-- One row per file type, each with the dot that matches its part of the bar (filled in code). -->
                     <LinearLayout
                         android:id="@+id/tileRow"
                         android:layout_width="match_parent"
@@ -198,7 +195,7 @@
                         android:layout_marginTop="0dp"
                         android:paddingTop="4dp"
                         android:paddingBottom="4dp"
-                        android:orientation="horizontal" />
+                        android:orientation="vertical" />
 
                     <!-- Recent activity -->
                     <TextView

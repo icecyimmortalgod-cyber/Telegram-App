@@ -42,7 +42,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="20dp">
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -50,17 +50,24 @@
                         android:text="@string/storage_in_telegram"
                         android:textColor="@color/on_surface"
                         android:textSize="16sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         />
                     <TextView
                         android:id="@+id/totalText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp"
-                        tools:text="Total: 3.2 GB (410 files)"
+                        android:layout_marginTop="8dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/on_surface"
+                        android:textSize="28sp"
+                        tools:text="3.2 GB · 410 files"
                         />
+                    <com.example.telegramstorage.ui.main.TypeBarView
+                        android:id="@+id/typeBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="12dp"
+                        android:importantForAccessibility="no" />
                     <TextView
                         android:id="@+id/emptyText"
                         android:layout_width="wrap_content"
@@ -89,7 +96,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="20dp">
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -97,7 +104,7 @@
                         android:text="@string/storage_on_phone"
                         android:textColor="@color/on_surface"
                         android:textSize="16sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         />
                     <TextView
                         android:id="@+id/cacheText"
@@ -119,7 +126,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/clearCacheButton"
                         style="@style/App.Button.Tonal"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:text="@string/settings_previews_clear" />
@@ -136,14 +143,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="20dp">
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/free_up_title"
                         android:textColor="@color/on_surface"
                         android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:fontFamily="sans-serif-medium" />
                     <TextView
                         android:id="@+id/freeUpText"
                         android:layout_width="match_parent"
@@ -155,7 +162,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/freeUpButton"
                         style="@style/App.Button.Tonal"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:enabled="false"
