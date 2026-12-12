@@ -67,7 +67,7 @@
     </style>
 
     <!-- A tappable row that opens another screen: title, one line of detail, chevron. -->
-    <style name="App.ListRow">
+    <style name="App.ListRow" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:orientation">horizontal</item>
