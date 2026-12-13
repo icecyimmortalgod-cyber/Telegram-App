@@ -64,22 +64,44 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
-        menu.add("Colours").apply {
-            setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
-            setOnMenuItemClickListener {
-                val look = com.example.telegramstorage.ui.LiquidBackground.Theme
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this@SettingsActivity)
-                    .setTitle("Background colour")
-                    .setSingleChoiceItems(look.names, look.selected(this@SettingsActivity)) { dialog, index ->
-                        dialog.dismiss()
-                        look.select(this@SettingsActivity, index)
-                    }
-                    .show()
-                true
+    /** The five background gradients as tappable swatches; the chosen one has a white ring. */
+    private fun setupPalettes() {
+        val look = com.example.telegramstorage.ui.LiquidBackground.Theme
+        val d = resources.displayMetrics.density
+        val chosen = look.selected(this)
+        binding.paletteRow.removeAllViews()
+        look.names.forEachIndexed { index, name ->
+            val colors = look.colors(index)
+            val swatch = android.view.View(this).apply {
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(colors[2], colors[3], colors[0]),
+                ).apply {
+                    cornerRadius = 18 * d
+                    if (index == chosen) setStroke((3 * d).toInt(), android.graphics.Color.WHITE)
+                }
             }
+            val label = android.widget.TextView(this).apply {
+                text = name
+                textSize = 12f
+                gravity = android.view.Gravity.CENTER
+                setTextColor(getColor(R.color.peach_pale))
+                setPadding(0, (8 * d).toInt(), 0, 0)
+            }
+            val column = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                addView(swatch, android.widget.LinearLayout.LayoutParams(-1, (72 * d).toInt()))
+                addView(label)
+                contentDescription = name
+                isSelected = index == chosen
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { if (index != chosen) look.select(this@SettingsActivity, index) }
+            }
+            binding.paletteRow.addView(column, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (index > 0) marginStart = (8 * d).toInt()
+            })
         }
-        return true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,6 +112,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        setupPalettes()
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding.root.applySystemBarPadding()

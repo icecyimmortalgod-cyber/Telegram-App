@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -11,9 +12,18 @@
         android:orientation="vertical"
         android:padding="24dp">
 
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="16dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_logo_drops" />
+
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center"
             android:text="Create your Vault"
             android:textColor="@color/warm_white"
             android:textSize="26sp"
@@ -34,10 +44,14 @@
             android:orientation="vertical">
 
             <EditText
+                android:background="@drawable/bg_glass_row"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:id="@+id/vault_d_passphrase"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
+                android:minHeight="56dp"
+                android:layout_marginTop="8dp"
                 android:hint="Passphrase"
                 android:importantForAutofill="no"
                 android:inputType="textPassword|textNoSuggestions"
@@ -45,10 +59,14 @@
                 android:textColorHint="@color/cool_grey" />
 
             <EditText
+                android:background="@drawable/bg_glass_row"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:id="@+id/vault_d_confirm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
+                android:minHeight="56dp"
+                android:layout_marginTop="8dp"
                 android:hint="Confirm passphrase"
                 android:importantForAutofill="no"
                 android:inputType="textPassword|textNoSuggestions"
@@ -57,6 +75,11 @@
 
             <Button
                 android:id="@+id/vault_d_create_button"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_cta"
+            android:minHeight="60dp"
+            android:textColor="@color/cta_text"
+            app:backgroundTint="@null"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -99,6 +122,11 @@
 
             <Button
                 android:id="@+id/vault_d_continue_button"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_cta"
+            android:minHeight="60dp"
+            android:textColor="@color/cta_text"
+            app:backgroundTint="@null"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Continue" />

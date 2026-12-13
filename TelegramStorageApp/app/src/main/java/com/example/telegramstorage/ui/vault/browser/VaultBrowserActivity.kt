@@ -1,5 +1,6 @@
 package com.example.telegramstorage.ui.vault.browser
 
+import com.example.telegramstorage.ui.main.Glass
 import android.app.Activity
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
@@ -78,7 +79,7 @@ class VaultBrowserActivity : AppCompatActivity() {
         val padH = (20 * resources.displayMetrics.density).toInt()
         val padV = (24 * resources.displayMetrics.density).toInt()
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(padH, padV, padH, padV) }
-        val scroll = android.widget.ScrollView(this).apply { setBackgroundColor(getColor(R.color.background)); addView(list) }
+        val scroll = android.widget.ScrollView(this).apply { addView(list) } // the liquid background shows through
         setContentView(scroll)
         applySystemBarInsets(scroll)
         when (keyManager.state.value) {
@@ -149,7 +150,7 @@ class VaultBrowserActivity : AppCompatActivity() {
         if (observing) return
         observing = true
         list.removeAllViews()
-        addText("Your Vault", 26f, true)
+        addText("Private Vault", 30f, true)
         addText("Protected files are stored encrypted in a dedicated private channel.", 13f, false)
 
         val addBtn = MaterialButton(this).apply {
@@ -157,7 +158,8 @@ class VaultBrowserActivity : AppCompatActivity() {
             isAllCaps = false
             backgroundTintList = ColorStateList.valueOf(getColor(R.color.pal_peach))
             setTextColor(getColor(R.color.pal_ink))
-            cornerRadius = (16 * resources.displayMetrics.density).toInt()
+            cornerRadius = (26 * resources.displayMetrics.density).toInt()
+            minHeight = (52 * resources.displayMetrics.density).toInt()
             setOnClickListener { launchPrivatePicker() }
         }
         addButton = addBtn
@@ -179,8 +181,8 @@ class VaultBrowserActivity : AppCompatActivity() {
             visibility = android.view.View.GONE
             textSize = 13f
             setTextColor(getColor(R.color.warm_white))
-            setBackgroundColor(getColor(R.color.surface))
-            setPadding(16, 14, 16, 14)
+            Glass.apply(this, 20f)
+            setPadding(32, 28, 32, 28)
         }
         list.addView(warningBanner, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
         val entriesContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -229,8 +231,8 @@ class VaultBrowserActivity : AppCompatActivity() {
                         entries.forEach { entry ->
                             val row = LinearLayout(this@VaultBrowserActivity).apply {
                                 orientation = LinearLayout.VERTICAL
-                                setPadding(16, 14, 16, 14)
-                                setBackgroundColor(getColor(R.color.surface))
+                                Glass.apply(this, 24f)
+                                setPadding(32, 28, 32, 28)
                                 val icon = when (entry.category) {
                                     FileCategory.IMAGES -> "▧"
                                     FileCategory.VIDEOS -> "▶"
