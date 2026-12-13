@@ -206,6 +206,9 @@
     <string name="dust_12">12 months</string>
     <string name="dust_24">24 months</string>
     <string name="upload_notification_hidden">Uploading a file</string>
+    <string name="upload_sheet_title">Upload to</string>
+    <string name="upload_sheet_own_channel">Own channel</string>
+    <string name="upload_sheet_private">Private Vault · encrypted</string>
     <string name="upload_menu_title">Upload a file</string>
     <string name="chip_waiting_wifi">Waiting for Wi-Fi</string>
     <string name="chip_preparing">Preparing</string>

@@ -1,5 +1,10 @@
 package com.example.telegramstorage.ui.main
 
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import androidx.core.widget.NestedScrollView
+import android.view.Gravity
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.widget.Space
@@ -198,7 +203,7 @@ class MainActivity : AppCompatActivity() {
     private fun openUploadIfAsked(from: Intent) {
         if (!from.getBooleanExtra(EXTRA_OPEN_UPLOAD, false)) return
         from.removeExtra(EXTRA_OPEN_UPLOAD) // a rotation must not open it again
-        binding.uploadHost.post { if (!arc.isOpen) arc.open(UploadHand.CENTER) }
+        binding.uploadHost.post { showTypeList() }
     }
 
     private lateinit var arc: UploadArc
@@ -341,25 +346,69 @@ class MainActivity : AppCompatActivity() {
         binding.uploadFab.setOnClickListener {
             when {
                 arc.isOpen -> arc.close()
-                touchExplorationOn() -> showTypeList() // TalkBack: a plain list instead of the fan
-                else -> arc.open(UploadHand.CENTER) // the button is centred on the bottom bar
+                else -> showTypeList() // a tap opens the folder sheet; press and drag still fans the thumb arc
             }
         }
     }
 
+    /** The "Upload to" sheet: one glass folder per file type, then the Private Vault. */
     private fun showTypeList() {
-        val labels = (categories.map { it.label(resources) } + "Private (Vault)").toTypedArray()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.upload_menu_title)
-            .setItems(labels) { _, which ->
-                if (which < categories.size) {
-                    startPick(categories[which])
-                } else {
-                    startActivity(VaultRoutes.browser(this, pickPrivate = true))
+        val d = resources.displayMetrics.density
+        fun px(dp: Int) = (dp * d).toInt()
+        val sheet = BottomSheetDialog(this)
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(20), px(20), px(20), px(24))
+        }
+        column.addView(TextView(this).apply {
+            TextViewCompat.setTextAppearance(this, R.style.Text_Section)
+            setText(R.string.upload_sheet_title)
+            setPadding(0, 0, 0, px(12))
+        })
+        categories.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEach { category ->
+                val folder = GlassFolderView(this)
+                folder.category = category
+                folder.title = category.label(resources)
+                folder.subtitle = getString(R.string.upload_sheet_own_channel)
+                folder.isClickable = true
+                folder.isFocusable = true
+                folder.setOnClickListener {
+                    sheet.dismiss()
+                    startPick(category)
                 }
+                row.addView(folder, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setMargins(px(4), px(4), px(4), px(4))
+                })
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+            if (pair.size == 1) row.addView(Space(this), LinearLayout.LayoutParams(0, 0, 1f))
+            column.addView(row)
+        }
+        column.addView(TextView(this).apply {
+            TextViewCompat.setTextAppearance(this, R.style.Text_Row)
+            setText(R.string.upload_sheet_private)
+            gravity = Gravity.CENTER
+            minHeight = px(56)
+            Glass.apply(this, 28f)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                sheet.dismiss()
+                startActivity(VaultRoutes.browser(this@MainActivity, pickPrivate = true))
+            }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = px(12)
+        })
+        sheet.setContentView(NestedScrollView(this).apply {
+            background = getDrawable(R.drawable.bg_detail_panel)
+            addView(column)
+        })
+        // The panel drawable draws the rounded top; the sheet's own white box must not show behind it.
+        sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        sheet.show()
     }
 
     /**
