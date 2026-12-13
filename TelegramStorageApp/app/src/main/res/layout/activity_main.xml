@@ -190,13 +190,19 @@
                             android:textColor="@color/ink_70" />
                     </LinearLayout>
 
-                    <!-- Category tiles (filled in code) -->
-                    <LinearLayout
-                        android:id="@+id/tileRow"
+                    <!-- Category folders (filled in code), scrolling sideways -->
+                    <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="0dp"
-                        android:orientation="horizontal" />
+                        android:clipChildren="false"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/tileRow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
 
                     <!-- Recent activity -->
                     <TextView

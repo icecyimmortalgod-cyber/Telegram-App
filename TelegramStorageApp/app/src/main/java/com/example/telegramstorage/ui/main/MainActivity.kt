@@ -19,7 +19,6 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.widget.PopupMenu
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -43,7 +42,6 @@ import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.data.messageLink
 import com.example.telegramstorage.databinding.ActivityMainBinding
-import com.example.telegramstorage.databinding.ItemCategoryTileBinding
 import com.example.telegramstorage.net.NetworkPolicy
 import com.example.telegramstorage.security.AppLock
 import com.example.telegramstorage.ui.calendar.CalendarActivity
@@ -464,7 +462,7 @@ class MainActivity : AppCompatActivity() {
 
     // ---- Home content ----
 
-    private val tileCounts = mutableMapOf<FileCategory, TextView>()
+    private val folders = mutableMapOf<FileCategory, GlassFolderView>()
 
     private fun setupHeaderAndSearch() {
         Glass.apply(binding.dustButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
@@ -493,35 +491,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildTiles() {
         val gap = resources.getDimensionPixelSize(R.dimen.space_gap)
+        val width = (141 * resources.displayMetrics.density).toInt()
         categories.forEachIndexed { index, category ->
-            val tile = ItemCategoryTileBinding.inflate(layoutInflater, binding.tileRow, false)
-            (tile.root.layoutParams as LinearLayout.LayoutParams).marginStart = if (index == 0) 0 else gap
-            Glass.apply(tile.root, 18f)
-            tile.root.clipToOutline = true
-            tile.tileIcon.setImageResource(
-                when (category) {
-                    FileCategory.IMAGES -> R.drawable.ic_line_image
-                    FileCategory.VIDEOS -> R.drawable.ic_line_video
-                    FileCategory.PDFS -> R.drawable.ic_line_pdf
-                    FileCategory.DOCUMENTS -> R.drawable.ic_line_doc
-                    FileCategory.OTHER -> R.drawable.ic_line_folder
-                },
-            )
-            tile.tileIcon.imageTintList = ColorStateList.valueOf(
-                getColor(
-                    when (category) {
-                        FileCategory.IMAGES -> R.color.tile_images_icon
-                        FileCategory.VIDEOS -> R.color.tile_videos_icon
-                        FileCategory.PDFS -> R.color.tile_pdfs_icon
-                        FileCategory.DOCUMENTS -> R.color.tile_docs_icon
-                        FileCategory.OTHER -> R.color.tile_other_icon
-                    },
-                ),
-            )
-            tile.tileLabel.text = category.label(resources)
-            tile.root.setOnClickListener { startActivity(CategoryActivity.intent(this, category)) }
-            tileCounts[category] = tile.tileCount
-            binding.tileRow.addView(tile.root)
+            val folder = GlassFolderView(this)
+            folder.category = category
+            folder.title = category.label(resources)
+            folder.subtitle = resources.getQuantityString(R.plurals.storage_files, 0, 0)
+            folder.setOnClickListener { startActivity(CategoryActivity.intent(this, category)) }
+            val params = LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.WRAP_CONTENT)
+            params.marginStart = if (index == 0) 0 else gap
+            folders[category] = folder
+            binding.tileRow.addView(folder, params)
         }
     }
 
@@ -543,7 +523,10 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.cd_dust_gauge, (state.dustFraction * 100).toInt()),
             getString(R.string.cd_storage_card),
         ).joinToString(". ")
-        for ((category, countView) in tileCounts) countView.text = (state.counts[category] ?: 0).toString()
+        for ((category, folder) in folders) {
+            val count = state.counts[category] ?: 0
+            folder.subtitle = resources.getQuantityString(R.plurals.storage_files, count, count)
+        }
         lastState = state
         renderRecent()
     }
