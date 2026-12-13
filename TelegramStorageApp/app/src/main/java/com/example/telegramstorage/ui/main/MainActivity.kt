@@ -3,6 +3,7 @@ package com.example.telegramstorage.ui.main
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import androidx.core.widget.NestedScrollView
+import android.view.WindowManager
 import android.view.Gravity
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -408,6 +409,12 @@ class MainActivity : AppCompatActivity() {
         sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.setBackgroundColor(Color.TRANSPARENT)
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         sheet.behavior.skipCollapsed = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            sheet.window?.let { window ->
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                window.attributes = window.attributes.also { it.blurBehindRadius = px(24) }
+            }
+        }
         sheet.show()
     }
 
@@ -427,7 +434,12 @@ class MainActivity : AppCompatActivity() {
                 left = padStart + bars.left, top = bars.top, right = padStart + bars.right,
                 bottom = if (keyboard) ime else 0,
             )
-            binding.bottomBar.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom)
+            val pill = resources.getDimensionPixelSize(R.dimen.nav_pill_margin)
+            binding.bottomBar.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                leftMargin = pill + bars.left
+                rightMargin = pill + bars.right
+                bottomMargin = pill + bars.bottom
+            }
             val res = resources
             binding.uploadHost.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = res.getDimensionPixelSize(R.dimen.fab_host_bottom_margin) + bars.bottom
@@ -442,7 +454,7 @@ class MainActivity : AppCompatActivity() {
             }
             // The bar sits behind the keyboard; hide it (and the raised button) while typing so nothing floats over the keys.
             val bottomUi = if (keyboard) View.GONE else View.VISIBLE
-            binding.bottomBar.visibility = bottomUi
+            binding.bottomBar.root.visibility = bottomUi
             binding.uploadHost.visibility = bottomUi
             insets
         }
@@ -457,13 +469,15 @@ class MainActivity : AppCompatActivity() {
 
     /** Bottom bar: Home (this screen), Cloud (Storage), Calendar and Settings. Dust stays one tap away on the header's sparkle button and the home card. */
     private fun setupBottomBar() {
-        binding.navHome.setOnClickListener {
+        binding.bottomBar.root.source = binding.blurSource
+        binding.bottomBar.navHome.isSelected = true
+        binding.bottomBar.navHome.setOnClickListener {
             binding.searchInput.setText("")
             binding.homeScroll.smoothScrollTo(0, 0)
         }
-        binding.navStorage.setOnClickListener { launchNavActivity(StorageActivity::class.java) }
-        binding.navCalendar.setOnClickListener { launchNavActivity(CalendarActivity::class.java) }
-        binding.navAccount.setOnClickListener { launchNavActivity(SettingsActivity::class.java) }
+        binding.bottomBar.navStorage.setOnClickListener { launchNavActivity(StorageActivity::class.java) }
+        binding.bottomBar.navCalendar.setOnClickListener { launchNavActivity(CalendarActivity::class.java) }
+        binding.bottomBar.navAccount.setOnClickListener { launchNavActivity(SettingsActivity::class.java) }
     }
 
     /** The "See all" next to Categories: pick a category (the folder list the old Folders button opened). */

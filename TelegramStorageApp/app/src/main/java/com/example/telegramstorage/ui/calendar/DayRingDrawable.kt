@@ -7,7 +7,7 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 
-/** The ring around a day number: a faint track, with an arc that grows with the number of files that day. */
+/** The ring around a day number: a faint track, with an arc that grows with the number of file types that day. */
 class DayRingDrawable(
     private val fraction: Float,
     private val track: Int,

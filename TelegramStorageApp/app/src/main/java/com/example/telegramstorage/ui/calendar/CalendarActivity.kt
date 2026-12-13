@@ -87,21 +87,20 @@ class CalendarActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             binding.contentColumn.updatePadding(left = dp(16f) + bars.left, top = bars.top, right = dp(16f) + bars.right)
-            binding.bottomBar.root.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom)
-            insets
-        }
-        // The bar grows with the font size, so the list and the upload button follow its measured height.
-        binding.bottomBar.root.addOnLayoutChangeListener { bar, _, _, _, _, _, _, _, _ ->
-            bar.post {
-                if (binding.contentColumn.paddingBottom != bar.height + dp(8f)) {
-                    binding.contentColumn.updatePadding(bottom = bar.height + dp(8f))
-                }
-                val margin = bar.height - binding.uploadHost.height / 2
-                val current = (binding.uploadHost.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
-                if (current != margin) {
-                    binding.uploadHost.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = margin }
-                }
+            val pill = resources.getDimensionPixelSize(R.dimen.nav_pill_margin)
+            val height = resources.getDimensionPixelSize(R.dimen.height_nav_pill)
+            binding.bottomBar.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                leftMargin = pill + bars.left
+                rightMargin = pill + bars.right
+                bottomMargin = pill + bars.bottom
             }
+            binding.uploadHost.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = resources.getDimensionPixelSize(R.dimen.fab_host_bottom_margin) + bars.bottom
+            }
+            // The list runs under the glass bar; its end can still be scrolled above the upload button.
+            binding.dayList.updatePadding(bottom = height + pill + bars.bottom + dp(16f))
+            binding.dayEmpty.updatePadding(bottom = height + pill + bars.bottom)
+            insets
         }
     }
 
@@ -150,6 +149,7 @@ class CalendarActivity : AppCompatActivity() {
 
     /** Same bar as Home. Home and the upload button go to Home (the upload one with the fan open). */
     private fun setupBottomBar() {
+        binding.bottomBar.root.source = binding.blurSource
         binding.bottomBar.navCalendar.isSelected = true
         binding.bottomBar.navHome.setOnClickListener { startActivity(MainActivity.intent(this)) }
         binding.bottomBar.navStorage.setOnClickListener { startActivity(Intent(this, StorageActivity::class.java)) }
@@ -175,7 +175,7 @@ class CalendarActivity : AppCompatActivity() {
         setArrowEnabled(binding.nextMonth, state.month < YearMonth.of(maxOf(state.today.year, state.month.year), 12))
         binding.monthButton.contentDescription = getString(R.string.cd_calendar_month, monthLabel(state.month, state.today))
 
-        if (previous == null || previous.month != state.month || previous.counts != state.counts ||
+        if (previous == null || previous.month != state.month || previous.counts != state.counts || previous.types != state.types ||
             previous.selected != state.selected || previous.today != state.today
         ) {
             renderGrid(state)
@@ -230,7 +230,7 @@ class CalendarActivity : AppCompatActivity() {
                 else -> {
                     setTextColor(getColor(R.color.v2_text))
                     background = DayRingDrawable(
-                        fraction = CalendarLogic.ringFraction(count),
+                        fraction = CalendarLogic.ringFraction(state.types[cell.date] ?: 0),
                         track = 0x2BFFFFFF,
                         arc = getColor(R.color.pal_peach),
                         stroke = dp(2.5f).toFloat(),

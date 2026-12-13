@@ -7,6 +7,11 @@
     android:layout_height="match_parent"
     tools:context=".ui.main.MainActivity">
 
+    <com.example.telegramstorage.ui.BlurSource
+        android:id="@+id/blurSource"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <LinearLayout
         android:id="@+id/contentColumn"
         android:layout_width="match_parent"
@@ -342,73 +347,15 @@
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>
+    </com.example.telegramstorage.ui.BlurSource>
 
-    <!-- Bottom bar: Home and Cloud (Storage) on the left, Calendar and Settings on the right, a gap for the raised upload button. -->
-    <LinearLayout
+    <include
         android:id="@+id/bottomBar"
+        layout="@layout/bar_v2"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="@dimen/height_nav_pill"
         android:layout_gravity="bottom"
-        android:background="@drawable/bg_bottom_bar"
-        android:minHeight="@dimen/height_bottom_bar"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="@dimen/height_bottom_bar"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/navHome"
-                style="@style/App.NavButton"
-                android:layout_width="@dimen/height_bottom_bar"
-                android:layout_height="@dimen/height_bottom_bar"
-                android:contentDescription="@string/cd_nav_home"
-                android:src="@drawable/ic_line_home"
-                app:tint="@color/nav_selected" />
-
-            <ImageButton
-                android:id="@+id/navStorage"
-                style="@style/App.NavButton"
-                android:layout_width="@dimen/height_bottom_bar"
-                android:layout_height="@dimen/height_bottom_bar"
-                android:contentDescription="@string/cd_nav_storage"
-                android:src="@drawable/ic_line_cloud"
-                app:tint="@color/nav_unselected" />
-        </LinearLayout>
-
-        <Space
-            android:layout_width="76dp"
-            android:layout_height="@dimen/height_bottom_bar" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="@dimen/height_bottom_bar"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/navCalendar"
-                style="@style/App.NavButton"
-                android:layout_width="@dimen/height_bottom_bar"
-                android:layout_height="@dimen/height_bottom_bar"
-                android:contentDescription="@string/cd_nav_calendar"
-                android:src="@drawable/ic_line_calendar"
-                app:tint="@color/nav_unselected" />
-
-            <ImageButton
-                android:id="@+id/navAccount"
-                style="@style/App.NavButton"
-                android:layout_width="@dimen/height_bottom_bar"
-                android:layout_height="@dimen/height_bottom_bar"
-                android:contentDescription="@string/cd_settings"
-                android:src="@drawable/ic_line_sliders"
-                app:tint="@color/nav_unselected" />
-        </LinearLayout>
-    </LinearLayout>
+        android:layout_margin="@dimen/nav_pill_margin" />
 
     <!-- Dims the screen while the thumb arc is open; the arc's buttons are added to it in code. -->
     <FrameLayout

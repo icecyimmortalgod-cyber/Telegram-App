@@ -10,7 +10,9 @@
         <item name="cornerSize">12dp</item>
     </style>
 
-    <string name="calendar_file_meta">%1$s · %2$s · %3$s</string>
+    <string name="calendar_uploaded">Uploaded</string>
+    <string name="calendar_size">Size</string>
+    <string name="calendar_file_kind">● %1$s</string>
     <string name="calendar_title">Calendar</string>
     <string name="cd_nav_calendar">Calendar</string>
     <string name="calendar_pick_month">Choose month</string>

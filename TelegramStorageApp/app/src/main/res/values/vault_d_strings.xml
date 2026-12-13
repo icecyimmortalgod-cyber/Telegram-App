@@ -8,4 +8,5 @@
     <string name="vault_d_biometric_unavailable">Strong biometrics are unavailable. Use your passphrase.</string>
     <string name="vault_d_not_setup">No Vault is set up on this device.</string>
     <string name="vault_d_wait">Please wait %1$d seconds before trying again.</string>
+    <string name="vault_d_delete_digit">Delete last character</string>
 </resources>

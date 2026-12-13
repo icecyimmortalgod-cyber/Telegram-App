@@ -8,6 +8,8 @@ import android.graphics.*
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.View
+import java.util.Collections
 import java.util.WeakHashMap
 import kotlin.math.sin
 
@@ -26,7 +28,11 @@ class LiquidBackground(private val palette: Int, private val density: Float) : D
         repeatCount = ValueAnimator.INFINITE
         addUpdateListener {
             val now = SystemClock.uptimeMillis()
-            if (now - last >= 33) { last = now; invalidateSelf() }
+            if (now - last >= 33) {
+                last = now
+                invalidateSelf()
+                mirrors.forEach { it.invalidate() }
+            }
         }
     }
 
@@ -95,6 +101,12 @@ class LiquidBackground(private val palette: Int, private val density: Float) : D
             floatArrayOf(.2f, .72f, 115f, 105f, 30f), floatArrayOf(.78f, .9f, 75f, 80f, 18f),
         )
         private val live = WeakHashMap<Activity, LiquidBackground>()
+        private val mirrors: MutableSet<View> = Collections.newSetFromMap(WeakHashMap<View, Boolean>())
+
+        /** [view] draws its own copy of this background, so it redraws whenever the drops move. */
+        fun mirror(view: View) {
+            mirrors.add(view)
+        }
 
         /** The selected palette: base, deep, mid, light, accent. */
         fun colors(context: Context): IntArray = colors(selected(context))

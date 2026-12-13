@@ -16,8 +16,8 @@ data class DayFilterOption(val category: FileCategory?, val count: Int)
 /** The date maths and list rules of the Calendar screen, kept free of Android so they can be unit tested. */
 object CalendarLogic {
 
-    /** How much of a day's ring is filled: a quarter per file, full from four files. */
-    fun ringFraction(files: Int): Float = (files / 4f).coerceIn(0f, 1f)
+    /** How much of a day's ring is filled: 26% per file type, as in the design; full from four types. */
+    fun ringFraction(types: Int): Float = (types * 0.26f).coerceIn(0f, 1f)
 
     /** The weeks (Monday first) that cover [month]; as many rows as the month needs (4 to 6). */
     fun weeks(month: YearMonth): List<List<CalendarCell>> {
@@ -40,6 +40,11 @@ object CalendarLogic {
     /** Number of files per local day for the given file dates. */
     fun countByDay(times: List<Long>, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, Int> =
         times.groupingBy { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }.eachCount()
+
+    /** Number of different file types per local day. */
+    fun typesByDay(files: List<TelegramFile>, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, Int> =
+        files.groupBy { Instant.ofEpochMilli(it.displayDate.time).atZone(zone).toLocalDate() }
+            .mapValues { (_, day) -> day.distinctBy { it.category }.size }
 
     /**
      * The day to show when a month opens: today when it has files, else the newest day with files, else today

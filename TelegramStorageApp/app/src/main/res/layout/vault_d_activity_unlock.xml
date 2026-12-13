@@ -55,10 +55,23 @@
             android:layout_marginTop="16dp"
             android:minHeight="56dp"
             android:hint="Vault passphrase"
+            android:gravity="center"
+            android:textSize="20sp"
             android:importantForAutofill="no"
             android:inputType="textPassword|textNoSuggestions"
             android:textColor="@color/warm_white"
             android:textColorHint="@color/cool_grey" />
+
+        <!-- Number keys that type into the field above (filled in code). Tap the field for letters. -->
+        <GridLayout
+            android:id="@+id/vault_d_keypad"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"
+            android:columnCount="3"
+            android:layoutDirection="ltr" />
 
         <Button
             android:id="@+id/vault_d_passphrase_button"

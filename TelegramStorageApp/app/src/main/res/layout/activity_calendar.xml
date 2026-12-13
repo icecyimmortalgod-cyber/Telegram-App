@@ -7,6 +7,11 @@
     android:layout_height="match_parent"
     tools:context=".ui.calendar.CalendarActivity">
 
+    <com.example.telegramstorage.ui.BlurSource
+        android:id="@+id/blurSource"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <LinearLayout
         android:id="@+id/contentColumn"
         android:layout_width="match_parent"
@@ -189,13 +194,15 @@
             </FrameLayout>
         </LinearLayout>
     </LinearLayout>
+    </com.example.telegramstorage.ui.BlurSource>
 
     <include
         android:id="@+id/bottomBar"
         layout="@layout/bar_v2"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom" />
+        android:layout_height="@dimen/height_nav_pill"
+        android:layout_gravity="bottom"
+        android:layout_margin="@dimen/nav_pill_margin" />
 
     <!-- The upload button, same size and ring as on Home; it takes you to Home with the upload fan open. -->
     <FrameLayout

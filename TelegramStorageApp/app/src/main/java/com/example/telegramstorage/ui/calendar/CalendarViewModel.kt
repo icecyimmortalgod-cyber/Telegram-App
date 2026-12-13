@@ -29,6 +29,8 @@ data class CalendarUiState(
     val weeks: List<List<CalendarCell>>,
     /** Files per day of [month]; days that are not in the map have none. */
     val counts: Map<LocalDate, Int>,
+    /** Different file types per day of [month]; drives the day's ring. */
+    val types: Map<LocalDate, Int>,
     val selected: LocalDate?,
     /** The chips of the selected day: "All" plus the categories that have files. */
     val filters: List<DayFilterOption>,
@@ -43,7 +45,7 @@ data class CalendarUiState(
 ) {
     companion object {
         fun initial(month: YearMonth, today: LocalDate) = CalendarUiState(
-            month = month, today = today, weeks = CalendarLogic.weeks(month), counts = emptyMap(), selected = null,
+            month = month, today = today, weeks = CalendarLogic.weeks(month), counts = emptyMap(), types = emptyMap(), selected = null,
             filters = listOf(DayFilterOption(null, 0)), filter = null, files = emptyList(), dayTotal = 0, loaded = false,
         )
     }
@@ -63,15 +65,18 @@ class CalendarViewModel @Inject constructor(
     private val picked = MutableStateFlow<LocalDate?>(null)
     private val filter = MutableStateFlow<FileCategory?>(null)
 
+    /** Files and file types per day of the shown month. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val monthCounts: Flow<Map<LocalDate, Int>> = month.flatMapLatest { m ->
-        repository.displayTimesBetween(
+    private val monthDays: Flow<Pair<Map<LocalDate, Int>, Map<LocalDate, Int>>> = month.flatMapLatest { m ->
+        repository.filesBetween(
             CalendarLogic.startMillis(m.atDay(1), zone),
             CalendarLogic.startMillis(m.plusMonths(1).atDay(1), zone),
-        ).map { CalendarLogic.countByDay(it, zone) }
+        ).map { files ->
+            CalendarLogic.countByDay(files.map { it.displayDate.time }, zone) to CalendarLogic.typesByDay(files, zone)
+        }
     }
 
-    private val selected: Flow<LocalDate?> = combine(month, picked, monthCounts) { m, tapped, counts ->
+    private val selected: Flow<LocalDate?> = combine(month, picked, monthDays) { m, tapped, (counts, _) ->
         tapped?.takeIf { YearMonth.from(it) == m } ?: CalendarLogic.defaultDay(m, LocalDate.now(zone), counts.keys)
     }.distinctUntilChanged()
 
@@ -85,7 +90,7 @@ class CalendarViewModel @Inject constructor(
         ).map { day to it }
     }
 
-    val state: StateFlow<CalendarUiState> = combine(month, monthCounts, selected, dayFiles, filter) { m, counts, day, loadedDay, chip ->
+    val state: StateFlow<CalendarUiState> = combine(month, monthDays, selected, dayFiles, filter) { m, (counts, types), day, loadedDay, chip ->
         val loaded = loadedDay.first == day
         val all = if (loaded) loadedDay.second else emptyList()
         val options = CalendarLogic.filterOptions(all)
@@ -95,6 +100,7 @@ class CalendarViewModel @Inject constructor(
             today = LocalDate.now(zone),
             weeks = CalendarLogic.weeks(m),
             counts = counts,
+            types = types,
             selected = day,
             filters = options,
             filter = active,
