@@ -96,6 +96,8 @@ class LiquidBackground(private val palette: Int, private val density: Float) : D
         )
         private val live = WeakHashMap<Activity, LiquidBackground>()
 
+        /** The selected palette: base, deep, mid, light, accent. */
+        fun colors(context: Context): IntArray = PALETTES[selected(context)].second.copyOf()
         val names get() = PALETTES.map { it.first }.toTypedArray()
         private fun prefs(context: Context) = context.getSharedPreferences("look", Context.MODE_PRIVATE)
         fun selected(context: Context) = prefs(context).getInt("palette", 0).coerceIn(PALETTES.indices)

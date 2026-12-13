@@ -294,6 +294,9 @@
     <string name="home_card_open_progress">Open upload progress</string>
 
     <!-- Two-tone redesign -->
+    <string name="home_stored_in_telegram">Stored in your Telegram</string>
+    <string name="home_dust_title">Untouched for %1$d months</string>
+    <string name="home_percent">%1$d%%</string>
     <string name="home_title">Your cloud</string>
     <string name="cd_dust">Dusty files</string>
     <string name="cd_settings">Settings</string>
@@ -309,11 +312,11 @@
         <item quantity="one">%1$d file in Telegram</item>
         <item quantity="other">%1$d files in Telegram</item>
     </plurals>
-    <string name="home_dust_size">Dust %1$s</string>
+    <string name="home_dust_size">%1$s untouched</string>
     <string name="cd_storage_card">Storage details</string>
 
     <!-- Home: recent activity and search results -->
-    <string name="home_recent_title">Recent activity</string>
+    <string name="home_recent_title">Latest files</string>
     <string name="home_results_title">Results</string>
     <string name="home_search_clear">Clear</string>
     <string name="recent_share_link">Share link</string>
@@ -326,8 +329,8 @@
     <!-- Sky home design -->
     <string name="home_storage_used">Storage used</string>
     <string name="home_storage_sub">%1$s · %2$s</string>
-    <string name="home_categories_title">Categories</string>
-    <string name="home_see_all">See all</string>
+    <string name="home_categories_title">My folders</string>
+    <string name="home_see_all">View all</string>
     <string name="just_now">Just now</string>
     <string name="cd_dust_gauge">%1$d%% of your storage is dusty</string>
 

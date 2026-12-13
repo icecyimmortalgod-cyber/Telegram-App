@@ -107,8 +107,8 @@
                         android:layout_marginStart="0dp"
                         android:layout_marginEnd="0dp" />
 
-                    <!-- Storage card: glass (background set in code), numbers on the left, dotted arc gauge on the right. -->
-                    <FrameLayout
+                    <!-- Hero: total stored, then the dotted tape by file type. Glass background set in code. -->
+                    <LinearLayout
                         android:id="@+id/storageCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -117,50 +117,97 @@
                         android:contentDescription="@string/cd_storage_card"
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
-                        android:minHeight="92dp">
+                        android:orientation="vertical"
+                        android:padding="24dp">
 
-                        <LinearLayout
+                        <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical|start"
-                            android:layout_marginStart="18dp"
-                            android:layout_marginTop="14dp"
-                            android:layout_marginBottom="14dp"
-                            android:orientation="vertical">
+                            android:text="@string/home_stored_in_telegram"
+                            android:textAppearance="@style/Text.Body"
+                            android:textColor="@color/peach_pale" />
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/home_storage_used"
-                                android:textAppearance="@style/Text.Meta"
-                                android:textColor="@color/ink_70" />
-
-                            <TextView
-                                android:id="@+id/totalSize"
-                    android:fontFamily="@font/instrument_serif"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:includeFontPadding="false"
-                                android:text="0 B"
-                                android:textAppearance="@style/Text.StorageTotal" />
-
-                            <TextView
-                                android:id="@+id/storageSub"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:textAppearance="@style/Text.Meta"
-                                android:textColor="@color/storage_sub" />
-                        </LinearLayout>
-
-                        <com.example.telegramstorage.ui.main.DotArcGaugeView
-                            android:id="@+id/dotGauge"
-                            android:layout_width="112dp"
+                        <TextView
+                            android:id="@+id/totalSize"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical|end"
-                            android:layout_marginEnd="20dp"
+                            android:layout_marginTop="8dp"
+                            android:fontFamily="@font/instrument_serif"
+                            android:includeFontPadding="false"
+                            android:text="0 B"
+                            android:textColor="@color/ink"
+                            android:textSize="64sp" />
+
+                        <TextView
+                            android:id="@+id/storageSub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textAppearance="@style/Text.Body"
+                            android:textColor="@color/peach_pale" />
+
+                        <com.example.telegramstorage.ui.main.StorageTapeView
+                            android:id="@+id/storageTape"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="20dp"
                             android:importantForAccessibility="no" />
-                    </FrameLayout>
+                    </LinearLayout>
+
+                    <!-- Share of each of the three main types (filled in code). -->
+                    <LinearLayout
+                        android:id="@+id/statsRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal" />
+
+                    <!-- Untouched files: hatched bar; tap to review them. -->
+                    <LinearLayout
+                        android:id="@+id/dustCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:orientation="vertical"
+                        android:padding="20dp">
+
+                        <TextView
+                            android:id="@+id/dustTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="16dp"
+                            android:textAppearance="@style/Text.Section" />
+
+                        <com.example.telegramstorage.ui.main.HatchBarView
+                            android:id="@+id/dustBar"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:importantForAccessibility="no" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/dustBytes"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:textAppearance="@style/Text.Meta" />
+
+                            <TextView
+                                android:id="@+id/dustTotal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Meta" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <!-- Categories -->
                     <LinearLayout

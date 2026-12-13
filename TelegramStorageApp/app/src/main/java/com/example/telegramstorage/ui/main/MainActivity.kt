@@ -1,5 +1,12 @@
 package com.example.telegramstorage.ui.main
 
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.widget.Space
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import androidx.core.widget.TextViewCompat
+import kotlin.math.roundToInt
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -469,6 +476,9 @@ class MainActivity : AppCompatActivity() {
         Glass.apply(binding.searchBar, 23f) // a full pill (46dp tall)
         Glass.apply(binding.storageCard, 22f)
         binding.storageCard.clipToOutline = true
+        Glass.apply(binding.dustCard, 22f)
+        binding.dustCard.clipToOutline = true
+        binding.dustCard.setOnClickListener { reviewDust() }
         binding.categoriesSeeAll.setOnClickListener { showFolders() }
         binding.dustButton.setOnClickListener { reviewDust() }
         binding.storageCard.setOnClickListener { launchNavActivity(StorageActivity::class.java) }
@@ -515,7 +525,7 @@ class MainActivity : AppCompatActivity() {
         )
         binding.totalSize.text = totalText
         binding.storageSub.text = subText
-        binding.dotGauge.fraction = state.dustFraction
+        renderDesignCards(state, totalText)
         binding.storageCard.contentDescription = listOf(
             getString(R.string.home_storage_used),
             totalText,
@@ -529,6 +539,61 @@ class MainActivity : AppCompatActivity() {
         }
         lastState = state
         renderRecent()
+    }
+
+    private fun renderDesignCards(state: HomeState, totalText: String) {
+        val months = DustPolicy.months(this)
+        binding.storageTape.show(
+            categories.map { it to (state.bytes[it] ?: 0L) },
+            categories.map { it.label(resources) },
+        )
+        binding.dustCard.visibility = if (state.totalBytes > 0L) View.VISIBLE else View.GONE
+        binding.dustTitle.text = getString(R.string.home_dust_title, months)
+        binding.dustBar.fraction = state.dustFraction
+        binding.dustBytes.text = Formatter.formatShortFileSize(this, state.dustBytes.coerceAtLeast(0L))
+        binding.dustTotal.text = totalText
+        binding.statsRow.removeAllViews()
+        categories.take(3).forEachIndexed { index, category ->
+            binding.statsRow.addView(statTile(category, state, index))
+        }
+    }
+
+    private fun statTile(category: FileCategory, state: HomeState, index: Int): View {
+        val d = resources.displayMetrics.density
+        val percent = (HomeState.gaugeFraction(state.bytes[category] ?: 0L, state.totalBytes) * 100).roundToInt()
+        val name = TextView(this).apply {
+            TextViewCompat.setTextAppearance(this, R.style.Text_Body)
+            text = category.label(resources)
+            setTextColor(getColor(R.color.peach_pale))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val value = TextView(this).apply {
+            TextViewCompat.setTextAppearance(this, R.style.Text_StorageTotal)
+            text = getString(R.string.home_percent, percent)
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt())
+            minimumHeight = (96 * d).toInt()
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(ColorUtils.setAlphaComponent(category.designColor(context), 56), 0x05FFFFFF),
+            ).apply {
+                cornerRadius = 20 * d
+                setStroke(d.toInt().coerceAtLeast(1), getColor(R.color.glass_edge))
+            }
+            addView(name)
+            addView(Space(context), LinearLayout.LayoutParams(0, 0, 1f))
+            addView(value)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                if (index > 0) marginStart = (8 * d).toInt()
+            }
+            contentDescription = "${name.text}, ${value.text}"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { startActivity(CategoryActivity.intent(context, category)) }
+        }
     }
 
     // ---- Recent activity, search results, row actions ----
