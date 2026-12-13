@@ -126,6 +126,10 @@ class SettingsActivity : AppCompatActivity() {
         setupBottomNav(binding.bottomBar, Tab.SETTINGS)
         showNavUpload(binding.bottomBar)
 
+        binding.credentialsRow.setOnClickListener {
+            binding.credentialsCard.visibility =
+                if (binding.credentialsCard.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
         binding.saveCredentialsButton.setOnClickListener {
             val apiIdRaw = binding.apiIdInput.text?.toString().orEmpty().trim()
             val apiHash = binding.apiHashInput.text?.toString().orEmpty().trim()
