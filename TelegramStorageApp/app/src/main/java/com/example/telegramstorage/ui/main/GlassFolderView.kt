@@ -40,6 +40,13 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
             describe()
         }
 
+    /** The vault screens' art: a lock on the front, no name and no arrow. */
+    var locked = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -141,9 +148,13 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
         line.color = if (isFocused) WHITE else 0x70FFFFFF
         canvas.drawPath(front, line)
 
-        drawLabel(canvas, title, titlePaint, 107f)
-        drawLabel(canvas, subtitle, subPaint, 122f)
-        drawArrow(canvas)
+        if (locked) {
+            drawLock(canvas)
+        } else {
+            drawLabel(canvas, title, titlePaint, 107f)
+            drawLabel(canvas, subtitle, subPaint, 122f)
+            drawArrow(canvas)
+        }
         canvas.restore()
     }
 
@@ -198,6 +209,18 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
     private fun drawLabel(canvas: Canvas, text: String, paint: TextPaint, baseline: Float) {
         val shown = TextUtils.ellipsize(text, paint, 102f, TextUtils.TruncateAt.END)
         canvas.drawText(shown, 0, shown.length, 14f, baseline, paint)
+    }
+
+    private fun drawLock(canvas: Canvas) {
+        line.strokeWidth = 3f
+        line.color = WHITE
+        rect.set(73f, 80f, 91f, 100f)
+        canvas.drawArc(rect, 180f, 180f, false, line)
+        canvas.drawLine(73f, 90f, 73f, 96f, line)
+        canvas.drawLine(91f, 90f, 91f, 96f, line)
+        fill.color = WHITE
+        rect.set(68f, 95f, 96f, 115f)
+        canvas.drawRoundRect(rect, 5f, 5f, fill)
     }
 
     private fun drawArrow(canvas: Canvas) {

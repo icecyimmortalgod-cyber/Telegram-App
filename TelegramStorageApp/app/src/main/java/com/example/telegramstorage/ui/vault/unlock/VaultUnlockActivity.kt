@@ -3,17 +3,12 @@ package com.example.telegramstorage.ui.vault.unlock
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
-import com.example.telegramstorage.ui.main.Glass
-import android.widget.TextView
-import android.widget.Space
-import android.widget.GridLayout
-import android.view.HapticFeedbackConstants
-import android.view.Gravity
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.telegramstorage.R
+import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.databinding.VaultDActivityUnlockBinding
 import com.example.telegramstorage.ui.applySystemBarInsets
 import com.example.telegramstorage.vault.UnlockResult
@@ -47,44 +42,10 @@ class VaultUnlockActivity : AppCompatActivity() {
         binding.vaultDBiometricButton.isEnabled = keyManager.biometricAvailable()
         binding.vaultDBiometricButton.setOnClickListener { biometricUnlock() }
         binding.vaultDPassphraseButton.setOnClickListener { passphraseUnlock() }
-        setupKeypad()
-    }
-
-    /** The design's keypad. It only types into the passphrase field, so the passphrase rules stay as they are. */
-    private fun setupKeypad() {
-        val d = resources.displayMetrics.density
-        fun px(dp: Int) = (dp * d).toInt()
-        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", DELETE).forEach { key ->
-            val view: View = if (key.isEmpty()) Space(this) else TextView(this).apply {
-                text = key
-                textSize = 20f
-                gravity = Gravity.CENTER
-                setTextColor(getColor(R.color.warm_white))
-                Glass.apply(this, 28f)
-                isClickable = true
-                isFocusable = true
-                foreground = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackgroundBorderless)).let { a ->
-                    a.getDrawable(0).also { a.recycle() }
-                }
-                if (key == DELETE) contentDescription = getString(R.string.vault_d_delete_digit)
-                setOnClickListener {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    type(key)
-                }
-            }
-            binding.vaultDKeypad.addView(view, GridLayout.LayoutParams().apply {
-                width = px(72)
-                height = px(56)
-                setMargins(px(6), px(6), px(6), px(6))
-            })
-        }
-    }
-
-    private fun type(key: String) {
-        val field = binding.vaultDPassphrase
-        val text = field.text ?: return
-        if (key != DELETE) text.append(key) else if (text.isNotEmpty()) text.delete(text.length - 1, text.length)
-        field.setSelection(field.text?.length ?: 0)
+        binding.vaultDArt.category = FileCategory.PDFS // the design's green folder
+        binding.vaultDArt.locked = true
+        binding.vaultDArt.isClickable = false // the view makes itself clickable; here it is only art
+        binding.vaultDArt.isFocusable = false
     }
 
     override fun onStop() {
@@ -145,9 +106,5 @@ class VaultUnlockActivity : AppCompatActivity() {
             is UnlockResult.Throttled -> binding.vaultDStatus.text = getString(R.string.vault_d_wait, (result.waitMs / 1000L).coerceAtLeast(1L))
             is UnlockResult.Failure -> binding.vaultDStatus.text = result.message
         }
-    }
-
-    private companion object {
-        const val DELETE = "⌫"
     }
 }

@@ -1,5 +1,9 @@
 package com.example.telegramstorage.ui.vault.browser
 
+import com.example.telegramstorage.vault.VaultEntry
+import android.widget.FrameLayout
+import android.view.View
+import android.view.Gravity
 import com.example.telegramstorage.ui.main.Glass
 import android.app.Activity
 import android.content.res.ColorStateList
@@ -151,7 +155,30 @@ class VaultBrowserActivity : AppCompatActivity() {
         observing = true
         list.removeAllViews()
         addText("Private Vault", 30f, true)
-        addText("Protected files are stored encrypted in a dedicated private channel.", 13f, false)
+        addText(getString(R.string.vault_d_home_subtitle), 13f, false)
+        val summaryCount = TextView(this).apply {
+            textSize = 34f
+            setTextColor(getColor(R.color.warm_white))
+        }
+        val summarySize = TextView(this).apply {
+            textSize = 13f
+            setTextColor(getColor(R.color.cool_grey))
+        }
+        val summary = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            Glass.apply(this, 24f)
+            setPadding(px(20), px(16), px(20), px(16))
+            addView(summaryCount)
+            addView(summarySize)
+            // No countdown: the vault only locks after the app is left, so this states that rule.
+            addView(TextView(this@VaultBrowserActivity).apply {
+                textSize = 13f
+                setTextColor(getColor(R.color.cool_grey))
+                text = lockRule()
+                setPadding(0, px(8), 0, 0)
+            })
+        }
+        list.addView(summary, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(12) })
 
         val addBtn = MaterialButton(this).apply {
             text = "+ Add private file to Vault"
@@ -187,6 +214,18 @@ class VaultBrowserActivity : AppCompatActivity() {
         list.addView(warningBanner, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
         val entriesContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         list.addView(entriesContainer, LinearLayout.LayoutParams(-1, -2))
+        list.addView(
+            MaterialButton(this).apply {
+                text = getString(R.string.vault_d_lock_now)
+                isAllCaps = false
+                backgroundTintList = ColorStateList.valueOf(getColor(R.color.pal_peach))
+                setTextColor(getColor(R.color.pal_ink))
+                cornerRadius = px(26)
+                minHeight = px(52)
+                setOnClickListener { keyManager.lock() }
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(24) },
+        )
 
         if (pendingAutoPick) {
             pendingAutoPick = false
@@ -219,77 +258,130 @@ class VaultBrowserActivity : AppCompatActivity() {
                                 decodeDownsampled(raw, 128)?.let { entry.id to it }
                             }.toMap()
                         }
-                        entriesContainer.removeAllViews()
-                        if (entries.isEmpty()) {
-                            entriesContainer.addView(TextView(this@VaultBrowserActivity).apply {
-                                text = "No protected files yet. Tap \"+ Add private file to Vault\" above to upload one."
-                                textSize = 15f
-                                setTextColor(getColor(R.color.warm_white))
-                                setPadding(0, 0, 0, 14)
-                            })
-                        }
-                        entries.forEach { entry ->
-                            val row = LinearLayout(this@VaultBrowserActivity).apply {
-                                orientation = LinearLayout.VERTICAL
-                                Glass.apply(this, 24f)
-                                setPadding(32, 28, 32, 28)
-                                val icon = when (entry.category) {
-                                    FileCategory.IMAGES -> "▧"
-                                    FileCategory.VIDEOS -> "▶"
-                                    FileCategory.PDFS -> "▤"
-                                    FileCategory.DOCUMENTS -> "▣"
-                                    FileCategory.OTHER -> "◇"
-                                }
-                                val titleRow = LinearLayout(this@VaultBrowserActivity).apply {
-                                    orientation = LinearLayout.HORIZONTAL
-                                    gravity = android.view.Gravity.CENTER_VERTICAL
-                                }
-                                thumbs[entry.id]?.let { bmp ->
-                                    val thumb = ImageView(this@VaultBrowserActivity).apply {
-                                        setImageBitmap(bmp)
-                                        scaleType = ImageView.ScaleType.CENTER_CROP
-                                        contentDescription = entry.displayName
-                                    }
-                                    val sizePx = (52 * resources.displayMetrics.density).toInt()
-                                    titleRow.addView(thumb, LinearLayout.LayoutParams(sizePx, sizePx).apply { rightMargin = 12 })
-                                }
-                                titleRow.addView(TextView(this@VaultBrowserActivity).apply {
-                                    text = "$icon  ${entry.displayName}"
-                                    setTextColor(getColor(R.color.warm_white))
-                                    textSize = 16f
-                                })
-                                addView(titleRow)
-                                addView(TextView(this@VaultBrowserActivity).apply {
-                                    text = "${android.text.format.Formatter.formatFileSize(this@VaultBrowserActivity, entry.plainSize.coerceAtLeast(0L))}  •  ${DateFormat.getDateInstance().format(entry.createdAt)}"
-                                    setTextColor(getColor(R.color.cool_grey))
-                                    textSize = 12f
-                                })
-                            }
-                            row.setOnClickListener { startActivity(VaultRoutes.viewer(this@VaultBrowserActivity, entry.id)) }
-                            row.setOnLongClickListener {
-                                AlertDialog.Builder(this@VaultBrowserActivity).setTitle("Delete protected file?")
-                                    .setMessage("The protected copy and its remote encrypted file will be deleted.")
-                                    .setNegativeButton("Cancel", null)
-                                    .setPositiveButton("Delete") { _, _ ->
-                                        lifecycleScope.launch {
-                                            runCatching { fileService.remove(entry.id) }
-                                                .onFailure {
-                                                    Toast.makeText(
-                                                        this@VaultBrowserActivity,
-                                                        "Could not delete protected file.",
-                                                        Toast.LENGTH_LONG,
-                                                    ).show()
-                                                }
-                                        }
-                                    }
-                                    .show()
-                                true
-                            }
-                            val lp = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 }
-                            entriesContainer.addView(row, lp)
-                        }
+                        summaryCount.text = resources.getQuantityString(R.plurals.vault_d_file_count, entries.size, entries.size)
+                        summarySize.text = android.text.format.Formatter.formatShortFileSize(
+                            this@VaultBrowserActivity,
+                            entries.sumOf { it.plainSize.coerceAtLeast(0L) },
+                        )
+                        showEntries(entriesContainer, entries, thumbs)
                     }
             }
+        }
+    }
+
+    /** Photos and videos as a three-column grid with a lock badge, everything else in one list card. */
+    private fun showEntries(container: LinearLayout, entries: List<VaultEntry>, thumbs: Map<String, Bitmap>) {
+        container.removeAllViews()
+        if (entries.isEmpty()) {
+            container.addView(TextView(this).apply {
+                text = "No protected files yet. Tap \"+ Add private file to Vault\" above to upload one."
+                textSize = 15f
+                setTextColor(getColor(R.color.warm_white))
+                setPadding(0, px(8), 0, px(8))
+            })
+            return
+        }
+        val (media, documents) = entries.partition {
+            it.category == FileCategory.IMAGES || it.category == FileCategory.VIDEOS
+        }
+        if (media.isNotEmpty()) {
+            container.addView(heading(R.string.vault_d_photos))
+            val side = (resources.displayMetrics.widthPixels - px(40)) / 3 - px(6)
+            media.chunked(3).forEach { three ->
+                val row = LinearLayout(this)
+                three.forEach { entry ->
+                    val tile = FrameLayout(this).apply {
+                        Glass.apply(this, 14f)
+                        clipToOutline = true
+                        contentDescription = entry.displayName
+                        thumbs[entry.id]?.let { bitmap ->
+                            addView(ImageView(context).apply {
+                                setImageBitmap(bitmap)
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                            }, FrameLayout.LayoutParams(-1, -1))
+                        }
+                        addView(TextView(context).apply {
+                            text = if (entry.category == FileCategory.VIDEOS) "▶ 🔒" else "🔒"
+                            textSize = 12f
+                            setTextColor(getColor(R.color.warm_white))
+                        }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, px(6), px(4)) })
+                    }
+                    openOrDelete(tile, entry)
+                    row.addView(tile, LinearLayout.LayoutParams(side, side).apply { setMargins(px(3), px(3), px(3), px(3)) })
+                }
+                container.addView(row)
+            }
+        }
+        if (documents.isNotEmpty()) {
+            container.addView(heading(R.string.vault_d_documents))
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                Glass.apply(this, 24f)
+            }
+            documents.forEach { entry ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = px(64)
+                    setPadding(px(16), px(10), px(16), px(10))
+                    addView(TextView(context).apply {
+                        text = entry.displayName
+                        textSize = 16f
+                        setTextColor(getColor(R.color.warm_white))
+                    })
+                    addView(TextView(context).apply {
+                        text = "${android.text.format.Formatter.formatShortFileSize(context, entry.plainSize.coerceAtLeast(0L))}  •  ${DateFormat.getDateInstance().format(entry.createdAt)}"
+                        textSize = 12f
+                        setTextColor(getColor(R.color.cool_grey))
+                    })
+                }
+                openOrDelete(row, entry)
+                card.addView(row)
+            }
+            container.addView(card)
+        }
+    }
+
+    private fun heading(res: Int) = TextView(this).apply {
+        text = getString(res)
+        textSize = 18f
+        setTextColor(getColor(R.color.warm_white))
+        setPadding(0, px(16), 0, px(8))
+    }
+
+    /** Tap opens the file, long press offers to delete it. */
+    private fun openOrDelete(view: View, entry: VaultEntry) {
+        view.isFocusable = true
+        view.setOnClickListener { startActivity(VaultRoutes.viewer(this, entry.id)) }
+        view.setOnLongClickListener {
+            AlertDialog.Builder(this).setTitle("Delete protected file?")
+                .setMessage("The protected copy and its remote encrypted file will be deleted.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete") { _, _ ->
+                    lifecycleScope.launch {
+                        runCatching { fileService.remove(entry.id) }
+                            .onFailure {
+                                Toast.makeText(
+                                    this@VaultBrowserActivity,
+                                    "Could not delete protected file.",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                    }
+                }
+                .show()
+            true
+        }
+    }
+
+    private fun px(dp: Int) = (dp * resources.displayMetrics.density).toInt()
+
+    private fun lockRule(): String {
+        val seconds = VaultAutoLock.timeoutSeconds()
+        return when {
+            seconds <= 0 -> getString(R.string.vault_d_locks_at_once)
+            seconds < 60 -> getString(R.string.vault_d_locks_after, "$seconds s")
+            else -> getString(R.string.vault_d_locks_after, "${seconds / 60} min")
         }
     }
 

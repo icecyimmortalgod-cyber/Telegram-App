@@ -8,5 +8,19 @@
     <string name="vault_d_biometric_unavailable">Strong biometrics are unavailable. Use your passphrase.</string>
     <string name="vault_d_not_setup">No Vault is set up on this device.</string>
     <string name="vault_d_wait">Please wait %1$d seconds before trying again.</string>
-    <string name="vault_d_delete_digit">Delete last character</string>
+    <string name="vault_d_unlock_title">Enter passphrase to open</string>
+    <string name="vault_d_unlock_subtitle">Your vault is encrypted on this phone</string>
+    <string name="vault_d_unlock_button">Unlock vault</string>
+    <string name="vault_d_create_title">Create vault passphrase</string>
+    <string name="vault_d_create_button">Save passphrase</string>
+    <string name="vault_d_home_subtitle">Encrypted on this phone before it reaches Telegram</string>
+    <string name="vault_d_photos">Photos and videos</string>
+    <string name="vault_d_documents">Documents</string>
+    <string name="vault_d_lock_now">Lock vault</string>
+    <string name="vault_d_locks_at_once">Locks as soon as you leave the app</string>
+    <string name="vault_d_locks_after">Locks %1$s after you leave the app</string>
+    <plurals name="vault_d_file_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
 </resources>
