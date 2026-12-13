@@ -13,6 +13,7 @@ import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.databinding.ItemCalendarFileBinding
 import com.example.telegramstorage.databinding.ItemCalendarThumbBinding
+import com.example.telegramstorage.ui.main.designColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -88,7 +89,12 @@ internal class DayFilesAdapter(
         fun bind(file: TelegramFile) {
             val ctx = b.root.context
             b.fileName.text = file.fileName
-            b.fileSize.text = Formatter.formatShortFileSize(ctx, file.fileSize)
+            val time = android.text.format.DateFormat.getTimeFormat(ctx).format(file.uploadedAt)
+            b.fileSize.text = ctx.getString(
+                R.string.calendar_file_meta, file.category.label(ctx.resources),
+                Formatter.formatShortFileSize(ctx, file.fileSize), time,
+            )
+            b.fileIcon.setColorFilter(file.category.designColor(ctx))
             b.fileIcon.setImageResource(iconFor(file.category))
             b.root.setOnClickListener { onTap(file) }
         }

@@ -16,6 +16,9 @@ data class DayFilterOption(val category: FileCategory?, val count: Int)
 /** The date maths and list rules of the Calendar screen, kept free of Android so they can be unit tested. */
 object CalendarLogic {
 
+    /** How much of a day's ring is filled: a quarter per file, full from four files. */
+    fun ringFraction(files: Int): Float = (files / 4f).coerceIn(0f, 1f)
+
     /** The weeks (Monday first) that cover [month]; as many rows as the month needs (4 to 6). */
     fun weeks(month: YearMonth): List<List<CalendarCell>> {
         val first = month.atDay(1)

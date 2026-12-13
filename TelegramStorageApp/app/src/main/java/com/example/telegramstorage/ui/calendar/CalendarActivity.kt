@@ -1,5 +1,6 @@
 package com.example.telegramstorage.ui.calendar
 
+import com.example.telegramstorage.ui.main.Glass
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
@@ -65,6 +66,7 @@ class CalendarActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityCalendarBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        Glass.apply(binding.monthCard, 24f)
 
         applyInsets()
         setupHeader()
@@ -222,12 +224,19 @@ class CalendarActivity : AppCompatActivity() {
             when {
                 !cell.inMonth -> { setTextColor(getColor(R.color.v2_muted)); alpha = 0.45f }
                 isSelected -> {
-                    setTextColor(getColor(R.color.v2_on_accent))
-                    background = circle(getColor(R.color.v2_accent), null)
+                    setTextColor(getColor(R.color.pal_ink))
+                    background = circle(getColor(R.color.warm_white), null)
                 }
                 else -> {
                     setTextColor(getColor(R.color.v2_text))
-                    if (isToday) background = circle(null, getColor(R.color.v2_accent))
+                    background = DayRingDrawable(
+                        fraction = CalendarLogic.ringFraction(count),
+                        track = 0x2BFFFFFF,
+                        arc = getColor(R.color.pal_peach),
+                        stroke = dp(2.5f).toFloat(),
+                    )
+                    if (isToday) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    if (isToday) setTextColor(getColor(R.color.pal_peach))
                 }
             }
         }
@@ -235,18 +244,6 @@ class CalendarActivity : AppCompatActivity() {
         return FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             addView(label)
-            if (cell.inMonth && count > 0) {
-                // A dot marks days with files; the cell's description says how many.
-                addView(
-                    View(this@CalendarActivity).apply {
-                        background = circle(getColor(R.color.v2_accent), null)
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    },
-                    FrameLayout.LayoutParams(dp(4f), dp(4f), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
-                        bottomMargin = dp(1f)
-                    },
-                )
-            }
             if (cell.inMonth) {
                 val date = cell.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))
                 contentDescription = if (count > 0) {
