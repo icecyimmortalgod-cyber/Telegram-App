@@ -259,6 +259,8 @@ class StorageActivity : AppCompatActivity() {
                 val totalFiles = rows.sumOf { it.fileCount }
                 val totalBytes = rows.sumOf { it.bytes.coerceAtLeast(0L) }
                 showFolders(rows.map { Triple(it.category, it.fileCount, it.bytes.coerceAtLeast(0L)) })
+                binding.donut.show(rows.map { it.category to it.bytes })
+                binding.donutTotal.text = Formatter.formatShortFileSize(this@StorageActivity, totalBytes)
                 binding.totalText.text = getString(
                     R.string.storage_total,
                     Formatter.formatShortFileSize(this@StorageActivity, totalBytes),

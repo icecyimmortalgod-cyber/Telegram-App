@@ -167,3 +167,38 @@ class HatchBarView @JvmOverloads constructor(context: Context, attrs: AttributeS
         canvas.drawText(label, rect.centerX(), rect.centerY() - (text.ascent() + text.descent()) / 2, text)
     }
 }
+
+/** The ring split by file type, one arc per type with a small gap between them. */
+class StorageDonutView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
+
+    private var segments: List<Pair<FileCategory, Long>> = emptyList()
+    private val oval = RectF()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 20 * resources.displayMetrics.density
+    }
+
+    fun show(data: List<Pair<FileCategory, Long>>) {
+        segments = data.filter { it.second > 0L }
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val inset = paint.strokeWidth / 2 + 1
+        oval.set(inset, inset, width - inset, height - inset)
+        val total = segments.sumOf { it.second }.toDouble()
+        if (total <= 0.0) {
+            paint.color = 0x1FFFFFFF
+            canvas.drawOval(oval, paint)
+            return
+        }
+        var start = -90f
+        segments.forEach { (category, bytes) ->
+            val sweep = (bytes / total * 360).toFloat()
+            paint.color = category.designColor(context)
+            val gap = if (segments.size > 1) 2f else 0f
+            canvas.drawArc(oval, start, (sweep - gap).coerceAtLeast(1f), false, paint)
+            start += sweep
+        }
+    }
+}

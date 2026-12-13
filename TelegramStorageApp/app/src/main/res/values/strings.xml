@@ -487,4 +487,6 @@
     <string name="trash_forever_message">%1$s will be removed from your Telegram channel and cannot be brought back. A copy already saved to Downloads is kept.</string>
     <string name="trash_empty_title">Empty the trash?</string>
     <string name="trash_empty_message">%1$s will be removed from your Telegram channel and cannot be brought back.</string>
+    <string name="storage_by_type">By type</string>
+    <string name="storage_tidy_up">Tidy up</string>
 </resources>
