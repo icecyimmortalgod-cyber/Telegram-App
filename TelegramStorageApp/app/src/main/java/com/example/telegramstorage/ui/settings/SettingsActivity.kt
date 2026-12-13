@@ -64,6 +64,24 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        menu.add("Colours").apply {
+            setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+            setOnMenuItemClickListener {
+                val look = com.example.telegramstorage.ui.LiquidBackground.Theme
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this@SettingsActivity)
+                    .setTitle("Background colour")
+                    .setSingleChoiceItems(look.names, look.selected(this@SettingsActivity)) { dialog, index ->
+                        dialog.dismiss()
+                        look.select(this@SettingsActivity, index)
+                    }
+                    .show()
+                true
+            }
+        }
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

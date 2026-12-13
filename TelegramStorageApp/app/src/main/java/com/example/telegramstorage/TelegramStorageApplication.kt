@@ -22,6 +22,7 @@ class TelegramStorageApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(com.example.telegramstorage.ui.LiquidBackground.Theme)
         // Initialize locks before starting any background observers (08-10).
         AppLock.init(this)
         VaultAutoLock.init(this)
