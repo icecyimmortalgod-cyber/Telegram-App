@@ -7,18 +7,18 @@
 -->
 <resources>
     <!-- The six palette swatches -->
-    <color name="pal_ink">#151E2F</color>
-    <color name="pal_navy">#242F49</color>
-    <color name="pal_slate">#384358</color>
-    <color name="pal_peach">#FFA586</color>
-    <color name="pal_red">#B51A2B</color>
-    <color name="pal_wine">#541A2E</color>
+    <color name="pal_ink">#0B1613</color>
+    <color name="pal_navy">#152E28</color>
+    <color name="pal_slate">#2C5249</color>
+    <color name="pal_peach">#FDA769</color>
+    <color name="pal_red">#F08A4B</color>
+    <color name="pal_wine">#1F3B35</color>
 
     <!-- Derived tints, only where text / icons need contrast on navy -->
-    <color name="warm_white">#FFF3EE</color>
-    <color name="cool_grey">#9AA3B8</color>
+    <color name="warm_white">#F2F8F4</color>
+    <color name="cool_grey">#B4C8BE</color>
     <color name="red_tint">#F0647A</color>
-    <color name="peach_pale">#FFCDBE</color>
+    <color name="peach_pale">#CFE0D7</color>
     <color name="rose_dusty">#D79AAA</color>
 
     <!-- Brand -->
@@ -73,27 +73,27 @@
     <color name="progress">@color/pal_peach</color>
     <color name="chip_bg">@color/pal_slate</color>
     <color name="chip_text">@color/pal_peach</color>
-    <color name="glass_fill">#F2242F49</color>
-    <color name="glass_edge">@color/pal_slate</color>
+    <color name="glass_fill">#1FFFFFFF</color>
+    <color name="glass_edge">#40FFFFFF</color>
     <color name="ink">@color/warm_white</color>
     <color name="ink_70">#B3FFF3EE</color>
     <color name="mute">@color/cool_grey</color>
     <color name="nav_black">@color/pal_ink</color>
     <color name="nav_unselected">#8A94AB</color>
-    <color name="error_bg">@color/pal_wine</color>
+    <color name="error_bg">#4A1F1A</color>
     <color name="error_text">@color/red_tint</color>
 
     <!-- Type tiles: background (dark tone) / icon (light tone) -->
     <color name="tile_images_bg">@color/pal_ink</color>
-    <color name="tile_images_icon">@color/pal_peach</color>
+    <color name="tile_images_icon">#F2B16B</color>
     <color name="tile_videos_bg">@color/pal_wine</color>
-    <color name="tile_videos_icon">@color/red_tint</color>
+    <color name="tile_videos_icon">#B7A3E3</color>
     <color name="tile_pdfs_bg">@color/pal_slate</color>
-    <color name="tile_pdfs_icon">@color/peach_pale</color>
+    <color name="tile_pdfs_icon">#86B88F</color>
     <color name="tile_docs_bg">@color/pal_wine</color>
-    <color name="tile_docs_icon">@color/rose_dusty</color>
+    <color name="tile_docs_icon">#8FD0C2</color>
     <color name="tile_other_bg">@color/pal_ink</color>
-    <color name="tile_other_icon">@color/cool_grey</color>
+    <color name="tile_other_icon">#AAB3AD</color>
 
     <!-- Home: storage card layers, dust icon -->
     <color name="gauge_track">@color/pal_slate</color>

@@ -7,7 +7,7 @@ import android.view.View
 import com.example.telegramstorage.R
 
 /**
- * The one place that gives a view the "glass" look: translucent white fill, 1dp light edge and a rounded
+ * The one place that gives a view the "glass" look: translucent white gradient, 1dp light edge and a rounded
  * corner of [radiusDp]. [insetHorizontalDp]/[insetVerticalDp] shrink the drawn glass inside a larger
  * touch area (for 36dp buttons that need a 48dp hit target). No blur yet; that comes later.
  */
@@ -17,7 +17,8 @@ object Glass {
         val shape = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusDp * d
-            setColor(view.context.getColor(R.color.glass_fill))
+            orientation = GradientDrawable.Orientation.TL_BR
+            colors = intArrayOf(0x2EFFFFFF, 0x0DFFFFFF)
             setStroke(d.toInt().coerceAtLeast(1), view.context.getColor(R.color.glass_edge))
         }
         val bg: Drawable = if (insetHorizontalDp > 0f || insetVerticalDp > 0f) {
