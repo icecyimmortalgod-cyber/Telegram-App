@@ -181,4 +181,14 @@
         <item name="expandedHintEnabled">false</item>
         <item name="errorEnabled">true</item>
     </style>
+
+    <!-- Liquid glass input: translucent rounded box with a light edge. -->
+    <style name="Glass.Field" parent="V2.Field">
+        <item name="boxBackgroundColor">#14FFFFFF</item>
+        <item name="boxStrokeColor">@color/field_stroke</item>
+        <item name="boxCornerRadiusTopStart">20dp</item>
+        <item name="boxCornerRadiusTopEnd">20dp</item>
+        <item name="boxCornerRadiusBottomStart">20dp</item>
+        <item name="boxCornerRadiusBottomEnd">20dp</item>
+    </style>
 </resources>

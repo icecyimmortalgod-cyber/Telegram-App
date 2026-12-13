@@ -2,6 +2,9 @@
     <string name="app_name">Telegram Storage</string>
 
     <!-- Auth -->
+    <string name="auth_title_connect">Connect to Telegram</string>
+    <string name="auth_title_verify">Verify your account</string>
+    <string name="auth_title_password">Two-step password</string>
     <string name="auth_title">Log in to Telegram</string>
     <string name="auth_api_id_hint">e.g. 123456</string>
     <string name="auth_phone_hint">+919876543210</string>

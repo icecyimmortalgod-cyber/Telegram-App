@@ -189,7 +189,29 @@ class LoginActivity : AppCompatActivity() {
             }
             is AuthState.Failed -> showFailed(state)
         }
+        renderStep(state)
         applyBusyState(viewModel.inFlight.value, state)
+    }
+
+    /** The title and the four step dots follow the sign-in step. */
+    private fun renderStep(state: AuthState) {
+        val step = when (state) {
+            is AuthState.NeedsApiCredentials -> 1
+            is AuthState.WaitPhone -> 2
+            is AuthState.WaitCode -> 3
+            is AuthState.WaitPassword -> 4
+            else -> 0
+        }
+        binding.titleText.setText(
+            when (step) {
+                1 -> R.string.auth_title_connect
+                3 -> R.string.auth_title_verify
+                4 -> R.string.auth_title_password
+                else -> R.string.auth_title
+            }
+        )
+        binding.stepDots.visibility = if (step == 0) View.GONE else View.VISIBLE
+        for (i in 0 until binding.stepDots.childCount) binding.stepDots.getChildAt(i).isSelected = i < step
     }
 
     private fun applyBusyState(busy: Boolean, state: AuthState) {
