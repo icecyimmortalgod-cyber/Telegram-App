@@ -43,6 +43,7 @@ import java.text.DateFormat
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +72,8 @@ class FileDetailActivity : AppCompatActivity() {
 
         binding.backButton.setOnClickListener { finish() }
         binding.moreButton.setOnClickListener { showMoreMenu(it) }
+        binding.shareButton.setOnClickListener { file?.let { showSafeShareDialog(it) } }
+        binding.editChannelButton.setOnClickListener { file?.let { chooseChannel(it) } }
         binding.deleteButton.setOnClickListener { file?.let { confirmDelete(it) } }
         binding.copyHashButton.setOnClickListener { copyHash() }
 
@@ -263,6 +266,41 @@ class FileDetailActivity : AppCompatActivity() {
             .show()
     }
 
+    /** The Channel row's pencil: pick another category and move the file to that channel. */
+    private fun chooseChannel(f: TelegramFile) {
+        val targets = FileCategory.values().filter { it != f.category }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.move_dialog_title)
+            .setItems(targets.map { it.label(resources) }.toTypedArray()) { _, which -> moveTo(f, targets[which]) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun moveTo(f: TelegramFile, target: FileCategory) {
+        setBusy(true)
+        lifecycleScope.launch {
+            try {
+                // The copy-then-delete must finish even if the screen is closed meanwhile.
+                val moved = withContext(NonCancellable) { repository.moveFiles(listOf(f), target) }
+                Toast.makeText(
+                    this@FileDetailActivity,
+                    UiText.plural(R.plurals.selection_moved, moved).resolve(this@FileDetailActivity),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                finish() // the moved file is a new row, so this screen would show a stale one
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setBusy(false)
+                Toast.makeText(
+                    this@FileDetailActivity,
+                    UiText.of(R.string.selection_move_failed, e.displayText()).resolve(this@FileDetailActivity),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
+
     private fun copyHash() {
         val hash = file?.contentHash ?: return
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -398,6 +436,8 @@ class FileDetailActivity : AppCompatActivity() {
         // Already downloaded earlier? Remember the path so Open is instant.
         f.localPath?.takeIf { repository.isAvailable(it) }?.let { downloadedPath = it }
         binding.detailName.text = f.fileName
+        binding.detailFullName.text = f.fileName
+        binding.detailChannel.text = f.category.label(resources)
         val kind = when (f.category) {
             FileCategory.IMAGES -> R.string.detail_kind_image
             FileCategory.VIDEOS -> R.string.detail_kind_video

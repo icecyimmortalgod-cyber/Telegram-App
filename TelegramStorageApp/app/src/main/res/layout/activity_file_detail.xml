@@ -66,6 +66,19 @@
             android:layout_weight="1" />
 
         <ImageButton
+            android:id="@+id/shareButton"
+            android:layout_width="@dimen/size_touch"
+            android:layout_height="@dimen/size_touch"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_detail_btn"
+            android:contentDescription="@string/detail_row_share"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_line_send"
+            app:tint="@color/detail_text" />
+
+        <ImageButton
             android:id="@+id/moreButton"
             android:layout_width="@dimen/size_touch"
             android:layout_height="@dimen/size_touch"
@@ -221,6 +234,29 @@
                     android:textAppearance="@style/Text.Section"
                     android:textColor="@color/detail_text" />
 
+                <!-- Full name (the title above can be cut short) -->
+                <LinearLayout
+                    android:id="@+id/rowFullName"
+                    style="@style/Detail.Row">
+
+                    <FrameLayout style="@style/Detail.RowIcon">
+                        <ImageView
+                            style="@style/Detail.RowIconImage"
+                            android:src="@drawable/ic_line_doc" />
+                    </FrameLayout>
+
+                    <LinearLayout style="@style/Detail.RowText">
+                        <TextView
+                            style="@style/Detail.RowLabel"
+                            android:text="@string/detail_row_full_name" />
+                        <TextView
+                            android:id="@+id/detailFullName"
+                            style="@style/Detail.RowValue"
+                            android:textIsSelectable="true"
+                            tools:text="IMG_20261212_091642.jpg" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <LinearLayout
                     style="@style/Detail.Row">
 
@@ -324,6 +360,40 @@
                             style="@style/Detail.RowValue"
                             tools:text="12 Nov 2025, 6:41 pm" />
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- Channel: the pencil moves the file to another category channel -->
+                <LinearLayout
+                    android:id="@+id/rowChannel"
+                    style="@style/Detail.Row"
+                    android:layout_marginTop="0dp">
+
+                    <FrameLayout style="@style/Detail.RowIcon">
+                        <ImageView
+                            style="@style/Detail.RowIconImage"
+                            android:src="@drawable/ic_line_folder" />
+                    </FrameLayout>
+
+                    <LinearLayout style="@style/Detail.RowText">
+                        <TextView
+                            style="@style/Detail.RowLabel"
+                            android:text="@string/detail_row_channel" />
+                        <TextView
+                            android:id="@+id/detailChannel"
+                            style="@style/Detail.RowValue"
+                            tools:text="Photos" />
+                    </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/editChannelButton"
+                        android:layout_width="@dimen/size_touch"
+                        android:layout_height="@dimen/size_touch"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/detail_row_edit_channel"
+                        android:padding="14dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_line_edit"
+                        app:tint="@color/detail_text" />
                 </LinearLayout>
 
                 <!-- SHA-256 (only for files uploaded by this app, which stores it) -->
