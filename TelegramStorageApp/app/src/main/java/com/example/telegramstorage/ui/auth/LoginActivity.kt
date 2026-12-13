@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.telegramstorage.R
 import com.example.telegramstorage.api.AuthState
+import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.databinding.ActivityLoginBinding
 import com.example.telegramstorage.ui.main.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
@@ -39,6 +40,7 @@ class LoginActivity : AppCompatActivity() {
         setContentView(binding.root)
         applyEdgeToEdgeInsets()
         bindInputErrorClearing()
+        setUpWelcome()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -125,7 +127,37 @@ class LoginActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private val welcomePrefs get() = getSharedPreferences("welcome", MODE_PRIVATE)
+
+    private fun setUpWelcome() {
+        binding.welcomeArt.category = FileCategory.IMAGES
+        binding.welcomeArt.art = true
+        binding.welcomeContinue.setOnClickListener { dismissWelcome() }
+        binding.welcomeSkip.setOnClickListener { dismissWelcome() }
+    }
+
+    /** The welcome shows once, on a fresh install, in front of the first sign-in step. */
+    private fun updateWelcome(state: AuthState) {
+        val show = state is AuthState.NeedsApiCredentials && !welcomePrefs.getBoolean("seen", false)
+        binding.welcomeOverlay.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun dismissWelcome() {
+        welcomePrefs.edit().putBoolean("seen", true).apply()
+        binding.welcomeOverlay.visibility = View.GONE
+    }
+
     private fun applyEdgeToEdgeInsets() {
+        val overlay = binding.welcomeOverlay
+        val overlayLeft = overlay.paddingLeft
+        val overlayTop = overlay.paddingTop
+        val overlayRight = overlay.paddingRight
+        val overlayBottom = overlay.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(overlay) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(overlayLeft + bars.left, overlayTop + bars.top, overlayRight + bars.right, overlayBottom + bars.bottom)
+            insets
+        }
         val baseLeft = binding.loginScrollView.paddingLeft
         val baseTop = binding.loginScrollView.paddingTop
         val baseRight = binding.loginScrollView.paddingRight
@@ -190,6 +222,7 @@ class LoginActivity : AppCompatActivity() {
             is AuthState.Failed -> showFailed(state)
         }
         renderStep(state)
+        updateWelcome(state)
         applyBusyState(viewModel.inFlight.value, state)
     }
 

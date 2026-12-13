@@ -48,6 +48,13 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
             invalidate()
         }
 
+    /** Plain art, as on the welcome screen: the folder alone, with no name, line or arrow. */
+    var art = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     /** The vault screens' art: a lock on the front, no name and no arrow. */
     var locked = false
         set(value) {
@@ -158,7 +165,7 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
 
         if (locked) {
             drawLock(canvas)
-        } else {
+        } else if (!art) {
             drawLabel(canvas, title, titlePaint, 107f)
             drawLabel(canvas, subtitle, subPaint, 122f)
             if (vault) drawLockBadge(canvas) else drawArrow(canvas)
