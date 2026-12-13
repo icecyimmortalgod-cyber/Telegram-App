@@ -447,17 +447,13 @@ class FileDetailActivity : AppCompatActivity() {
         )
     }
 
-    /** The two stat cards: size, and resolution (a photo that is on the phone) or else the file type. */
+    /** The size row, and resolution (a photo that is on the phone) or else the file format. */
     private fun bindStats(f: TelegramFile) {
         binding.statSizeValue.text = android.text.format.Formatter.formatShortFileSize(this, f.fileSize)
-        binding.sizeRuler.tickColor = getColor(R.color.detail_ruler)
-        binding.sizeRuler.fraction = DetailFormat.sizeRuler(f.fileSize)
 
-        binding.secondRuler.tickColor = getColor(R.color.detail_ruler_dark)
-        // Until the original is known, show the type (no ruler).
+        // Until the original is known, show the file format.
         binding.statSecondLabel.setText(R.string.detail_stat_type)
         binding.statSecondValue.text = mimeFor()
-        binding.secondRuler.visibility = View.GONE
 
         val local = downloadedPath?.takeIf { f.category == FileCategory.IMAGES && repository.isAvailable(it) } ?: return
         lifecycleScope.launch {
@@ -469,8 +465,6 @@ class FileDetailActivity : AppCompatActivity() {
             if (size.first > 0 && size.second > 0) {
                 binding.statSecondLabel.setText(R.string.detail_stat_resolution)
                 binding.statSecondValue.text = getString(R.string.detail_resolution_value, size.first, size.second)
-                binding.secondRuler.fraction = DetailFormat.pixelsRuler(size.first, size.second)
-                binding.secondRuler.visibility = View.VISIBLE
             }
         }
     }
