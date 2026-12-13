@@ -40,6 +40,14 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
             describe()
         }
 
+    /** The Private Vault folder in the Upload to sheet: warm tint, name and line as usual, a lock instead of the arrow. */
+    var vault = false
+        set(value) {
+            field = value
+            frost = null
+            invalidate()
+        }
+
     /** The vault screens' art: a lock on the front, no name and no arrow. */
     var locked = false
         set(value) {
@@ -83,7 +91,7 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
     private var frost: Bitmap? = null
 
     private val tint: Int
-        get() = when (category) {
+        get() = if (vault) 0xFFFDA769.toInt() else when (category) {
             FileCategory.IMAGES -> 0xFFF2B16B.toInt()
             FileCategory.VIDEOS -> 0xFFB7A3E3.toInt()
             FileCategory.PDFS -> 0xFF86B88F.toInt()
@@ -153,7 +161,7 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
         } else {
             drawLabel(canvas, title, titlePaint, 107f)
             drawLabel(canvas, subtitle, subPaint, 122f)
-            drawArrow(canvas)
+            if (vault) drawLockBadge(canvas) else drawArrow(canvas)
         }
         canvas.restore()
     }
@@ -221,6 +229,21 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
         fill.color = WHITE
         rect.set(68f, 95f, 96f, 115f)
         canvas.drawRoundRect(rect, 5f, 5f, fill)
+    }
+
+    /** Same white disc as the arrow, with a small lock in it. */
+    private fun drawLockBadge(canvas: Canvas) {
+        fill.color = WHITE
+        canvas.drawCircle(139f, 105f, 15f, fill)
+        line.strokeWidth = 1.8f
+        line.color = DEEP
+        rect.set(134.5f, 95.5f, 143.5f, 105f)
+        canvas.drawArc(rect, 180f, 180f, false, line)
+        canvas.drawLine(134.5f, 100f, 134.5f, 104f, line)
+        canvas.drawLine(143.5f, 100f, 143.5f, 104f, line)
+        fill.color = DEEP
+        rect.set(132f, 103f, 146f, 114f)
+        canvas.drawRoundRect(rect, 3f, 3f, fill)
     }
 
     private fun drawArrow(canvas: Canvas) {

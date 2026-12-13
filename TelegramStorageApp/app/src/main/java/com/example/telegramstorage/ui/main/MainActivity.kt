@@ -365,18 +365,29 @@ class MainActivity : AppCompatActivity() {
             setText(R.string.upload_sheet_title)
             setPadding(0, 0, 0, px(12))
         })
-        categories.chunked(2).forEach { pair ->
+        // Five file types, then the Private Vault as a folder of its own (null stands for the vault).
+        (categories.map<FileCategory, FileCategory?> { it } + null).chunked(2).forEach { pair ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             pair.forEach { category ->
                 val folder = GlassFolderView(this)
-                folder.category = category
-                folder.title = category.label(resources)
-                folder.subtitle = getString(R.string.upload_sheet_own_channel)
                 folder.isClickable = true
                 folder.isFocusable = true
-                folder.setOnClickListener {
-                    sheet.dismiss()
-                    startPick(category)
+                if (category == null) {
+                    folder.vault = true
+                    folder.title = getString(R.string.upload_sheet_vault_title)
+                    folder.subtitle = getString(R.string.upload_sheet_vault_sub)
+                    folder.setOnClickListener {
+                        sheet.dismiss()
+                        startActivity(VaultRoutes.browser(this@MainActivity, pickPrivate = true))
+                    }
+                } else {
+                    folder.category = category
+                    folder.title = category.label(resources)
+                    folder.subtitle = getString(R.string.upload_sheet_own_channel)
+                    folder.setOnClickListener {
+                        sheet.dismiss()
+                        startPick(category)
+                    }
                 }
                 row.addView(folder, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     setMargins(px(4), px(4), px(4), px(4))
@@ -385,21 +396,6 @@ class MainActivity : AppCompatActivity() {
             if (pair.size == 1) row.addView(Space(this), LinearLayout.LayoutParams(0, 0, 1f))
             column.addView(row)
         }
-        column.addView(TextView(this).apply {
-            TextViewCompat.setTextAppearance(this, R.style.Text_Row)
-            setText(R.string.upload_sheet_private)
-            gravity = Gravity.CENTER
-            minHeight = px(56)
-            Glass.apply(this, 28f)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                sheet.dismiss()
-                startActivity(VaultRoutes.browser(this@MainActivity, pickPrivate = true))
-            }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = px(12)
-        })
         sheet.setContentView(NestedScrollView(this).apply {
             background = getDrawable(R.drawable.bg_detail_panel)
             addView(column)
@@ -532,6 +528,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupHeaderAndSearch() {
         Glass.apply(binding.dustButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
+        Glass.apply(binding.paletteButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
+        // Gradient button: each tap moves to the next of the five background gradients.
+        binding.paletteButton.setOnClickListener {
+            val look = com.example.telegramstorage.ui.LiquidBackground.Theme
+            look.select(this, (look.selected(this) + 1) % look.names.size)
+        }
         Glass.apply(binding.searchBar, 23f) // a full pill (46dp tall)
         Glass.apply(binding.storageCard, 22f)
         binding.storageCard.clipToOutline = true
