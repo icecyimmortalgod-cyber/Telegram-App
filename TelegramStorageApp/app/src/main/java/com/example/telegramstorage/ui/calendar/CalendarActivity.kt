@@ -1,5 +1,11 @@
 package com.example.telegramstorage.ui.calendar
 
+import android.text.format.Formatter
+import com.example.telegramstorage.data.FileCategory
+import com.example.telegramstorage.ui.main.CategoryActivity
+import com.example.telegramstorage.ui.main.Tab
+import com.example.telegramstorage.ui.main.selectTab
+import com.example.telegramstorage.ui.main.setupBottomNav
 import com.example.telegramstorage.ui.main.Glass
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -30,8 +36,6 @@ import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.databinding.ActivityCalendarBinding
 import com.example.telegramstorage.ui.detail.FileDetailActivity
 import com.example.telegramstorage.ui.main.MainActivity
-import com.example.telegramstorage.ui.settings.SettingsActivity
-import com.example.telegramstorage.ui.storage.StorageActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.DateFormatSymbols
@@ -59,6 +63,8 @@ class CalendarActivity : AppCompatActivity() {
 
     private lateinit var adapter: DayFilesAdapter
     private var shown: CalendarUiState? = null
+    private lateinit var filesAdapter: FilesAdapter
+    private var byDay = false
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).toInt()
 
@@ -72,10 +78,13 @@ class CalendarActivity : AppCompatActivity() {
         setupHeader()
         setupWeekdays()
         setupList()
+        byDay = savedInstanceState?.getBoolean(STATE_BY_DAY) ?: false
+        setupFiles()
         setupBottomBar()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { viewModel.library.collect { renderLibrary(it) } }
                 viewModel.state.collect { render(it) }
             }
         }
@@ -100,6 +109,7 @@ class CalendarActivity : AppCompatActivity() {
             // The list runs under the glass bar; its end can still be scrolled above the upload button.
             binding.dayList.updatePadding(bottom = height + pill + bars.bottom + dp(16f))
             binding.dayEmpty.updatePadding(bottom = height + pill + bars.bottom)
+            binding.filesGrid.updatePadding(bottom = height + pill + bars.bottom + dp(16f))
             insets
         }
     }
@@ -147,16 +157,76 @@ class CalendarActivity : AppCompatActivity() {
         binding.dayList.itemAnimator = null
     }
 
-    /** Same bar as Home. Home and the upload button go to Home (the upload one with the fan open). */
+    /** Same bar as Home; the upload button goes to Home with the upload fan open. */
     private fun setupBottomBar() {
         binding.bottomBar.root.source = binding.blurSource
-        binding.bottomBar.navCalendar.isSelected = true
-        binding.bottomBar.navHome.setOnClickListener { startActivity(MainActivity.intent(this)) }
-        binding.bottomBar.navStorage.setOnClickListener { startActivity(Intent(this, StorageActivity::class.java)) }
-        binding.bottomBar.navCalendar.setOnClickListener { if (adapter.itemCount > 0) binding.dayList.smoothScrollToPosition(0) }
-        binding.bottomBar.navAccount.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        setupBottomNav(binding.bottomBar, Tab.FILES) {
+            if (byDay) binding.dayList.scrollToPosition(0) else binding.filesGrid.smoothScrollToPosition(0)
+        }
         binding.uploadRing.setState(-1, false, false) // just the ring; uploads show their progress on Home
         binding.uploadFab.setOnClickListener { startActivity(MainActivity.intent(this, openUpload = true)) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        selectTab(binding.bottomBar, Tab.FILES)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_BY_DAY, byDay)
+    }
+
+    /** The "Folders / By day" switch and the Folders view behind it. */
+    private fun setupFiles() {
+        filesAdapter = FilesAdapter(
+            loader = thumbnailLoader,
+            scope = lifecycleScope,
+            thumbPx = dp(128f),
+            onFolder = { startActivity(CategoryActivity.intent(this, it)) },
+            onTap = { openFile(it) },
+        )
+        val layoutManager = GridLayoutManager(this, FilesAdapter.SPANS)
+        layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int) = filesAdapter.spanSize(position)
+        }
+        binding.filesGrid.layoutManager = layoutManager
+        binding.filesGrid.adapter = filesAdapter
+        Glass.apply(binding.modeSwitch, 24f)
+        binding.modeFolders.setOnClickListener { showMode(false) }
+        binding.modeByDay.setOnClickListener { showMode(true) }
+        showMode(byDay)
+    }
+
+    private fun showMode(days: Boolean) {
+        byDay = days
+        binding.monthCard.visibility = if (days) View.VISIBLE else View.GONE
+        binding.dayCard.visibility = if (days) View.VISIBLE else View.GONE
+        binding.filesGrid.visibility = if (days) View.GONE else View.VISIBLE
+        for ((view, on) in listOf(binding.modeFolders to !days, binding.modeByDay to days)) {
+            view.isSelected = on
+            view.background = if (on) GradientDrawable().apply {
+                cornerRadius = dp(20f).toFloat()
+                setColor(getColor(R.color.warm_white))
+            } else null
+            view.setTextColor(getColor(if (on) R.color.pal_ink else R.color.v2_text))
+        }
+    }
+
+    private fun renderLibrary(library: FilesLibrary) {
+        val items = ArrayList<FilesItem>()
+        FileCategory.values().forEach { items += FilesItem.Folder(it, library.folders[it] ?: 0) }
+        val monthName = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())
+        library.months.forEach { (month, files) ->
+            val meta = getString(
+                R.string.files_month_meta,
+                resources.getQuantityString(R.plurals.storage_files, files.size, files.size),
+                Formatter.formatShortFileSize(this, files.sumOf { it.fileSize }),
+            )
+            items += FilesItem.Month(month.format(monthName), meta)
+            files.forEach { items += FilesItem.Photo(it) }
+        }
+        filesAdapter.submit(items)
     }
 
     private fun openFile(file: TelegramFile) {
@@ -373,5 +443,6 @@ class CalendarActivity : AppCompatActivity() {
     private companion object {
         /** Photos are never dated before 1990 (see CaptureDate). */
         const val FIRST_YEAR = 1990
+        const val STATE_BY_DAY = "by_day"
     }
 }

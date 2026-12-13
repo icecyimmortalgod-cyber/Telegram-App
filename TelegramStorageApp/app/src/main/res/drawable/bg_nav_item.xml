@@ -3,11 +3,4 @@
     <item android:id="@android:id/mask">
         <shape android:shape="oval"><solid android:color="#FFFFFFFF" /></shape>
     </item>
-    <item>
-        <selector>
-            <item android:state_selected="true">
-                <shape android:shape="oval"><solid android:color="#FFFFFFFF" /></shape>
-            </item>
-        </selector>
-    </item>
 </ripple>

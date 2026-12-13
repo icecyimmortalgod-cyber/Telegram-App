@@ -57,7 +57,6 @@ import com.example.telegramstorage.data.messageLink
 import com.example.telegramstorage.databinding.ActivityMainBinding
 import com.example.telegramstorage.net.NetworkPolicy
 import com.example.telegramstorage.security.AppLock
-import com.example.telegramstorage.ui.calendar.CalendarActivity
 import com.example.telegramstorage.ui.detail.FileDetailActivity
 import com.example.telegramstorage.ui.settings.SettingsActivity
 import com.example.telegramstorage.ui.storage.StorageActivity
@@ -467,17 +466,13 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(this, cls).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 
-    /** Bottom bar: Home (this screen), Cloud (Storage), Calendar and Settings. Dust stays one tap away on the header's sparkle button and the home card. */
+    /** Bottom bar. Dust stays one tap away on the header's sparkle button and the home card. */
     private fun setupBottomBar() {
         binding.bottomBar.root.source = binding.blurSource
-        binding.bottomBar.navHome.isSelected = true
-        binding.bottomBar.navHome.setOnClickListener {
+        setupBottomNav(binding.bottomBar, Tab.HOME) {
             binding.searchInput.setText("")
             binding.homeScroll.smoothScrollTo(0, 0)
         }
-        binding.bottomBar.navStorage.setOnClickListener { launchNavActivity(StorageActivity::class.java) }
-        binding.bottomBar.navCalendar.setOnClickListener { launchNavActivity(CalendarActivity::class.java) }
-        binding.bottomBar.navAccount.setOnClickListener { launchNavActivity(SettingsActivity::class.java) }
     }
 
     /** The "See all" next to Categories: pick a category (the folder list the old Folders button opened). */
@@ -512,6 +507,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        selectTab(binding.bottomBar, Tab.HOME)
         search.dustMonths.value = DustPolicy.months(this) // ... and so may the dust time
         renderUploadUi()
         homeCardViewModel.refresh() // Wi-Fi only, the dust time and the date may have changed

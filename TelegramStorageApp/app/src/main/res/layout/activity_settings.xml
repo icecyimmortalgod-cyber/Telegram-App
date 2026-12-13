@@ -1,19 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     tools:context=".ui.settings.SettingsActivity">
+
+    <com.example.telegramstorage.ui.BlurSource
+        android:id="@+id/blurSource"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="@android:color/transparent"
-        app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/on_surface"
         app:title="@string/settings_title"
         app:titleTextColor="@color/on_surface" />
 
@@ -24,7 +32,7 @@
         android:clipToPadding="false"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="108dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -507,4 +515,14 @@
                 app:strokeColor="@color/error" />
         </LinearLayout>
     </ScrollView>
-</LinearLayout>
+    </LinearLayout>
+    </com.example.telegramstorage.ui.BlurSource>
+
+    <include
+        android:id="@+id/bottomBar"
+        layout="@layout/bar_v2"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/height_nav_pill"
+        android:layout_gravity="bottom"
+        android:layout_margin="@dimen/nav_pill_margin" />
+</FrameLayout>

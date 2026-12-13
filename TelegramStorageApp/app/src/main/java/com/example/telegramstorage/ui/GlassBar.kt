@@ -1,5 +1,6 @@
 package com.example.telegramstorage.ui
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -12,6 +13,8 @@ import android.graphics.RenderNode
 import android.graphics.Shader
 import android.os.Build
 import android.util.AttributeSet
+import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.annotation.RequiresApi
@@ -45,6 +48,33 @@ class BlurSource @JvmOverloads constructor(context: Context, attrs: AttributeSet
 
 /** The floating glass pill at the bottom. Below Android 12 it is a tinted pill without blur. */
 class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
+
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1 }
+    private var selected: View? = null
+    private var dotX = -1f
+    private var slide: ValueAnimator? = null
+
+    /** Marks [button] as the current tab; the white circle slides there from the tab shown before. */
+    fun select(button: View) {
+        selected?.isSelected = false
+        selected = button
+        button.isSelected = true
+        post {
+            val slot = button.parent as? View ?: return@post
+            val target = slot.left + button.left + button.width / 2f
+            slide?.cancel()
+            slide = ValueAnimator.ofFloat(if (lastDotX >= 0f) lastDotX else target, target).apply {
+                duration = 400
+                interpolator = DecelerateInterpolator(2f)
+                addUpdateListener {
+                    dotX = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+            lastDotX = target
+        }
+    }
 
     /** The content to blur behind the bar. */
     var source: BlurSource? = null
@@ -91,6 +121,12 @@ class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         bounds.inset(density / 2, density / 2)
         canvas.drawRoundRect(bounds, bounds.height() / 2, bounds.height() / 2, edge)
         bounds.inset(-density / 2, -density / 2)
+        if (dotX >= 0f) canvas.drawCircle(dotX, height / 2f, 26f * density, dot)
+    }
+
+    private companion object {
+        /** Where the circle was on the last screen; each tab is its own activity. */
+        var lastDotX = -1f
     }
 
     @RequiresApi(31)

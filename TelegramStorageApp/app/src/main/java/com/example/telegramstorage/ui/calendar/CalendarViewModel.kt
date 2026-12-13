@@ -6,6 +6,7 @@ import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -50,6 +51,13 @@ data class CalendarUiState(
         )
     }
 }
+
+/** What the Folders view of the Files screen shows. */
+data class FilesLibrary(
+    val folders: Map<FileCategory, Int>,
+    /** Newest month first; newest file first inside a month. */
+    val months: List<Pair<YearMonth, List<TelegramFile>>>,
+)
 
 /** Feeds the Calendar: the files per day of one month, and the files of the selected day with their type filter. */
 @HiltViewModel
@@ -109,6 +117,19 @@ class CalendarViewModel @Inject constructor(
             loaded = loaded,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarUiState.initial(month.value, LocalDate.now(zone)))
+
+    /** The Folders view: files per type, and the photos and videos of this month and the one before. */
+    val library: StateFlow<FilesLibrary> = repository
+        .filesBetween(CalendarLogic.startMillis(YearMonth.now(zone).minusMonths(1).atDay(1), zone), Long.MAX_VALUE)
+        .map { files ->
+            FilesLibrary(
+                folders = repository.usageByCategory().associate { it.category to it.fileCount },
+                months = files.filter { it.isMedia }
+                    .groupBy { YearMonth.from(Instant.ofEpochMilli(it.displayDate.time).atZone(zone)) }
+                    .toList(),
+            )
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FilesLibrary(emptyMap(), emptyList()))
 
     /** A tap on a day of the shown month. */
     fun selectDay(date: LocalDate) {

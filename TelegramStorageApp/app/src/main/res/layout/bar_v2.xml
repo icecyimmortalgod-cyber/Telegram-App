@@ -31,20 +31,33 @@
         android:layout_weight="1">
 
         <ImageButton
-            android:id="@+id/navStorage"
+            android:id="@+id/navFiles"
             android:layout_width="52dp"
             android:layout_height="52dp"
             android:layout_gravity="center"
             android:background="@drawable/bg_nav_item"
-            android:contentDescription="@string/cd_nav_storage"
-            android:src="@drawable/ic_line_cloud"
+            android:contentDescription="@string/files_title"
+            android:src="@drawable/ic_line_folder"
             app:tint="@color/nav_pill_icon" />
     </FrameLayout>
 
-    <Space
+    <FrameLayout
         android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:layout_weight="1" />
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <!-- Shown on Storage and Settings. Home and Files lay their own upload button (with its ring) over this slot. -->
+        <ImageButton
+            android:id="@+id/navUpload"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_nav_upload"
+            android:contentDescription="@string/cd_upload"
+            android:src="@drawable/ic_line_plus"
+            android:visibility="invisible"
+            app:tint="@color/pal_ink" />
+    </FrameLayout>
 
     <FrameLayout
         android:layout_width="0dp"
@@ -52,13 +65,13 @@
         android:layout_weight="1">
 
         <ImageButton
-            android:id="@+id/navCalendar"
+            android:id="@+id/navStorage"
             android:layout_width="52dp"
             android:layout_height="52dp"
             android:layout_gravity="center"
             android:background="@drawable/bg_nav_item"
-            android:contentDescription="@string/cd_nav_calendar"
-            android:src="@drawable/ic_line_calendar"
+            android:contentDescription="@string/cd_nav_storage"
+            android:src="@drawable/ic_line_cloud"
             app:tint="@color/nav_pill_icon" />
     </FrameLayout>
 

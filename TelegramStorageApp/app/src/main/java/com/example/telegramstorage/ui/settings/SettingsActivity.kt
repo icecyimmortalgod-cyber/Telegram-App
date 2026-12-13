@@ -1,5 +1,9 @@
 package com.example.telegramstorage.ui.settings
 
+import com.example.telegramstorage.ui.main.Tab
+import com.example.telegramstorage.ui.main.selectTab
+import com.example.telegramstorage.ui.main.setupBottomNav
+import com.example.telegramstorage.ui.main.showNavUpload
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -118,7 +122,9 @@ class SettingsActivity : AppCompatActivity() {
         binding.root.applySystemBarPadding()
 
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        binding.bottomBar.root.source = binding.blurSource
+        setupBottomNav(binding.bottomBar, Tab.SETTINGS)
+        showNavUpload(binding.bottomBar)
 
         binding.saveCredentialsButton.setOnClickListener {
             val apiIdRaw = binding.apiIdInput.text?.toString().orEmpty().trim()
@@ -441,6 +447,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        selectTab(binding.bottomBar, Tab.SETTINGS)
         val guestMode = getSharedPreferences("guest_mode", MODE_PRIVATE).getBoolean("enabled", false)
         binding.vaultToolsCard.visibility = if (guestMode) View.GONE else View.VISIBLE
         syncAutoBackupSwitch()

@@ -1,5 +1,9 @@
 package com.example.telegramstorage.ui.storage
 
+import com.example.telegramstorage.ui.main.Tab
+import com.example.telegramstorage.ui.main.selectTab
+import com.example.telegramstorage.ui.main.setupBottomNav
+import com.example.telegramstorage.ui.main.showNavUpload
 import android.Manifest
 import android.app.Activity
 import android.app.RecoverableSecurityException
@@ -93,7 +97,9 @@ class StorageActivity : AppCompatActivity() {
         binding.root.applySystemBarPadding()
 
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        binding.bottomBar.root.source = binding.blurSource
+        setupBottomNav(binding.bottomBar, Tab.STORAGE)
+        showNavUpload(binding.bottomBar)
 
         binding.backupHealthButton.setOnClickListener {
             startActivity(Intent(this, BackupHealthActivity::class.java))
@@ -129,6 +135,7 @@ class StorageActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        selectTab(binding.bottomBar, Tab.STORAGE)
         load()
         scanFreeUp()
     }

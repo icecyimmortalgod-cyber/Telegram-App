@@ -34,10 +34,50 @@
                 android:accessibilityHeading="true"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/calendar_title"
+                android:text="@string/files_title"
                 android:textAppearance="@style/V2.Text.ScreenTitle"
                 tools:targetApi="p" />
         </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/modeSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <TextView
+                android:id="@+id/modeFolders"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/files_folders"
+                android:textAppearance="@style/V2.Text" />
+
+            <TextView
+                android:id="@+id/modeByDay"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/files_by_day"
+                android:textAppearance="@style/V2.Text" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/filesGrid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/monthCard"
