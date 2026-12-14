@@ -71,6 +71,8 @@ fun Context.showPickerSheet(title: CharSequence, message: CharSequence? = null, 
     column.addView(
         text(title, 20f, R.color.warm_white).apply {
             setTypeface(typeface, Typeface.BOLD)
+            // Same value as LineBreaker.BREAK_STRATEGY_BALANCED, which only exists from API 29 (minSdk is 23).
+            //noinspection WrongConstant
             breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
             hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
         },
