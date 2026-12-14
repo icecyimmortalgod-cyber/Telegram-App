@@ -195,6 +195,12 @@
     <string name="upload_failed_tap_retry">Open the app to retry.</string>
     <string name="banner_retry">Retry</string>
     <string name="chip_dusty">Dusty</string>
+    <string name="dust_card_title">Dusty files</string>
+    <plurals name="dust_card_count">
+        <item quantity="one">%d dusty file</item>
+        <item quantity="other">%d dusty files</item>
+    </plurals>
+    <string name="dust_card_hint">Not opened here for %d months. Long-press to keep, move or delete.</string>
     <string name="chip_biggest">Biggest first</string>
     <string name="selection_keep">Keep forever</string>
     <string name="dust_empty_title">No dusty files</string>

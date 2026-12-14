@@ -352,7 +352,18 @@ class CategoryFragment : Fragment() {
         // The timeline only means something in date order.
         val months = if (spec.biggestFirst) emptyList() else viewModel.monthBuckets(spec)
         buckets = months
+        renderDustCard(spec.dustyOnly, months.sumOf { it.dusty }, counted = !spec.biggestFirst)
         _binding?.timelineRail?.setMonths(months.map { monthLabel(it.ym) }, IntArray(months.size) { months[it].dusty })
+    }
+
+    /** The summary above the dusty list; the empty state takes over when there is nothing dusty. */
+    private fun renderDustCard(dustyOnly: Boolean, count: Int, counted: Boolean) {
+        val b = _binding ?: return
+        b.dustCard.visibility = if (dustyOnly && (!counted || count > 0)) View.VISIBLE else View.GONE
+        b.dustTitle.text =
+            if (counted) resources.getQuantityString(R.plurals.dust_card_count, count, count)
+            else getString(R.string.dust_card_title)
+        b.dustHint.text = getString(R.string.dust_card_hint, DustPolicy.months(requireContext()))
     }
 
     private fun monthLabel(ym: String): String = try {

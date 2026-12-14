@@ -18,6 +18,24 @@
         app:navigationIconTint="@color/v2_text"
         app:titleTextAppearance="@style/V2.Text.ScreenTitle" />
 
+    <!-- Switch file type without going back to Home. -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/typeChips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true" />
+    </HorizontalScrollView>
+
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/categoryContainer"
         android:layout_width="match_parent"
