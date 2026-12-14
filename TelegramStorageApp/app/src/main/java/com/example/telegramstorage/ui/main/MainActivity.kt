@@ -528,12 +528,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupHeaderAndSearch() {
         Glass.apply(binding.dustButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
-        Glass.apply(binding.paletteButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
-        // Gradient button: each tap moves to the next of the five background gradients.
-        binding.paletteButton.setOnClickListener {
-            val look = com.example.telegramstorage.ui.LiquidBackground.Theme
-            look.select(this, (look.selected(this) + 1) % look.names.size)
-        }
         Glass.apply(binding.searchBar, 23f) // a full pill (46dp tall)
         Glass.apply(binding.storageCard, 22f)
         binding.storageCard.clipToOutline = true

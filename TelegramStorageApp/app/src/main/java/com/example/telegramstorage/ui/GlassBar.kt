@@ -98,11 +98,6 @@ class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         setWillNotDraw(false)
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        LiquidBackground.mirror(this)
-    }
-
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         bounds.set(0f, 0f, w.toFloat(), h.toFloat())
         pill.reset()

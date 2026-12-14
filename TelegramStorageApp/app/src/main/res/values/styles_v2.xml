@@ -28,7 +28,9 @@
     <!-- Edge to edge: the screen draws behind the system bars. -->
     <style name="AppTheme.V2.Edge">
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@color/v2_nav_bar</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="q">false</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/v2_light_bars</item>
         <item name="v2RingTrack">@color/v2_bg</item>
         <item name="v2RingProgress">@color/v2_accent</item>

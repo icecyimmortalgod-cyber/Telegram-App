@@ -1,6 +1,7 @@
 package com.example.telegramstorage
 
 import android.app.Application
+import android.os.Looper
 import android.util.Log
 import com.example.telegramstorage.backup.AutoBackup
 import com.example.telegramstorage.ocr.PhotoTextWorker
@@ -28,7 +29,11 @@ class TelegramStorageApplication : Application() {
         VaultAutoLock.init(this)
         VaultTempFileStartup.start(this) // wipes leftover decrypted temp files off Main
         // Lazily trigger the Saved Messages remote-lock watcher after locks are armed (08-10).
-        remoteLockAgent.get().start()
+        // Building it pulls in Telegram and the Vault keys, so it waits until the first screen is on its way.
+        Looper.myQueue().addIdleHandler {
+            remoteLockAgent.get().start()
+            false
+        }
         ReleaseMaintenanceWorker.schedule(this) // weekly verified checks + 30-day recycle-bin expiry
         SafeShareExpiryWorker.schedule(this) // ends expired safe shares and deletes their temporary copies
         PhotoTextWorker.schedule(this) // finds words inside photos so they can be searched (Wi-Fi + battery ok)
