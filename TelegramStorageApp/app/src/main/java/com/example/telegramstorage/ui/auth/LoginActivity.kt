@@ -141,6 +141,12 @@ class LoginActivity : AppCompatActivity() {
         binding.welcomeArt.art = true
         binding.welcomeOpen.setOnClickListener { dismissWelcome() }
         showWelcome()
+        if (welcomePending) fadeIn(binding.welcomeOverlay)
+    }
+
+    private fun fadeIn(view: View) {
+        view.alpha = 0f
+        view.animate().alpha(1f).setDuration(250L).withLayer().start()
     }
 
     /** Sign-in is hidden, not covered, so only the window's animated background sits behind the welcome. */
@@ -152,7 +158,7 @@ class LoginActivity : AppCompatActivity() {
     private fun dismissWelcome() {
         welcomePending = false
         showWelcome()
-        if (viewModel.authState.value is AuthState.Ready) openHome()
+        if (viewModel.authState.value is AuthState.Ready) openHome() else fadeIn(binding.loginScrollView)
     }
 
     private fun applyEdgeToEdgeInsets() {

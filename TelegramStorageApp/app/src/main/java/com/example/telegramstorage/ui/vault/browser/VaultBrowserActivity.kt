@@ -155,6 +155,11 @@ class VaultBrowserActivity : AppCompatActivity() {
         if (observing) return
         observing = true
         list.removeAllViews()
+        // The Vault's contents rise into place after unlocking instead of popping in.
+        list.alpha = 0f
+        list.translationY = 16 * resources.displayMetrics.density
+        list.animate().alpha(1f).translationY(0f).setDuration(280L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start()
         addText("Private Vault", 30f, true)
         addText(getString(R.string.vault_d_home_subtitle), 13f, false)
         val summaryCount = TextView(this).apply {

@@ -20,6 +20,8 @@ import com.example.telegramstorage.data.FileCategory
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
+private const val SHEET_ENTER_MS = 300L
+
 /** One choice in a picker sheet. */
 data class PickerItem(val label: String, val hint: String? = null, val icon: Int? = null, val tint: Int = R.color.warm_white)
 
@@ -109,11 +111,16 @@ fun Context.showPickerSheet(title: CharSequence, message: CharSequence? = null, 
     sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.setBackgroundColor(Color.TRANSPARENT)
     sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
     sheet.behavior.skipCollapsed = true
+    sheet.show()
+    // Blurring the whole screen while the sheet moves drops frames, so it starts once the sheet has arrived.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         sheet.window?.let { window ->
-            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            window.attributes = window.attributes.also { it.blurBehindRadius = px(24) }
+            window.decorView.postDelayed({
+                if (sheet.isShowing) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    window.attributes = window.attributes.also { it.blurBehindRadius = px(24) }
+                }
+            }, SHEET_ENTER_MS)
         }
     }
-    sheet.show()
 }

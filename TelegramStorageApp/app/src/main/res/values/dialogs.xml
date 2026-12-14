@@ -2,6 +2,7 @@
 <!-- One look for every dialog and popup menu: rounded dark glass panel, roomy title, pill main button. -->
 <resources>
     <style name="ThemeOverlay.App.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="android:windowAnimationStyle">@style/App.Dialog.Animation</item>
         <item name="colorPrimary">@color/pal_peach</item>
         <item name="colorSecondary">@color/pal_peach</item>
         <item name="colorOnPrimary">@color/v2_on_accent</item>
@@ -15,6 +16,11 @@
         <item name="buttonBarPositiveButtonStyle">@style/App.Dialog.Button.Main</item>
         <item name="buttonBarNegativeButtonStyle">@style/App.Dialog.Button</item>
         <item name="buttonBarNeutralButtonStyle">@style/App.Dialog.Button</item>
+    </style>
+
+    <style name="App.Dialog.Animation" parent="">
+        <item name="android:windowEnterAnimation">@anim/dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/dialog_exit</item>
     </style>
 
     <style name="App.Shape.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
