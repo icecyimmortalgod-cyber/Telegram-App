@@ -199,14 +199,14 @@ class LoginActivity : AppCompatActivity() {
 
     /** Shows the error under the current step's field; a toast only when no field is on screen. */
     private fun showInlineOrToastError(msg: String) {
-        val field = when (viewModel.authState.value) {
-            is AuthState.WaitPhone -> binding.phoneLayout
-            is AuthState.WaitCode -> binding.codeLayout
-            is AuthState.WaitPassword -> binding.passwordLayout
-            is AuthState.NeedsApiCredentials -> binding.apiHashLayout
-            else -> null
+        // Set on each view by its own type: the code boxes are not a TextInputLayout.
+        when (viewModel.authState.value) {
+            is AuthState.WaitPhone -> binding.phoneLayout.error = msg
+            is AuthState.WaitCode -> binding.codeLayout.error = msg
+            is AuthState.WaitPassword -> binding.passwordLayout.error = msg
+            is AuthState.NeedsApiCredentials -> binding.apiHashLayout.error = msg
+            else -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
         }
-        if (field != null) field.error = msg else Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
     }
 
     private fun renderState(state: AuthState) {
