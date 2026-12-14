@@ -8,25 +8,35 @@
     android:layout_height="match_parent"
     tools:context=".ui.detail.FileDetailActivity">
 
-    <androidx.core.widget.NestedScrollView
+    <!-- Not a scroll view: one would ignore the preview height and shrink it to the thumbnail's size. -->
+    <FrameLayout
         android:id="@+id/detailScroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:overScrollMode="never">
+        android:clipToPadding="false">
 
         <!-- Preview (tap a photo or video to view it) -->
+        <!-- Height is set in code: everything above the peeking sheet. -->
         <FrameLayout
+            android:id="@+id/detailPreview"
             android:layout_width="match_parent"
             android:layout_height="@dimen/detail_preview_height">
+
+            <!-- The same picture, cropped and dimmed, fills what the whole picture leaves empty. -->
+            <ImageView
+                android:id="@+id/detailBackdrop"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0.35"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop" />
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/fileThumbnail"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
-                android:scaleType="centerCrop"
-                app:shapeAppearanceOverlay="@style/App.Shape.Hero" />
+                android:scaleType="fitCenter" />
 
             <ImageView
                 android:id="@+id/detailPlay"
@@ -37,7 +47,7 @@
                 android:src="@drawable/ic_play_badge"
                 android:visibility="gone" />
         </FrameLayout>
-    </androidx.core.widget.NestedScrollView>
+    </FrameLayout>
 
     <!-- Back and more, floating over the preview -->
     <LinearLayout
@@ -64,6 +74,19 @@
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/favouriteButton"
+            android:layout_width="@dimen/size_touch"
+            android:layout_height="@dimen/size_touch"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_detail_btn"
+            android:contentDescription="@string/favourite_add"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_line_star"
+            app:tint="@color/detail_text" />
 
         <ImageButton
             android:id="@+id/shareButton"

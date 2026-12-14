@@ -1,7 +1,11 @@
 package com.example.telegramstorage.ui.settings
 
+import com.example.telegramstorage.ui.PickerItem
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
 import com.example.telegramstorage.ui.main.Tab
 import com.example.telegramstorage.ui.main.selectTab
+import com.example.telegramstorage.ui.main.openTab
 import com.example.telegramstorage.ui.main.setupBottomNav
 import com.example.telegramstorage.ui.main.showNavUpload
 import android.content.Intent
@@ -238,7 +242,11 @@ class SettingsActivity : AppCompatActivity() {
                 .setMessage(R.string.logout_confirm_message)
                 .setPositiveButton(R.string.auth_logout) { _, _ ->
                     viewModel.logOut()
-                    finish()
+                    // Drops every kept tab, so none can show the old account.
+                    startActivity(
+                        com.example.telegramstorage.ui.main.MainActivity.intent(this)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                    )
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
@@ -413,11 +421,9 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun chooseCategoryForChannel() {
         val categories = FileCategory.values().toList()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.choose_channel_category_title)
-            .setItems(categories.map { it.label(resources) }.toTypedArray()) { _, which -> pickChannelFor(categories[which]) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        showPickerSheet(getString(R.string.choose_channel_category_title), items = categories.map { categoryItem(it, null) }) {
+            pickChannelFor(categories[it])
+        }
     }
 
     private fun pickChannelFor(category: FileCategory) {
@@ -427,13 +433,10 @@ class SettingsActivity : AppCompatActivity() {
                 Toast.makeText(this@SettingsActivity, R.string.choose_channel_none, Toast.LENGTH_LONG).show()
                 return@launch
             }
-            MaterialAlertDialogBuilder(this@SettingsActivity)
-                .setTitle(R.string.choose_channel_title)
-                .setItems(channels.map { it.title }.toTypedArray()) { _, which ->
-                    confirmUseChannel(category, channels[which])
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            showPickerSheet(
+                getString(R.string.choose_channel_title),
+                items = channels.map { PickerItem(it.title, icon = R.drawable.ic_line_folder) },
+            ) { confirmUseChannel(category, channels[it]) }
         }
     }
 
@@ -467,7 +470,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun onSupportNavigateUp(): Boolean {
-        finish()
+        openTab(Tab.HOME)
         return true
     }
 

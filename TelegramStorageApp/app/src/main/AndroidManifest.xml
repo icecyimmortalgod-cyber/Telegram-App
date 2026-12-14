@@ -173,8 +173,13 @@
         <activity
             android:name=".ui.storage.StorageActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
+            android:theme="@style/AppTheme.Edge"
             android:parentActivityName=".ui.main.MainActivity" />
+
+        <activity
+            android:name=".ui.favourites.FavouritesActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
 
         <activity
             android:name=".ui.trash.TrashActivity"
@@ -209,7 +214,7 @@
         <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme.Edge" />
 
         <activity
             android:name=".ui.detail.FileDetailActivity"

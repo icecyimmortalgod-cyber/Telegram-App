@@ -39,42 +39,48 @@
 
         <LinearLayout
             android:id="@+id/vault_d_form_panel"
+            android:background="@drawable/bg_glass"
+            android:padding="20dp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:orientation="vertical">
 
             <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:endIconMode="password_toggle">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/vault_d_passphrase"
+                style="@style/Glass.Field.Secret"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
                 android:hint="Passphrase"
-                android:importantForAutofill="no"
-                android:inputType="textPassword|textNoSuggestions"
-                android:textColor="@color/warm_white" />
-        </com.google.android.material.textfield.TextInputLayout>
+                app:endIconMode="password_toggle">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/vault_d_passphrase"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:importantForAutofill="no"
+                    android:inputType="textPassword|textNoSuggestions"
+                    android:textColor="@color/warm_white"
+                    android:textSize="16sp" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:endIconMode="password_toggle">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/vault_d_confirm"
+                style="@style/Glass.Field.Secret"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:hint="Confirm passphrase"
-                android:importantForAutofill="no"
-                android:inputType="textPassword|textNoSuggestions"
-                android:textColor="@color/warm_white" />
-        </com.google.android.material.textfield.TextInputLayout>
+                app:endIconMode="password_toggle">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/vault_d_confirm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:importantForAutofill="no"
+                    android:inputType="textPassword|textNoSuggestions"
+                    android:textColor="@color/warm_white"
+                    android:textSize="16sp" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <Button
                 android:id="@+id/vault_d_create_button"
@@ -91,6 +97,8 @@
 
         <LinearLayout
             android:id="@+id/vault_d_recovery_panel"
+            android:background="@drawable/bg_glass"
+            android:padding="20dp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
@@ -109,8 +117,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@color/pal_navy"
-                android:padding="16dp"
+                android:background="@drawable/bg_detail_tile"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:letterSpacing="0.06"
+                android:lineSpacingExtra="6dp"
+                android:padding="18dp"
                 android:textColor="@color/warm_white"
                 android:textIsSelectable="false"
                 android:textSize="18sp" />

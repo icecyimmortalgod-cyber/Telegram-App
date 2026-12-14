@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.main
 
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -169,14 +171,14 @@ class CategoryFragment : Fragment() {
         val files = adapter.selectedFiles()
         if (files.isEmpty()) return
         val targets = FileCategory.values().filter { it != category }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.move_dialog_title)
-            .setItems(targets.map { it.label(resources) }.toTypedArray()) { _, which ->
-                viewModel.moveFiles(files, targets[which])
-                actionMode?.finish()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        requireContext().showPickerSheet(
+            getString(R.string.move_dialog_title),
+            getString(R.string.move_dialog_message),
+            targets.map { requireContext().categoryItem(it) },
+        ) {
+            viewModel.moveFiles(files, targets[it])
+            actionMode?.finish()
+        }
     }
 
     private fun confirmDeleteSelected() {
@@ -350,7 +352,18 @@ class CategoryFragment : Fragment() {
         // The timeline only means something in date order.
         val months = if (spec.biggestFirst) emptyList() else viewModel.monthBuckets(spec)
         buckets = months
+        renderDustCard(spec.dustyOnly, months.sumOf { it.dusty }, counted = !spec.biggestFirst)
         _binding?.timelineRail?.setMonths(months.map { monthLabel(it.ym) }, IntArray(months.size) { months[it].dusty })
+    }
+
+    /** The summary above the dusty list; the empty state takes over when there is nothing dusty. */
+    private fun renderDustCard(dustyOnly: Boolean, count: Int, counted: Boolean) {
+        val b = _binding ?: return
+        b.dustCard.visibility = if (dustyOnly && (!counted || count > 0)) View.VISIBLE else View.GONE
+        b.dustTitle.text =
+            if (counted) resources.getQuantityString(R.plurals.dust_card_count, count, count)
+            else getString(R.string.dust_card_title)
+        b.dustHint.text = getString(R.string.dust_card_hint, DustPolicy.months(requireContext()))
     }
 
     private fun monthLabel(ym: String): String = try {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ system splash in the app's own dark base, so launch does not change colour. -->
+    <style name="AuthTheme" parent="AppTheme.V2">
+        <item name="android:windowSplashScreenBackground">#FF0B1613</item>
+    </style>
+</resources>

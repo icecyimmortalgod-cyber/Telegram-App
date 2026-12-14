@@ -48,21 +48,31 @@
             android:textColor="@color/peach_pale"
             android:visibility="gone" />
 
-        <com.google.android.material.textfield.TextInputLayout
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            app:endIconMode="password_toggle">
+            android:background="@drawable/bg_glass"
+            android:orientation="vertical"
+            android:padding="20dp">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/vault_d_passphrase"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Glass.Field.Secret"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
                 android:hint="Vault passphrase"
-                android:importantForAutofill="no"
-                android:inputType="textPassword|textNoSuggestions"
-                android:textColor="@color/warm_white" />
-        </com.google.android.material.textfield.TextInputLayout>
+                app:endIconMode="password_toggle">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/vault_d_passphrase"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:importantForAutofill="no"
+                    android:inputType="textPassword|textNoSuggestions"
+                    android:textColor="@color/warm_white"
+                    android:textSize="16sp" />
+            </com.google.android.material.textfield.TextInputLayout>
 
         <Button
             android:id="@+id/vault_d_passphrase_button"
@@ -85,6 +95,7 @@
             android:text="Unlock with fingerprint / face"
             android:textAllCaps="false"
             android:textColor="@color/warm_white" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/vault_d_status"

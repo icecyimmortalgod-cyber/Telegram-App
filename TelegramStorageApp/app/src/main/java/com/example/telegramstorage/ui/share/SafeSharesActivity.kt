@@ -10,6 +10,13 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import com.example.telegramstorage.R
+import androidx.lifecycle.lifecycleScope
+import com.example.telegramstorage.data.LinkShare
+import com.example.telegramstorage.data.LinkShareManager
+import com.example.telegramstorage.ui.sendLink
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import com.example.telegramstorage.share.SafeShareEntry
 import com.example.telegramstorage.share.SafeShareExpiryWorker
 import com.example.telegramstorage.share.SafeShareManager
@@ -23,6 +30,7 @@ class SafeSharesActivity : AppCompatActivity() {
 
     private lateinit var list: LinearLayout
     private lateinit var manager: SafeShareManager
+    @Inject lateinit var links: LinkShareManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,12 +57,16 @@ class SafeSharesActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         render()
+        // Finds shares made before a reinstall; [change] redraws the list afterwards.
+        change { links.recover() }
     }
 
     private fun render() {
         list.removeAllViews()
         val entries = manager.active()
-        if (entries.isEmpty()) {
+        val shared = links.all()
+        for (share in shared) list.addView(linkRow(share))
+        if (entries.isEmpty() && shared.isEmpty()) {
             list.addView(label(getString(R.string.safe_share_none), 15f))
             return
         }
@@ -82,6 +94,50 @@ class SafeSharesActivity : AppCompatActivity() {
                 },
                 LinearLayout.LayoutParams(-2, -2).apply { topMargin = pad },
             )
+        }
+    }
+
+    private fun linkRow(share: LinkShare): LinearLayout {
+        val pad = (8 * resources.displayMetrics.density).toInt()
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, pad, 0, pad)
+            addView(label(share.name, 16f, bold = true))
+            val status = when {
+                share.link.isEmpty() -> getString(R.string.link_share_off)
+                share.expiresAt == 0L -> getString(R.string.link_share_until_removed_status)
+                else -> getString(
+                    R.string.safe_share_ends_in,
+                    DateUtils.getRelativeTimeSpanString(share.expiresAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS),
+                )
+            }
+            addView(label(status, 14f, secondary = true))
+            fun button(text: Int, run: () -> Unit) = addView(
+                MaterialButton(this@SafeSharesActivity).apply {
+                    setText(text)
+                    isAllCaps = false
+                    setOnClickListener { run() }
+                },
+                LinearLayout.LayoutParams(-2, -2).apply { topMargin = pad },
+            )
+            if (share.link.isNotEmpty()) {
+                button(R.string.link_share_send) { sendLink(share.link) }
+                button(R.string.link_share_turn_off) { change { links.turnOffLink(share) } }
+            }
+            button(R.string.link_share_delete) { change { links.delete(share) } }
+        }
+    }
+
+    private fun change(action: suspend () -> Unit) {
+        lifecycleScope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Toast.makeText(this@SafeSharesActivity, R.string.link_share_failed, Toast.LENGTH_LONG).show()
+            }
+            render()
         }
     }
 

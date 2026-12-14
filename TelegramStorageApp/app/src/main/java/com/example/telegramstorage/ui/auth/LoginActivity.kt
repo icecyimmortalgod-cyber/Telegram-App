@@ -1,5 +1,6 @@
 package com.example.telegramstorage.ui.auth
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -140,6 +141,12 @@ class LoginActivity : AppCompatActivity() {
         binding.welcomeArt.art = true
         binding.welcomeOpen.setOnClickListener { dismissWelcome() }
         showWelcome()
+        if (welcomePending) fadeIn(binding.welcomeOverlay)
+    }
+
+    private fun fadeIn(view: View) {
+        view.alpha = 0f
+        view.animate().alpha(1f).setDuration(250L).withLayer().start()
     }
 
     /** Sign-in is hidden, not covered, so only the window's animated background sits behind the welcome. */
@@ -151,7 +158,7 @@ class LoginActivity : AppCompatActivity() {
     private fun dismissWelcome() {
         welcomePending = false
         showWelcome()
-        if (viewModel.authState.value is AuthState.Ready) openHome()
+        if (viewModel.authState.value is AuthState.Ready) openHome() else fadeIn(binding.loginScrollView)
     }
 
     private fun applyEdgeToEdgeInsets() {
@@ -374,7 +381,7 @@ class LoginActivity : AppCompatActivity() {
     /** The local database can't be opened (e.g. its key was lost): offer to wipe it and log in again. */
     private fun confirmReset() {
         if (isFinishing || isDestroyed || resetDialog?.isShowing == true) return
-        resetDialog = AlertDialog.Builder(this)
+        resetDialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.reset_title)
             .setMessage(R.string.reset_message)
             .setPositiveButton(R.string.reset_confirm) { _, _ -> viewModel.resetLocalData() }

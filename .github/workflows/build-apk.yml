@@ -99,3 +99,18 @@ jobs:
           name: app-debug-apk
           path: TelegramStorageApp/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      # Release build (optimised, not debuggable) for judging speed and animations on a phone.
+      # Runs after the debug upload, and only when the signing key exists so the APK is installable.
+      - name: Assemble release APK
+        if: env.RELEASE_STORE_FILE != ''
+        working-directory: TelegramStorageApp
+        run: gradle assembleRelease --stacktrace
+
+      - name: Upload release APK artifact
+        if: env.RELEASE_STORE_FILE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: TelegramStorageApp/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30

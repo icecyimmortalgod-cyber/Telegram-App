@@ -1,5 +1,8 @@
 package com.example.telegramstorage.ui.main
 
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
+import com.example.telegramstorage.ui.shareFile
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import androidx.core.widget.NestedScrollView
@@ -53,13 +56,11 @@ import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
-import com.example.telegramstorage.data.messageLink
 import com.example.telegramstorage.databinding.ActivityMainBinding
 import com.example.telegramstorage.net.NetworkPolicy
 import com.example.telegramstorage.security.AppLock
 import com.example.telegramstorage.ui.detail.FileDetailActivity
 import com.example.telegramstorage.ui.settings.SettingsActivity
-import com.example.telegramstorage.ui.storage.StorageActivity
 import com.example.telegramstorage.upload.UploadTracker
 import com.example.telegramstorage.vault.VaultRoutes
 import com.example.telegramstorage.vault.keys.VaultAutoLock
@@ -128,6 +129,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        setupBottomBar() // before the arc, so Back closes an open arc first
+
         // Thumb arc: tap or long-press + drag thumb to any file type or Private Vault.
         arc = UploadArc(
             activity = this,
@@ -139,7 +142,6 @@ class MainActivity : AppCompatActivity() {
             onPickPrivate = { startActivity(VaultRoutes.browser(this, pickPrivate = true)) },
         )
         setupUploadFabGesture()
-        setupBottomBar()
         openUploadIfAsked(intent)
 
         // Progress ring + chip around the plus, for every upload source.
@@ -455,14 +457,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun launchNavActivity(cls: Class<*>) {
+    private fun launchNavActivity(tab: Tab) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastNavLaunchAt < NAV_DEBOUNCE_MS) return
         lastNavLaunchAt = now
-        startActivity(Intent(this, cls).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        openTab(tab)
     }
 
-    /** Bottom bar. Dust stays one tap away on the header's sparkle button and the home card. */
+    /** Bottom bar: Home (this screen), Cloud (Storage), Calendar and Settings. Dust stays one tap away on the home card. */
     private fun setupBottomBar() {
         binding.bottomBar.root.source = binding.blurSource
         setupBottomNav(binding.bottomBar, Tab.HOME) {
@@ -473,13 +475,9 @@ class MainActivity : AppCompatActivity() {
 
     /** The "See all" next to Categories: pick a category (the folder list the old Folders button opened). */
     private fun showFolders() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.cd_nav_folders)
-            .setItems(categories.map { it.label(resources) }.toTypedArray()) { _, which ->
-                startActivity(CategoryActivity.intent(this, categories[which]))
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        showPickerSheet(getString(R.string.cd_nav_folders), items = categories.map { categoryItem(it) }) {
+            startActivity(CategoryActivity.intent(this, categories[it]))
+        }
     }
 
     /** Ring fill, the chip colours (info colours while waiting for Wi-Fi), and the chip text. */
@@ -510,7 +508,7 @@ class MainActivity : AppCompatActivity() {
         home.refresh() // the dust time may have changed, so the dust numbers are rebuilt
     }
 
-    /** The dust button and the card's Review button: that category's file list with the Dusty filter on, on the category with the most dust. */
+    /** The card's Review button: that category's file list with the Dusty filter on, on the category with the most dust. */
     private fun reviewDust() {
         lifecycleScope.launch {
             val category = homeCardViewModel.review()
@@ -527,13 +525,7 @@ class MainActivity : AppCompatActivity() {
     private val folders = mutableMapOf<FileCategory, GlassFolderView>()
 
     private fun setupHeaderAndSearch() {
-        Glass.apply(binding.dustButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
-        Glass.apply(binding.paletteButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
-        // Gradient button: each tap moves to the next of the five background gradients.
-        binding.paletteButton.setOnClickListener {
-            val look = com.example.telegramstorage.ui.LiquidBackground.Theme
-            look.select(this, (look.selected(this) + 1) % look.names.size)
-        }
+        Glass.apply(binding.favouritesButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
         Glass.apply(binding.searchBar, 23f) // a full pill (46dp tall)
         Glass.apply(binding.storageCard, 22f)
         binding.storageCard.clipToOutline = true
@@ -541,8 +533,10 @@ class MainActivity : AppCompatActivity() {
         binding.dustCard.clipToOutline = true
         binding.dustCard.setOnClickListener { reviewDust() }
         binding.categoriesSeeAll.setOnClickListener { showFolders() }
-        binding.dustButton.setOnClickListener { reviewDust() }
-        binding.storageCard.setOnClickListener { launchNavActivity(StorageActivity::class.java) }
+        binding.favouritesButton.setOnClickListener {
+            startActivity(Intent(this, com.example.telegramstorage.ui.favourites.FavouritesActivity::class.java))
+        }
+        binding.storageCard.setOnClickListener { launchNavActivity(Tab.STORAGE) }
 
         if (binding.searchInput.text.isNullOrEmpty() && search.query.value.isNotEmpty()) {
             binding.searchInput.setText(search.query.value)
@@ -748,10 +742,14 @@ class MainActivity : AppCompatActivity() {
         val popup = PopupMenu(this, anchor)
         popup.menuInflater.inflate(R.menu.recent_item_menu, popup.menu)
         popup.menu.findItem(R.id.action_keep).setTitle(if (file.keepForever) R.string.recent_unkeep else R.string.selection_keep)
+        if (com.example.telegramstorage.data.Favourites.contains(this, file)) {
+            popup.menu.findItem(R.id.action_favourite).setTitle(R.string.favourite_remove)
+        }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_favourite -> com.example.telegramstorage.data.Favourites.toggle(this, file)
                 R.id.action_download -> downloadFile(file)
-                R.id.action_share_link -> shareLink(file)
+                R.id.action_share_file -> shareFile(file)
                 R.id.action_keep -> viewModel.toggleKeepForever(listOf(file))
                 R.id.action_delete -> confirmDelete(file)
                 else -> return@setOnMenuItemClickListener false
@@ -764,18 +762,6 @@ class MainActivity : AppCompatActivity() {
     private fun downloadFile(file: TelegramFile) {
         Toast.makeText(this, R.string.detail_downloading, Toast.LENGTH_SHORT).show()
         viewModel.downloadFile(file)
-    }
-
-    private fun shareLink(file: TelegramFile) {
-        val url = messageLink(file.channelId, file.messageId)
-        if (url == null) {
-            Toast.makeText(this, R.string.detail_cannot_open, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val send = Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, url)
-        startActivity(Intent.createChooser(send, getString(R.string.recent_share_link)))
     }
 
     private fun confirmDelete(file: TelegramFile) {

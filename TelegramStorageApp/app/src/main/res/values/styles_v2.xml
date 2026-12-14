@@ -2,6 +2,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
     <style name="AppTheme.V2" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
+        <item name="popupMenuStyle">@style/App.PopupMenu</item>
         <item name="colorPrimary">@color/v2_accent</item>
         <item name="colorPrimaryVariant">@color/v2_accent</item>
         <item name="colorOnPrimary">@color/v2_on_accent</item>
@@ -11,6 +13,7 @@
         <item name="colorAccent">@color/v2_accent</item>
         <item name="android:colorBackground">@color/v2_bg</item>
         <item name="android:windowBackground">@drawable/bg_two_tone</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">#FF0B1613</item>
         <item name="colorSurface">@color/v2_card</item>
         <item name="colorOnSurface">@color/v2_text</item>
         <item name="colorOnBackground">@color/v2_text</item>
@@ -28,7 +31,9 @@
     <!-- Edge to edge: the screen draws behind the system bars. -->
     <style name="AppTheme.V2.Edge">
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@color/v2_nav_bar</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="q">false</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/v2_light_bars</item>
         <item name="v2RingTrack">@color/v2_bg</item>
         <item name="v2RingProgress">@color/v2_accent</item>
@@ -157,16 +162,12 @@
         <item name="materialButtonStyle">@style/V2.Button</item>
     </style>
 
-    <style name="V2.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-        <item name="colorPrimary">@color/v2_accent</item>
-        <item name="colorSurface">@color/v2_card</item>
-        <item name="colorOnSurface">@color/v2_text</item>
-        <item name="android:textColorPrimary">@color/v2_text</item>
-        <item name="android:textColorSecondary">@color/v2_secondary</item>
-    </style>
+    <style name="V2.Dialog" parent="ThemeOverlay.App.Dialog" />
 
     <!-- Photo and video viewer: always black. -->
     <style name="AppTheme.V2.Viewer" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
+        <item name="popupMenuStyle">@style/App.PopupMenu</item>
         <item name="colorPrimary">#C4E456</item>
         <item name="colorSecondary">#C4E456</item>
         <item name="colorOnPrimary">#1A1C17</item>

@@ -37,26 +37,16 @@
                 android:text="@string/home_title"
                 android:textAppearance="@style/Text.ScreenTitle" />
 
-            <ImageButton
-                android:id="@+id/paletteButton"
-                android:layout_width="@dimen/size_touch"
-                android:layout_height="@dimen/height_header"
-                android:contentDescription="@string/cd_change_gradient"
-                android:padding="14dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_line_palette"
-                app:tint="@color/dust_icon" />
-
             <!-- 48x44dp touch area; the visible 36dp square is its background inset. -->
             <ImageButton
-                android:id="@+id/dustButton"
+                android:id="@+id/favouritesButton"
                 android:layout_width="@dimen/size_touch"
                 android:layout_height="@dimen/height_header"
-                android:contentDescription="@string/cd_dust"
+                android:contentDescription="@string/favourites_title"
                 android:padding="14dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_line_sparkle"
-                app:tint="@color/dust_icon" />
+                android:src="@drawable/ic_line_star"
+                app:tint="@color/detail_text" />
         </LinearLayout>
 
         <!-- Search -->

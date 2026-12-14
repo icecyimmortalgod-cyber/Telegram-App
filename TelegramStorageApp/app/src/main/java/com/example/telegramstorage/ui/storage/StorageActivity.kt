@@ -2,6 +2,7 @@ package com.example.telegramstorage.ui.storage
 
 import com.example.telegramstorage.ui.main.Tab
 import com.example.telegramstorage.ui.main.selectTab
+import com.example.telegramstorage.ui.main.openTab
 import com.example.telegramstorage.ui.main.setupBottomNav
 import com.example.telegramstorage.ui.main.showNavUpload
 import android.Manifest
@@ -142,9 +143,13 @@ class StorageActivity : AppCompatActivity() {
 
     // ---- Free up space ------------------------------------------------------
 
+    private var freeUpScanned = false
+
     private fun scanFreeUp() {
         freeUpJob?.cancel()
-        binding.freeUpButton.setOnClickListener(null)
+        // A rescan on coming back to the tab keeps the last result on screen until the new one is ready.
+        val first = !freeUpScanned
+        if (first) binding.freeUpButton.setOnClickListener(null)
         if (!AutoBackup.hasPermission(this)) {
             binding.freeUpText.setText(R.string.free_up_need_permission)
             binding.freeUpButton.setText(R.string.free_up_button_permission)
@@ -152,13 +157,15 @@ class StorageActivity : AppCompatActivity() {
             binding.freeUpButton.setOnClickListener { mediaPermission.launch(AutoBackup.requiredPermissions()) }
             return
         }
-        binding.freeUpText.setText(R.string.free_up_checking)
-        binding.freeUpButton.setText(R.string.free_up_button_idle)
-        binding.freeUpButton.isEnabled = false
+        if (first) {
+            binding.freeUpText.setText(R.string.free_up_checking)
+            binding.freeUpButton.setText(R.string.free_up_button_idle)
+            binding.freeUpButton.isEnabled = false
+        }
         freeUpJob = lifecycleScope.launch {
             try {
                 val result = FreeUpSpace(applicationContext, repository).scan { done, total ->
-                    if (total > 0) {
+                    if (first && total > 0) {
                         runOnUiThread { binding.freeUpText.text = getString(R.string.free_up_checking_progress, done, total) }
                     }
                 }
@@ -173,6 +180,7 @@ class StorageActivity : AppCompatActivity() {
 
     private fun showFreeUp(result: FreeUpResult) {
         freeUp = result
+        freeUpScanned = true
         if (result.isEmpty) {
             binding.freeUpText.setText(R.string.free_up_nothing)
             binding.freeUpButton.setText(R.string.free_up_button_idle)
@@ -317,7 +325,7 @@ class StorageActivity : AppCompatActivity() {
     }
 
     override fun onSupportNavigateUp(): Boolean {
-        finish()
+        openTab(Tab.HOME)
         return true
     }
 }

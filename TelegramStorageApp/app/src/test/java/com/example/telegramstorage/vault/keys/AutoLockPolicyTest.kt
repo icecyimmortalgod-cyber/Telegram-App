@@ -8,16 +8,16 @@ import org.junit.Test
 
 class AutoLockPolicyTest {
 
-    @Test fun defaultIsOneMinuteAndOneOfTheChoices() {
-        assertEquals(60, AutoLockPolicy.DEFAULT_TIMEOUT_S)
+    @Test fun defaultIsFiveMinutesAndOneOfTheChoices() {
+        assertEquals(300, AutoLockPolicy.DEFAULT_TIMEOUT_S)
         assertTrue(AutoLockPolicy.DEFAULT_TIMEOUT_S in AutoLockPolicy.TIMEOUTS_SECONDS)
         assertEquals(listOf(0, 30, 60, 300), AutoLockPolicy.TIMEOUTS_SECONDS.toList())
     }
 
     @Test fun unknownTimeoutFallsBackToDefault() {
         assertEquals(30, AutoLockPolicy.normalizeTimeout(30))
-        assertEquals(60, AutoLockPolicy.normalizeTimeout(45))
-        assertEquals(60, AutoLockPolicy.normalizeTimeout(-1))
+        assertEquals(300, AutoLockPolicy.normalizeTimeout(45))
+        assertEquals(300, AutoLockPolicy.normalizeTimeout(-1))
     }
 
     @Test fun rightAwayLocksOnAnyLeave() {
