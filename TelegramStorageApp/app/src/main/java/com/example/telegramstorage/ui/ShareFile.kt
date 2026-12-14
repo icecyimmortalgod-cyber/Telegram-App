@@ -17,17 +17,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Shares the file itself, never a link into the Telegram channel: asks how long the temporary copy stays
- * available, then hands that copy to the share sheet.
- */
+/** Shares the file itself, never a link into the Telegram channel: it goes straight to the share sheet. */
 fun AppCompatActivity.shareFile(repository: TelegramRepository, file: TelegramFile) {
-    val labels = listOf(R.string.safe_share_for_10m, R.string.safe_share_for_1h, R.string.safe_share_for_24h)
-    showPickerSheet(
-        title = getString(R.string.share_file_title),
-        message = getString(R.string.safe_share_dialog_message, file.fileName),
-        items = labels.map { PickerItem(getString(it)) },
-    ) { choice -> sendCopy(repository, file, SafeShareLogic.DURATIONS_MINUTES[choice]) }
+    // The temporary copy only needs to outlive the other app's read; the longest option is used.
+    sendCopy(repository, file, SafeShareLogic.DURATIONS_MINUTES.last())
 }
 
 private fun AppCompatActivity.sendCopy(repository: TelegramRepository, file: TelegramFile, minutes: Long) {
