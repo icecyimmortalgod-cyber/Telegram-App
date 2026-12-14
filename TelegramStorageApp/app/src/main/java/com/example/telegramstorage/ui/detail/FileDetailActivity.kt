@@ -72,7 +72,7 @@ class FileDetailActivity : AppCompatActivity() {
 
         binding.backButton.setOnClickListener { finish() }
         binding.moreButton.setOnClickListener { showMoreMenu(it) }
-        binding.shareButton.setOnClickListener { file?.let { shareFile(repository, it) } }
+        binding.shareButton.setOnClickListener { file?.let { shareFile(it) } }
         binding.editChannelButton.setOnClickListener { file?.let { chooseChannel(it) } }
         binding.deleteButton.setOnClickListener { file?.let { confirmDelete(it) } }
         binding.copyHashButton.setOnClickListener { copyHash() }
@@ -198,7 +198,7 @@ class FileDetailActivity : AppCompatActivity() {
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_download -> download(openAfter = false)
-                R.id.action_share_file -> shareFile(repository, f)
+                R.id.action_share_file -> shareFile(f)
                 R.id.action_keep -> toggleKeep(f)
                 R.id.action_delete -> confirmDelete(f)
                 else -> return@setOnMenuItemClickListener false

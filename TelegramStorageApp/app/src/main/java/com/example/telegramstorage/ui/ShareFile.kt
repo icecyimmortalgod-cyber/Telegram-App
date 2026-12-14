@@ -1,51 +1,62 @@
 package com.example.telegramstorage.ui
 
-import android.content.ClipData
+import android.content.Context
 import android.content.Intent
-import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.telegramstorage.R
+import com.example.telegramstorage.data.LinkShareManager
 import com.example.telegramstorage.data.TelegramFile
-import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.share.SafeShareExpiryWorker
-import com.example.telegramstorage.share.SafeShareLogic
-import com.example.telegramstorage.share.SafeShareManager
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-/** Shares the file itself, never a link into the Telegram channel: it goes straight to the share sheet. */
-fun AppCompatActivity.shareFile(repository: TelegramRepository, file: TelegramFile) {
-    // The temporary copy only needs to outlive the other app's read; the longest option is used.
-    sendCopy(repository, file, SafeShareLogic.DURATIONS_MINUTES.last())
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface LinkShareEntryPoint {
+    fun linkShares(): LinkShareManager
 }
 
-private fun AppCompatActivity.sendCopy(repository: TelegramRepository, file: TelegramFile, minutes: Long) {
-    Toast.makeText(this, R.string.safe_share_preparing, Toast.LENGTH_SHORT).show()
+fun Context.linkShares(): LinkShareManager =
+    EntryPointAccessors.fromApplication(applicationContext, LinkShareEntryPoint::class.java).linkShares()
+
+/** Sends a link to a temporary protected channel, never the file itself. It can be removed at any time. */
+fun AppCompatActivity.shareFile(file: TelegramFile) {
+    val choices = listOf(
+        R.string.safe_share_for_10m to 10L,
+        R.string.safe_share_for_1h to 60L,
+        R.string.safe_share_for_24h to 24L * 60L,
+        R.string.link_share_until_removed to 0L,
+    )
+    showPickerSheet(
+        title = getString(R.string.safe_share_title),
+        message = getString(R.string.link_share_message, file.fileName),
+        items = choices.map { PickerItem(getString(it.first)) },
+    ) { choice -> createAndSend(file, choices[choice].second) }
+}
+
+private fun AppCompatActivity.createAndSend(file: TelegramFile, minutes: Long) {
+    Toast.makeText(this, R.string.link_share_preparing, Toast.LENGTH_SHORT).show()
     lifecycleScope.launch {
         try {
-            val location = repository.fetchForViewing(file)
-            val manager = SafeShareManager(applicationContext)
-            val (entry, uri) = withContext(Dispatchers.IO) {
-                val input = repository.openLocal(location) ?: throw java.io.IOException("Cannot open $location")
-                manager.create(input, file.fileName, minutes, stripDetails = true)
-            }
+            val link = linkShares().create(file, minutes)
             SafeShareExpiryWorker.schedule(applicationContext)
-            val extension = entry.name.substringAfterLast('.', "").lowercase()
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: "*/*"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newRawUri(entry.name, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(Intent.createChooser(send, getString(R.string.safe_share_chooser, entry.name)))
+            Toast.makeText(this@createAndSend, R.string.link_share_manage_hint, Toast.LENGTH_LONG).show()
+            sendLink(link)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Toast.makeText(this@sendCopy, e.displayText().resolve(this@sendCopy), Toast.LENGTH_LONG).show()
+            Toast.makeText(this@createAndSend, e.displayText().resolve(this@createAndSend), Toast.LENGTH_LONG).show()
         }
     }
+}
+
+fun AppCompatActivity.sendLink(link: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
+    startActivity(Intent.createChooser(send, getString(R.string.safe_share_title)))
 }

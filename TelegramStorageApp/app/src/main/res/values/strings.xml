@@ -470,8 +470,8 @@
     <string name="safe_share_failed">Could not prepare the file for sharing</string>
     <string name="safe_share_card_desc">Files you shared with a time limit. Stop any of them early.</string>
     <string name="safe_share_card_button">Active shares</string>
-    <string name="safe_share_screen_intro">Each file below is a temporary copy. The link stops working and the copy is deleted when its time is up.</string>
-    <string name="safe_share_limit_note">Stopping removes your copy and the link. It cannot take back a file the other person\'s app has already saved.</string>
+    <string name="safe_share_screen_intro">Each share is a private channel with one file. Delete it to remove the file for everyone.</string>
+    <string name="safe_share_limit_note">Saving and forwarding are off, but nothing stops someone photographing their screen.</string>
     <string name="safe_share_none">Nothing is being shared right now.</string>
     <string name="safe_share_ends_in">Stops %1$s</string>
     <string name="safe_share_stop">Stop sharing</string>

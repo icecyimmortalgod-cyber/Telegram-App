@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_share_until_removed">Until I remove it</string>
+    <string name="link_share_message">Sends a link to a private channel holding only %1$s. One person can join, and saving and forwarding are off. Delete it any time to take the file back.</string>
+    <string name="link_share_preparing">Creating the link\u2026</string>
+    <string name="link_share_manage_hint">Remove it under Storage \u203a Active shares</string>
+    <string name="link_share_send">Send link again</string>
+    <string name="link_share_turn_off">Turn link off</string>
+    <string name="link_share_delete">Delete for everyone</string>
+    <string name="link_share_off">Link is off. Delete to remove access for anyone who joined.</string>
+    <string name="link_share_until_removed_status">Stays until you delete it</string>
+    <string name="link_share_failed">Telegram did not confirm. Check your connection and try again.</string>
+</resources>

@@ -743,7 +743,7 @@ class MainActivity : AppCompatActivity() {
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_download -> downloadFile(file)
-                R.id.action_share_file -> shareFile(repository, file)
+                R.id.action_share_file -> shareFile(file)
                 R.id.action_keep -> viewModel.toggleKeepForever(listOf(file))
                 R.id.action_delete -> confirmDelete(file)
                 else -> return@setOnMenuItemClickListener false
