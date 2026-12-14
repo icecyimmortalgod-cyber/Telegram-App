@@ -1,5 +1,6 @@
 package com.example.telegramstorage.ui.vault.browser
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.example.telegramstorage.vault.VaultEntry
 import android.widget.FrameLayout
 import android.view.View
@@ -354,7 +355,7 @@ class VaultBrowserActivity : AppCompatActivity() {
         view.isFocusable = true
         view.setOnClickListener { startActivity(VaultRoutes.viewer(this, entry.id)) }
         view.setOnLongClickListener {
-            AlertDialog.Builder(this).setTitle("Delete protected file?")
+            MaterialAlertDialogBuilder(this).setTitle("Delete protected file?")
                 .setMessage("The protected copy and its remote encrypted file will be deleted.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Delete") { _, _ ->

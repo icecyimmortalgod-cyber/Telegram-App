@@ -1,5 +1,8 @@
 package com.example.telegramstorage.ui.main
 
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
+import com.example.telegramstorage.ui.shareFile
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import androidx.core.widget.NestedScrollView
@@ -53,7 +56,6 @@ import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
-import com.example.telegramstorage.data.messageLink
 import com.example.telegramstorage.databinding.ActivityMainBinding
 import com.example.telegramstorage.net.NetworkPolicy
 import com.example.telegramstorage.security.AppLock
@@ -473,13 +475,9 @@ class MainActivity : AppCompatActivity() {
 
     /** The "See all" next to Categories: pick a category (the folder list the old Folders button opened). */
     private fun showFolders() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.cd_nav_folders)
-            .setItems(categories.map { it.label(resources) }.toTypedArray()) { _, which ->
-                startActivity(CategoryActivity.intent(this, categories[which]))
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        showPickerSheet(getString(R.string.cd_nav_folders), items = categories.map { categoryItem(it) }) {
+            startActivity(CategoryActivity.intent(this, categories[it]))
+        }
     }
 
     /** Ring fill, the chip colours (info colours while waiting for Wi-Fi), and the chip text. */
@@ -745,7 +743,7 @@ class MainActivity : AppCompatActivity() {
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_download -> downloadFile(file)
-                R.id.action_share_link -> shareLink(file)
+                R.id.action_share_file -> shareFile(repository, file)
                 R.id.action_keep -> viewModel.toggleKeepForever(listOf(file))
                 R.id.action_delete -> confirmDelete(file)
                 else -> return@setOnMenuItemClickListener false
@@ -758,18 +756,6 @@ class MainActivity : AppCompatActivity() {
     private fun downloadFile(file: TelegramFile) {
         Toast.makeText(this, R.string.detail_downloading, Toast.LENGTH_SHORT).show()
         viewModel.downloadFile(file)
-    }
-
-    private fun shareLink(file: TelegramFile) {
-        val url = messageLink(file.channelId, file.messageId)
-        if (url == null) {
-            Toast.makeText(this, R.string.detail_cannot_open, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val send = Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, url)
-        startActivity(Intent.createChooser(send, getString(R.string.recent_share_link)))
     }
 
     private fun confirmDelete(file: TelegramFile) {

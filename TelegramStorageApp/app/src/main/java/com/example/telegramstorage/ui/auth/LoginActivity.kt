@@ -1,5 +1,6 @@
 package com.example.telegramstorage.ui.auth
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -374,7 +375,7 @@ class LoginActivity : AppCompatActivity() {
     /** The local database can't be opened (e.g. its key was lost): offer to wipe it and log in again. */
     private fun confirmReset() {
         if (isFinishing || isDestroyed || resetDialog?.isShowing == true) return
-        resetDialog = AlertDialog.Builder(this)
+        resetDialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.reset_title)
             .setMessage(R.string.reset_message)
             .setPositiveButton(R.string.reset_confirm) { _, _ -> viewModel.resetLocalData() }

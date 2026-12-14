@@ -1,5 +1,8 @@
 package com.example.telegramstorage.ui.settings
 
+import com.example.telegramstorage.ui.PickerItem
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
 import com.example.telegramstorage.ui.main.Tab
 import com.example.telegramstorage.ui.main.selectTab
 import com.example.telegramstorage.ui.main.setupBottomNav
@@ -413,11 +416,9 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun chooseCategoryForChannel() {
         val categories = FileCategory.values().toList()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.choose_channel_category_title)
-            .setItems(categories.map { it.label(resources) }.toTypedArray()) { _, which -> pickChannelFor(categories[which]) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        showPickerSheet(getString(R.string.choose_channel_category_title), items = categories.map { categoryItem(it, null) }) {
+            pickChannelFor(categories[it])
+        }
     }
 
     private fun pickChannelFor(category: FileCategory) {
@@ -427,13 +428,10 @@ class SettingsActivity : AppCompatActivity() {
                 Toast.makeText(this@SettingsActivity, R.string.choose_channel_none, Toast.LENGTH_LONG).show()
                 return@launch
             }
-            MaterialAlertDialogBuilder(this@SettingsActivity)
-                .setTitle(R.string.choose_channel_title)
-                .setItems(channels.map { it.title }.toTypedArray()) { _, which ->
-                    confirmUseChannel(category, channels[which])
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            showPickerSheet(
+                getString(R.string.choose_channel_title),
+                items = channels.map { PickerItem(it.title, icon = R.drawable.ic_line_folder) },
+            ) { confirmUseChannel(category, channels[it]) }
         }
     }
 

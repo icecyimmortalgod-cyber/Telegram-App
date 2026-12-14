@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.main
 
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -169,14 +171,14 @@ class CategoryFragment : Fragment() {
         val files = adapter.selectedFiles()
         if (files.isEmpty()) return
         val targets = FileCategory.values().filter { it != category }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.move_dialog_title)
-            .setItems(targets.map { it.label(resources) }.toTypedArray()) { _, which ->
-                viewModel.moveFiles(files, targets[which])
-                actionMode?.finish()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        requireContext().showPickerSheet(
+            getString(R.string.move_dialog_title),
+            getString(R.string.move_dialog_message),
+            targets.map { requireContext().categoryItem(it) },
+        ) {
+            viewModel.moveFiles(files, targets[it])
+            actionMode?.finish()
+        }
     }
 
     private fun confirmDeleteSelected() {

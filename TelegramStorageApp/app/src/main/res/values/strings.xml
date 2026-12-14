@@ -83,7 +83,8 @@
     <string name="detail_delete_confirm">Move %1$s to the trash? You can restore it from Trash for 30 days, then it is deleted from your Telegram channel for good. A copy already saved to Downloads is kept.</string>
     <string name="detail_deleted">Moved to trash</string>
     <string name="selection_move">Move to…</string>
-    <string name="move_dialog_title">Move to which category?</string>
+    <string name="move_dialog_title">Move to channel</string>
+    <string name="move_dialog_message">Each file type has its own Telegram channel.</string>
     <string name="selection_move_failed">Move failed: %1$s</string>
     <string name="move_not_confirmed">Telegram did not confirm the move in time. Try again.</string>
     <string name="settings_choose_channel_button">Use an existing channel…</string>
@@ -325,7 +326,8 @@
     <string name="home_recent_title">Latest files</string>
     <string name="home_results_title">Results</string>
     <string name="home_search_clear">Clear</string>
-    <string name="recent_share_link">Share link</string>
+    <string name="recent_share_file">Share file</string>
+    <string name="share_file_title">Share file</string>
     <string name="recent_unkeep">Stop keeping forever</string>
     <string name="recent_uploading_percent">Uploading… %1$d%%</string>
     <string name="recent_uploading_prepare">Uploading…</string>
@@ -451,8 +453,7 @@
     <string name="intruder_open_button">Intruder photos</string>
 
     <!-- Safe share -->
-    <string name="safe_share_action">Share safely (temporary)</string>
-    <string name="safe_share_title">Share safely</string>
+        <string name="safe_share_title">Share safely</string>
     <string name="safe_share_dialog_message">Sends a temporary copy of %1$s. The link stops working and your copy is deleted when the time is up, or sooner if you stop it. Location and camera details are removed from JPEG photos.</string>
     <string name="safe_share_for_10m">Available for 10 minutes</string>
     <string name="safe_share_for_1h">Available for 1 hour</string>

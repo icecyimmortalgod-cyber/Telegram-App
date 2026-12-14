@@ -1,5 +1,8 @@
 package com.example.telegramstorage.ui.detail
 
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
+import com.example.telegramstorage.ui.shareFile
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -31,8 +34,6 @@ import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.data.messageLink
 import com.example.telegramstorage.databinding.ActivityFileDetailBinding
-import com.example.telegramstorage.share.SafeShareLogic
-import com.example.telegramstorage.share.SafeShareManager
 import com.example.telegramstorage.ui.UiText
 import com.example.telegramstorage.ui.displayText
 import com.example.telegramstorage.ui.viewer.ViewerActivity
@@ -48,7 +49,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.example.telegramstorage.share.SafeShareExpiryWorker
 
 @AndroidEntryPoint
 class FileDetailActivity : AppCompatActivity() {
@@ -72,7 +72,7 @@ class FileDetailActivity : AppCompatActivity() {
 
         binding.backButton.setOnClickListener { finish() }
         binding.moreButton.setOnClickListener { showMoreMenu(it) }
-        binding.shareButton.setOnClickListener { file?.let { showSafeShareDialog(it) } }
+        binding.shareButton.setOnClickListener { file?.let { shareFile(repository, it) } }
         binding.editChannelButton.setOnClickListener { file?.let { chooseChannel(it) } }
         binding.deleteButton.setOnClickListener { file?.let { confirmDelete(it) } }
         binding.copyHashButton.setOnClickListener { copyHash() }
@@ -177,76 +177,17 @@ class FileDetailActivity : AppCompatActivity() {
         val popup = PopupMenu(this, anchor)
         popup.menuInflater.inflate(R.menu.recent_item_menu, popup.menu)
         popup.menu.findItem(R.id.action_keep).setTitle(if (f.keepForever) R.string.recent_unkeep else R.string.selection_keep)
-        popup.menu.add(0, MENU_SAFE_SHARE, 100, R.string.safe_share_action)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_download -> download(openAfter = false)
-                R.id.action_share_link -> {
-                    val url = messageLink(f.channelId, f.messageId)
-                    if (url != null) {
-                        startActivity(
-                            Intent.createChooser(
-                                Intent(Intent.ACTION_SEND).setType("text/plain")
-                                    .putExtra(Intent.EXTRA_TEXT, url),
-                                getString(R.string.recent_share_link),
-                            ),
-                        )
-                    } else {
-                        Toast.makeText(this, R.string.detail_cannot_open, Toast.LENGTH_SHORT).show()
-                    }
-                }
+                R.id.action_share_file -> shareFile(repository, f)
                 R.id.action_keep -> toggleKeep(f)
                 R.id.action_delete -> confirmDelete(f)
-                MENU_SAFE_SHARE -> showSafeShareDialog(f)
                 else -> return@setOnMenuItemClickListener false
             }
             true
         }
         popup.show()
-    }
-
-    /** "Share safely": asks how long the temporary copy stays available, then hands it to the share sheet. */
-    private fun showSafeShareDialog(f: TelegramFile) {
-        val labels = arrayOf(
-            getString(R.string.safe_share_for_10m),
-            getString(R.string.safe_share_for_1h),
-            getString(R.string.safe_share_for_24h),
-        )
-        var choice = 1
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.safe_share_title)
-            .setMessage(getString(R.string.safe_share_dialog_message, f.fileName))
-            .setSingleChoiceItems(labels, choice) { _, which -> choice = which }
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.safe_share_confirm) { _, _ -> startSafeShare(f, SafeShareLogic.DURATIONS_MINUTES[choice]) }
-            .show()
-    }
-
-    private fun startSafeShare(f: TelegramFile, minutes: Long) {
-        Toast.makeText(this, R.string.safe_share_preparing, Toast.LENGTH_SHORT).show()
-        lifecycleScope.launch {
-            try {
-                val location = repository.fetchForViewing(f)
-                val manager = SafeShareManager(applicationContext)
-                val (entry, uri) = withContext(Dispatchers.IO) {
-                    val input = repository.openLocal(location) ?: throw java.io.IOException("Cannot open $location")
-                    manager.create(input, f.fileName, minutes, stripDetails = true)
-                }
-                SafeShareExpiryWorker.schedule(applicationContext)
-                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(entry.name.substringAfterLast('.', "").lowercase()) ?: "*/*"
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = mime
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    clipData = ClipData.newRawUri(entry.name, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                startActivity(Intent.createChooser(send, getString(R.string.safe_share_chooser, entry.name)))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Toast.makeText(this@FileDetailActivity, e.displayText().resolve(this@FileDetailActivity), Toast.LENGTH_LONG).show()
-            }
-        }
     }
 
     private fun toggleKeep(f: TelegramFile) {
@@ -269,11 +210,11 @@ class FileDetailActivity : AppCompatActivity() {
     /** The Channel row's pencil: pick another category and move the file to that channel. */
     private fun chooseChannel(f: TelegramFile) {
         val targets = FileCategory.values().filter { it != f.category }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.move_dialog_title)
-            .setItems(targets.map { it.label(resources) }.toTypedArray()) { _, which -> moveTo(f, targets[which]) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        showPickerSheet(
+            getString(R.string.move_dialog_title),
+            getString(R.string.move_dialog_message),
+            targets.map { categoryItem(it) },
+        ) { moveTo(f, targets[it]) }
     }
 
     private fun moveTo(f: TelegramFile, target: FileCategory) {
@@ -531,6 +472,3 @@ class FileDetailActivity : AppCompatActivity() {
     }
 
 }
-
-/** Id of the "Share safely" entry added to the more-menu in code. */
-private const val MENU_SAFE_SHARE = 0x5AFE
