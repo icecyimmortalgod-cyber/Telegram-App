@@ -8,12 +8,12 @@
     android:layout_height="match_parent"
     tools:context=".ui.detail.FileDetailActivity">
 
-    <androidx.core.widget.NestedScrollView
+    <!-- Not a scroll view: one would ignore the preview height and shrink it to the thumbnail's size. -->
+    <FrameLayout
         android:id="@+id/detailScroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:overScrollMode="never">
+        android:clipToPadding="false">
 
         <!-- Preview (tap a photo or video to view it) -->
         <!-- Height is set in code: everything above the peeking sheet. -->
@@ -47,7 +47,7 @@
                 android:src="@drawable/ic_play_badge"
                 android:visibility="gone" />
         </FrameLayout>
-    </androidx.core.widget.NestedScrollView>
+    </FrameLayout>
 
     <!-- Back and more, floating over the preview -->
     <LinearLayout

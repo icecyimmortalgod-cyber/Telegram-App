@@ -71,6 +71,9 @@ class ReleaseHubActivity : AppCompatActivity() {
     @Inject lateinit var remoteSecrets: RemoteLockSecretStore
 
     private lateinit var content: LinearLayout
+    private lateinit var scroll: ScrollView
+    private lateinit var searchBox: View
+    private var visibleLimit = PAGE_SIZE
     private lateinit var status: TextView
     private lateinit var search: EditText
     private lateinit var fileListContainer: LinearLayout
@@ -88,7 +91,7 @@ class ReleaseHubActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val scroll = ScrollView(this).apply { isFillViewport = true }
+        scroll = ScrollView(this).apply { isFillViewport = true }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(32))
@@ -157,17 +160,19 @@ class ReleaseHubActivity : AppCompatActivity() {
 
         section("Your files")
         card().apply {
-            row("Show all files", null) { showFavoritesOnly = false; renderFiles() }
-            row("Show favorites", null) { showFavoritesOnly = true; renderFiles() }
+            row("Show all files", null) { showList(favoritesOnly = false) }
+            row("Show favorites", null) { showList(favoritesOnly = true) }
             row("Albums and tags", null, ::showAlbumsAndTags)
         }
-        val (searchBox, searchInput) = field("Search names, tags and albums", InputType.TYPE_CLASS_TEXT)
+        val (box, searchInput) = field("Search names, tags and albums", InputType.TYPE_CLASS_TEXT)
+        searchBox = box
         search = searchInput.apply { setSingleLine(true) }
         content.addView(searchBox, matchWrap().apply { topMargin = dp(12) })
         search.addTextChangedListener(SimpleTextWatcher {
             searchDebounceJob?.cancel()
             searchDebounceJob = lifecycleScope.launch {
                 delay(200L)
+                visibleLimit = PAGE_SIZE
                 renderFiles()
             }
         })
@@ -252,7 +257,16 @@ class ReleaseHubActivity : AppCompatActivity() {
     private fun matchWrap() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun renderFiles() {
+    /** The list sits below the fold, so clear any search, redraw and scroll down to it. */
+    private fun showList(favoritesOnly: Boolean) {
+        showFavoritesOnly = favoritesOnly
+        visibleLimit = PAGE_SIZE
+        search.text?.clear()
+        searchDebounceJob?.cancel()
+        renderFiles { scroll.post { scroll.smoothScrollTo(0, searchBox.top) } }
+    }
+
+    private fun renderFiles(onDone: () -> Unit = {}) {
         if (!::fileListContainer.isInitialized) return
         val q = search.text?.toString()?.trim().orEmpty()
         lifecycleScope.launch {
@@ -271,9 +285,10 @@ class ReleaseHubActivity : AppCompatActivity() {
                     setPadding(0, dp(10), 0, dp(10))
                 }
                 fileListContainer.addView(empty, matchWrap())
+                onDone()
                 return@launch
             }
-            filtered.take(150).forEach { file ->
+            filtered.take(visibleLimit).forEach { file ->
                 val isFav = metadata.isFavorite(file.id)
                 val isVerified = metadata.verifiedAt(file.id) != null
                 val card = LinearLayout(this@ReleaseHubActivity).apply {
@@ -303,15 +318,17 @@ class ReleaseHubActivity : AppCompatActivity() {
                 card.addView(controls, matchWrap())
                 fileListContainer.addView(card, matchWrap().apply { topMargin = dp(8) })
             }
-            if (filtered.size > 150) {
+            if (filtered.size > visibleLimit) {
+                val left = filtered.size - visibleLimit
                 fileListContainer.addView(
-                    TextView(this@ReleaseHubActivity).apply {
-                        text = "Showing first 150 matches. Refine your search to see more."
-                        textSize = 12f
+                    smallButton("Show more ($left left)") {
+                        visibleLimit += PAGE_SIZE
+                        renderFiles()
                     },
                     matchWrap(),
                 )
             }
+            onDone()
         }
     }
 
@@ -1057,6 +1074,8 @@ class ReleaseHubActivity : AppCompatActivity() {
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 }
+
+private const val PAGE_SIZE = 150
 
 private class SimpleTextWatcher(private val changed: () -> Unit) : android.text.TextWatcher {
     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
