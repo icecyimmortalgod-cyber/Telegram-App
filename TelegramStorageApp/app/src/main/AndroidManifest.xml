@@ -177,6 +177,11 @@
             android:parentActivityName=".ui.main.MainActivity" />
 
         <activity
+            android:name=".ui.favourites.FavouritesActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
+
+        <activity
             android:name=".ui.trash.TrashActivity"
             android:exported="false"
             android:theme="@style/AppTheme"

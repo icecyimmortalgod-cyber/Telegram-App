@@ -464,7 +464,7 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(this, cls).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 
-    /** Bottom bar. Dust stays one tap away on the header's sparkle button and the home card. */
+    /** Bottom bar: Home (this screen), Cloud (Storage), Calendar and Settings. Dust stays one tap away on the home card. */
     private fun setupBottomBar() {
         binding.bottomBar.root.source = binding.blurSource
         setupBottomNav(binding.bottomBar, Tab.HOME) {
@@ -508,7 +508,7 @@ class MainActivity : AppCompatActivity() {
         home.refresh() // the dust time may have changed, so the dust numbers are rebuilt
     }
 
-    /** The dust button and the card's Review button: that category's file list with the Dusty filter on, on the category with the most dust. */
+    /** The card's Review button: that category's file list with the Dusty filter on, on the category with the most dust. */
     private fun reviewDust() {
         lifecycleScope.launch {
             val category = homeCardViewModel.review()
@@ -525,7 +525,7 @@ class MainActivity : AppCompatActivity() {
     private val folders = mutableMapOf<FileCategory, GlassFolderView>()
 
     private fun setupHeaderAndSearch() {
-        Glass.apply(binding.dustButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
+        Glass.apply(binding.favouritesButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
         Glass.apply(binding.searchBar, 23f) // a full pill (46dp tall)
         Glass.apply(binding.storageCard, 22f)
         binding.storageCard.clipToOutline = true
@@ -533,7 +533,9 @@ class MainActivity : AppCompatActivity() {
         binding.dustCard.clipToOutline = true
         binding.dustCard.setOnClickListener { reviewDust() }
         binding.categoriesSeeAll.setOnClickListener { showFolders() }
-        binding.dustButton.setOnClickListener { reviewDust() }
+        binding.favouritesButton.setOnClickListener {
+            startActivity(Intent(this, com.example.telegramstorage.ui.favourites.FavouritesActivity::class.java))
+        }
         binding.storageCard.setOnClickListener { launchNavActivity(StorageActivity::class.java) }
 
         if (binding.searchInput.text.isNullOrEmpty() && search.query.value.isNotEmpty()) {
@@ -740,8 +742,12 @@ class MainActivity : AppCompatActivity() {
         val popup = PopupMenu(this, anchor)
         popup.menuInflater.inflate(R.menu.recent_item_menu, popup.menu)
         popup.menu.findItem(R.id.action_keep).setTitle(if (file.keepForever) R.string.recent_unkeep else R.string.selection_keep)
+        if (com.example.telegramstorage.data.Favourites.contains(this, file)) {
+            popup.menu.findItem(R.id.action_favourite).setTitle(R.string.favourite_remove)
+        }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_favourite -> com.example.telegramstorage.data.Favourites.toggle(this, file)
                 R.id.action_download -> downloadFile(file)
                 R.id.action_share_file -> shareFile(file)
                 R.id.action_keep -> viewModel.toggleKeepForever(listOf(file))

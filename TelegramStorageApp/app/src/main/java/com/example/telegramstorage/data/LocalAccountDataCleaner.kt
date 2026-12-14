@@ -31,6 +31,7 @@ class LocalAccountDataCleaner @Inject constructor(
         context.getSharedPreferences(PREFS_CHANNELS, Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences(PREFS_SYNC, Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences(PREFS_ACCOUNT, Context.MODE_PRIVATE).edit().clear().commit()
+        Favourites.clear(context)
         recycleBin.clearAll()
         releaseMetadata.clearAll()
         linkShares.clearLocal()

@@ -12,7 +12,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -28,7 +27,6 @@ import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.release.DeviceRiskScanner
 import com.example.telegramstorage.security.AppLock
 import com.example.telegramstorage.ui.applySystemBarInsets
-import com.example.telegramstorage.ui.displayText
 import com.example.telegramstorage.vault.VaultFileService
 import com.example.telegramstorage.vault.VaultKeyManager
 import com.example.telegramstorage.vault.VaultLockState
@@ -42,6 +40,7 @@ import com.example.telegramstorage.vault.panic.VaultPanicTrigger
 import com.example.telegramstorage.vault.panic.VaultTempFileLockWatcher
 import com.example.telegramstorage.vault.secureVaultWindow
 import com.google.android.material.button.MaterialButton
+import com.example.telegramstorage.vault.service.VaultImportRunner
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -58,6 +57,7 @@ class VaultBrowserActivity : AppCompatActivity() {
     @Inject lateinit var fileService: VaultFileService
     @Inject lateinit var panicTrigger: VaultPanicTrigger
     @Inject lateinit var tempFileLockWatcher: VaultTempFileLockWatcher
+    @Inject lateinit var imports: VaultImportRunner
 
     private lateinit var list: LinearLayout
     private var addButton: MaterialButton? = null
@@ -70,7 +70,7 @@ class VaultBrowserActivity : AppCompatActivity() {
     }
     private val pickPrivateFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@registerForActivityResult
-        importPrivateFiles(uris)
+        imports.add(uris)
     }
     private var observing = false
     private var shakeSensor: ShakeSensor? = null
@@ -98,56 +98,6 @@ class VaultBrowserActivity : AppCompatActivity() {
         AppLock.expectReturn()
         VaultAutoLock.expectReturn()
         pickPrivateFiles.launch(arrayOf("*/*"))
-    }
-
-    private fun importPrivateFiles(uris: List<Uri>) {
-        val btn = addButton
-        btn?.isEnabled = false
-        btn?.text = "Encrypting ${uris.size} ${if (uris.size == 1) "file" else "files"}…"
-        lifecycleScope.launch {
-            var added = 0
-            var failed = 0
-            var lastReason: String? = null
-            for (uri in uris) {
-                val displayName = resolveDisplayName(uri)
-                val mime = contentResolver.getType(uri)
-                val category = FileCategory.fromMimeType(mime).let { detected ->
-                    if (detected == FileCategory.OTHER) FileCategory.fromExtension(displayName) else detected
-                }
-                val result = runCatching {
-                    fileService.protect(uri, category, displayName, hideOriginal = false)
-                }
-                result.exceptionOrNull()?.let { e ->
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    android.util.Log.w("VaultUpload", "Protect failed", e)
-                    lastReason = e.displayText().resolve(this@VaultBrowserActivity)
-                }
-                if (result.isSuccess) added += 1 else failed += 1
-            }
-            btn?.isEnabled = true
-            btn?.text = "+ Add private file to Vault"
-            val msg = when {
-                added > 0 && failed == 0 ->
-                    "Encrypted & added $added ${if (added == 1) "file" else "files"} to Vault"
-                added > 0 && failed > 0 ->
-                    "Added $added to Vault ($failed could not be encrypted)"
-                else -> "Could not add selected files to Vault."
-            } + (lastReason?.let { "\nReason: $it" } ?: "")
-            Toast.makeText(this@VaultBrowserActivity, msg, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun resolveDisplayName(uri: Uri): String {
-        runCatching {
-            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val name = cursor.getString(0)?.trim()
-                    if (!name.isNullOrEmpty()) return name
-                }
-            }
-        }
-        return uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null }
-            ?: "private_file_${System.currentTimeMillis()}"
     }
 
     private fun showVault() {
@@ -232,6 +182,23 @@ class VaultBrowserActivity : AppCompatActivity() {
             },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(24) },
         )
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                imports.status.collect { status ->
+                    val busy = status.pending > 0
+                    addBtn.isEnabled = !busy
+                    addBtn.text = if (busy) "Encrypting ${status.pending} ${if (status.pending == 1) "file" else "files"}…"
+                    else "+ Add private file to Vault"
+                    // A screen timeout would lock the vault in the middle of an upload.
+                    addBtn.keepScreenOn = busy
+                    status.message?.let {
+                        Toast.makeText(this@VaultBrowserActivity, it, Toast.LENGTH_LONG).show()
+                        imports.messageShown()
+                    }
+                }
+            }
+        }
 
         if (pendingAutoPick) {
             pendingAutoPick = false

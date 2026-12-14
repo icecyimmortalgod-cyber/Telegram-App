@@ -105,7 +105,10 @@ class LiquidBackground(private val palette: Int, private val density: Float) : D
             activity.recreate()
         }
 
-        override fun onActivityStarted(activity: Activity) {
+        override fun onActivityStarted(activity: Activity) = apply(activity)
+
+        // Also set on creation, before the first frame, so the theme background is never swapped in view.
+        private fun apply(activity: Activity) {
             if (activity.javaClass.simpleName.contains("Viewer")) return // viewers stay plain
             val index = selected(activity)
             if (live[activity]?.palette == index) return
@@ -115,7 +118,7 @@ class LiquidBackground(private val palette: Int, private val density: Float) : D
         }
 
         override fun onActivityStopped(activity: Activity) = Unit
-        override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+        override fun onActivityCreated(activity: Activity, state: Bundle?) = apply(activity)
         override fun onActivityResumed(activity: Activity) = Unit
         override fun onActivityPaused(activity: Activity) = Unit
         override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit

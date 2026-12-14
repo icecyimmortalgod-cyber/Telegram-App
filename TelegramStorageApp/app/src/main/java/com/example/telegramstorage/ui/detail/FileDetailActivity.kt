@@ -74,6 +74,12 @@ class FileDetailActivity : AppCompatActivity() {
         binding.moreButton.setOnClickListener { showMoreMenu(it) }
         binding.shareButton.setOnClickListener { file?.let { shareFile(it) } }
         binding.editChannelButton.setOnClickListener { file?.let { chooseChannel(it) } }
+        binding.favouriteButton.setOnClickListener {
+            file?.let { f ->
+                com.example.telegramstorage.data.Favourites.toggle(this, f)
+                renderFavourite(f)
+            }
+        }
         binding.deleteButton.setOnClickListener { file?.let { confirmDelete(it) } }
         binding.copyHashButton.setOnClickListener { copyHash() }
 
@@ -195,6 +201,7 @@ class FileDetailActivity : AppCompatActivity() {
         val popup = PopupMenu(this, anchor)
         popup.menuInflater.inflate(R.menu.recent_item_menu, popup.menu)
         popup.menu.findItem(R.id.action_keep).setTitle(if (f.keepForever) R.string.recent_unkeep else R.string.selection_keep)
+        popup.menu.removeItem(R.id.action_favourite) // the star in the header does this here
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_download -> download(openAfter = false)
@@ -407,6 +414,7 @@ class FileDetailActivity : AppCompatActivity() {
         binding.detailKind.text = getString(R.string.detail_in_channel, getString(kind), f.category.label(resources))
         showPreview(f)
         renderChips(f)
+        renderFavourite(f)
         bindStats(f)
 
         val fmt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
@@ -419,6 +427,12 @@ class FileDetailActivity : AppCompatActivity() {
     }
 
     /** Chips under the name: extension, size, and that it is stored in Telegram (plus "Kept forever"). */
+    private fun renderFavourite(f: TelegramFile) {
+        val on = com.example.telegramstorage.data.Favourites.contains(this, f)
+        binding.favouriteButton.setImageResource(if (on) R.drawable.ic_star_filled else R.drawable.ic_line_star)
+        binding.favouriteButton.contentDescription = getString(if (on) R.string.favourite_remove else R.string.favourite_add)
+    }
+
     private fun renderChips(f: TelegramFile) {
         val row = binding.chipRow
         row.removeAllViews()

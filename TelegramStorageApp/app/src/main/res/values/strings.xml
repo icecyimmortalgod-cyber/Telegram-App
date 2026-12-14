@@ -501,4 +501,8 @@
     <string name="settings_library">Library</string>
     <string name="settings_security_heading">Security</string>
     <string name="settings_account">Account</string>
+    <string name="favourites_title">Favourites</string>
+    <string name="favourites_empty">No favourites yet. Open a file and tap the star.</string>
+    <string name="favourite_add">Add to favourites</string>
+    <string name="favourite_remove">Remove from favourites</string>
 </resources>
