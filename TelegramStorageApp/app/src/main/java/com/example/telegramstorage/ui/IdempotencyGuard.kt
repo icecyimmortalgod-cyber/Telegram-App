@@ -14,8 +14,9 @@ object IdempotencyGuard {
     /**
      * Executes [block] only if [key] is not currently within [windowMs] of a prior invocation.
      * Returns `true` if executed, `false` if deduplicated.
+     * [block] may be omitted to use the result as a plain guard check.
      */
-    fun runOnce(key: String, windowMs: Long = 500L, block: () -> Unit): Boolean {
+    fun runOnce(key: String, windowMs: Long = 500L, block: () -> Unit = {}): Boolean {
         val now = SystemClock.elapsedRealtime()
         val prev = activeKeys[key]
         if (prev != null && now - prev < windowMs) {
