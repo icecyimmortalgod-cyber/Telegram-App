@@ -1,135 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bottom bar (ui-v2) with labels. The middle gap is for the raised upload button. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The floating glass pill, shared by Home and Calendar. The middle gap is for the upload button. -->
+<com.example.telegramstorage.ui.GlassBar xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@drawable/bg_bar_v2"
+    android:layout_height="@dimen/height_nav_pill"
     android:baselineAligned="false"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
 
-    <LinearLayout
-        android:id="@+id/navHome"
+    <FrameLayout
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:minHeight="64dp"
-        android:orientation="vertical">
+        android:layout_height="match_parent"
+        android:layout_weight="1">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:duplicateParentState="true"
-            android:importantForAccessibility="no"
+        <ImageButton
+            android:id="@+id/navHome"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_nav_item"
+            android:contentDescription="@string/cd_nav_home"
             android:src="@drawable/ic_line_home"
-            app:tint="@color/v2_nav_item" />
+            app:tint="@color/nav_pill_icon" />
+    </FrameLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:duplicateParentState="true"
-            android:maxLines="1"
-            android:text="@string/cd_nav_home"
-            android:textAppearance="@style/V2.Text.Label"
-            android:textColor="@color/v2_nav_item" />
-    </LinearLayout>
-    <LinearLayout
-        android:id="@+id/navStorage"
+    <FrameLayout
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:minHeight="64dp"
-        android:orientation="vertical">
+        android:layout_height="match_parent"
+        android:layout_weight="1">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:duplicateParentState="true"
-            android:importantForAccessibility="no"
+        <ImageButton
+            android:id="@+id/navFiles"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_nav_item"
+            android:contentDescription="@string/files_title"
+            android:src="@drawable/ic_line_folder"
+            app:tint="@color/nav_pill_icon" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <!-- Shown on Storage and Settings. Home and Files lay their own upload button (with its ring) over this slot. -->
+        <ImageButton
+            android:id="@+id/navUpload"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_nav_upload"
+            android:contentDescription="@string/cd_upload"
+            android:src="@drawable/ic_line_plus"
+            android:visibility="invisible"
+            app:tint="@color/pal_ink" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <ImageButton
+            android:id="@+id/navStorage"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_nav_item"
+            android:contentDescription="@string/cd_nav_storage"
             android:src="@drawable/ic_line_cloud"
-            app:tint="@color/v2_nav_item" />
+            app:tint="@color/nav_pill_icon" />
+    </FrameLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:duplicateParentState="true"
-            android:maxLines="1"
-            android:text="@string/nav_storage"
-            android:textAppearance="@style/V2.Text.Label"
-            android:textColor="@color/v2_nav_item" />
-    </LinearLayout>
-    <Space
-        android:layout_width="76dp"
-        android:layout_height="1dp" />
-
-    <LinearLayout
-        android:id="@+id/navCalendar"
+    <FrameLayout
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:minHeight="64dp"
-        android:orientation="vertical">
+        android:layout_height="match_parent"
+        android:layout_weight="1">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:duplicateParentState="true"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_line_calendar"
-            app:tint="@color/v2_nav_item" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:duplicateParentState="true"
-            android:maxLines="1"
-            android:text="@string/calendar_title"
-            android:textAppearance="@style/V2.Text.Label"
-            android:textColor="@color/v2_nav_item" />
-    </LinearLayout>
-    <LinearLayout
-        android:id="@+id/navAccount"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:minHeight="64dp"
-        android:orientation="vertical">
-
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:duplicateParentState="true"
-            android:importantForAccessibility="no"
+        <ImageButton
+            android:id="@+id/navAccount"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_nav_item"
+            android:contentDescription="@string/cd_settings"
             android:src="@drawable/ic_line_sliders"
-            app:tint="@color/v2_nav_item" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:duplicateParentState="true"
-            android:maxLines="1"
-            android:text="@string/nav_settings"
-            android:textAppearance="@style/V2.Text.Label"
-            android:textColor="@color/v2_nav_item" />
-    </LinearLayout>
-</LinearLayout>
+            app:tint="@color/nav_pill_icon" />
+    </FrameLayout>
+</com.example.telegramstorage.ui.GlassBar>

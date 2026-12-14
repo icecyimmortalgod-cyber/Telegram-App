@@ -10,6 +10,9 @@
         <item name="cornerSize">12dp</item>
     </style>
 
+    <string name="calendar_uploaded">Uploaded</string>
+    <string name="calendar_size">Size</string>
+    <string name="calendar_file_kind">● %1$s</string>
     <string name="calendar_title">Calendar</string>
     <string name="cd_nav_calendar">Calendar</string>
     <string name="calendar_pick_month">Choose month</string>
@@ -26,4 +29,8 @@
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d files</item>
     </plurals>
+    <string name="files_title">Files</string>
+    <string name="files_folders">Folders</string>
+    <string name="files_by_day">By day</string>
+    <string name="files_month_meta">%1$s, %2$s</string>
 </resources>

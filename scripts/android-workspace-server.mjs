@@ -59,26 +59,101 @@ function renderHtml() {
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Telegram Storage</title>
   <meta name="description" content="Your private cloud, powered by your own Telegram account. Browse categories, track dusty files, view storage &amp; calendar timelines, and protect files in an encrypted vault." />
   <meta property="og:title" content="Telegram Storage" />
   <meta property="og:description" content="Your private cloud, powered by your own Telegram account. Browse categories, track dusty files, view storage &amp; calendar timelines, and protect files in an encrypted vault." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="prefetch" href="/api/preflight" as="fetch" crossorigin />
+  <link rel="prefetch" href="/api/source/VaultJniBridge.kt" as="fetch" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/preview.css" />
+  <script type="speculationrules">
+    {
+      "prefetch": [
+        { "source": "list", "urls": ["/api/preflight", "/api/source/VaultJniBridge.kt", "/api/source/jni_bridge.rs"] }
+      ]
+    }
+  </script>
 </head>
 <body>
   <header class="topbar">
     <a href="#preview" class="brand-wordmark">Telegram Storage</a>
-    <nav class="topbar-nav" aria-label="Workspace navigation">
-      <a href="#preview" class="topbar-link active" data-nav="preview">App Preview</a>
-      <a href="#source" class="topbar-link" data-nav="source">VaultJniBridge</a>
-      <a href="#preflight" class="topbar-link" data-nav="preflight">Security Audit</a>
-      <a href="#build" class="topbar-link" data-nav="build">Build Commands</a>
+
+    <!-- Interactive Morphing Menu Bar + Safe-Triangle Submenu -->
+    <nav class="topbar-nav" id="topbar-nav" aria-label="Workspace navigation">
+      <div class="topbar-pill" id="topbar-pill" aria-hidden="true"></div>
+      <a href="#preview" class="topbar-link active" data-nav="preview">
+        <span>Preview</span>
+      </a>
+      <a href="#source" class="topbar-link" data-nav="source">
+        <span>VaultJniBridge</span>
+        <kbd class="kbd-hint">2</kbd>
+      </a>
+      <a href="#preflight" class="topbar-link" data-nav="preflight">
+        <span>Preflight</span>
+        <kbd class="kbd-hint">3</kbd>
+      </a>
+      <a href="#build" class="topbar-link" data-nav="build">
+        <span>Build</span>
+        <kbd class="kbd-hint">4</kbd>
+      </a>
+
+      <!-- Safe-Triangle Hover Menu -->
+      <div class="menu-dropdown-wrap" id="actions-menu-wrap">
+        <button type="button" class="topbar-link menu-trigger" id="actions-menu-trigger" aria-haspopup="true" aria-expanded="false">
+          <span>Actions</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="safe-menu-popover" id="safe-menu-popover" role="menu">
+          <button class="safe-menu-item has-sub" type="button" data-submenu="sub-upload" role="menuitem">
+            <span>Upload Route</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button class="safe-menu-item has-sub" type="button" data-submenu="sub-vault" role="menuitem">
+            <span>Vault &amp; Auth</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button class="safe-menu-item has-sub" type="button" data-submenu="sub-ux" role="menuitem">
+            <span>Motion &amp; UX Tools</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <!-- Submenu Flyout -->
+          <div class="safe-submenu" id="safe-submenu" role="menu">
+            <div class="submenu-group" data-sub="sub-upload">
+              <button class="safe-menu-item" type="button" data-cmd="upload-photo">Upload Photo (InputMessagePhoto)</button>
+              <button class="safe-menu-item" type="button" data-cmd="upload-video">Upload Video (InputMessageDocument)</button>
+              <button class="safe-menu-item" type="button" data-cmd="upload-vault">Encrypt to Private Vault (.enc)</button>
+            </div>
+            <div class="submenu-group" data-sub="sub-vault">
+              <button class="safe-menu-item" type="button" data-cmd="open-vault">Open Safe Dial</button>
+              <button class="safe-menu-item" type="button" data-cmd="open-otp">Verify OTP Autofill</button>
+              <button class="safe-menu-item" type="button" data-cmd="lock-vault">Lock Vault Now</button>
+            </div>
+            <div class="submenu-group" data-sub="sub-ux">
+              <button class="safe-menu-item" type="button" data-cmd="sync-swr">Simulate SWR Sync (Skeleton)</button>
+              <button class="safe-menu-item" type="button" data-cmd="toggle-triangle">Toggle Safe-Triangle Overlay</button>
+              <button class="safe-menu-item" type="button" data-cmd="open-cmd">Open Command Menu (⌘K)</button>
+            </div>
+          </div>
+          <svg class="safe-triangle-svg" id="safe-triangle-svg" aria-hidden="true">
+            <polygon id="safe-triangle-poly" points="0,0 0,0 0,0" />
+          </svg>
+        </div>
+      </div>
     </nav>
-    <button id="topbar-preflight-btn" class="primary-cta" type="button">Run Preflight</button>
+
+    <div class="topbar-actions">
+      <button id="cmd-open-btn" class="cmd-trigger-btn" type="button" aria-label="Open Command Menu">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Commands</span>
+        <kbd class="kbd-hint">⌘K</kbd>
+      </button>
+      <button id="topbar-preflight-btn" class="primary-cta" type="button">Run Preflight</button>
+    </div>
   </header>
 
   <main class="workspace">
@@ -91,6 +166,12 @@ function renderHtml() {
 
       <div class="phone-shell">
         <div class="phone-screen" id="phone-screen">
+          <!-- Predictive Back Edge Scrim + Visual Peel Indicator -->
+          <div class="predictive-back-edge" id="predictive-back-edge" aria-hidden="true"></div>
+          <div class="predictive-back-pill" id="predictive-back-pill" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg>
+          </div>
+
           <div class="android-status">
             <span class="tabular">9:41</span>
             <span class="camera-punch" aria-hidden="true"></span>
@@ -101,57 +182,68 @@ function renderHtml() {
           </div>
 
           <div class="app-bar">
-            <h2 id="app-bar-title" class="app-bar-title">Telegram Storage</h2>
-            <span id="app-bar-meta" class="app-bar-meta">Personal Cloud</span>
+            <div>
+              <h2 id="app-bar-title" class="app-bar-title">Telegram Storage</h2>
+              <span id="app-bar-meta" class="app-bar-meta">Personal Cloud</span>
+            </div>
+            <button id="sync-swr-btn" class="app-bar-action" type="button" title="Refresh channel cache (SWR)" aria-label="Refresh channel cache">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </button>
           </div>
 
-          <div class="screen-body">
+          <div class="screen-body" id="screen-body">
             <!-- TAB 1: HOME -->
             <div class="screen-tab active" data-tab="home">
               <div class="search-box">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6e7d96" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input id="home-search-input" type="search" placeholder="Search files or categories..." aria-label="Search files" />
+                <input id="home-search-input" type="search" placeholder="Search files or type 'vault'" aria-label="Search files" />
+                <button id="home-cmd-chip" class="search-kbd-chip" type="button" title="Command Menu (Ctrl+K)">⌘K</button>
               </div>
 
-              <div class="buddy-card">
-                <div class="buddy-top">
-                  <div>
-                    <h3 class="buddy-title">Personal Cloud Synced</h3>
-                    <p class="buddy-sub">Long-press + and drag thumb to upload standard or encrypted Vault files.</p>
+              <!-- Bento UI Motion Grid -->
+              <div class="bento-grid" id="bento-grid">
+                <div class="bento-card bento-hero squircle-card" data-bento-action="storage">
+                  <div class="bento-spotlight" aria-hidden="true"></div>
+                  <div class="bento-top">
+                    <div>
+                      <h3 class="buddy-title">Personal Cloud</h3>
+                      <p class="buddy-sub">Hold + and drag thumb to upload standard or Vault files.</p>
+                    </div>
+                    <span id="swr-sync-pill" class="swr-pill">Cached</span>
                   </div>
-                </div>
-                <div class="buddy-metrics">
-                  <div>
-                    <div id="buddy-file-count" class="metric-val tabular">6</div>
-                    <div class="metric-lbl">Cloud Files</div>
-                  </div>
-                  <div>
-                    <div id="buddy-size-total" class="metric-val tabular">285.4 MB</div>
-                    <div class="metric-lbl">Standard Size</div>
-                  </div>
-                  <div>
-                    <div id="buddy-vault-count" class="metric-val tabular">3</div>
-                    <div class="metric-lbl">Vault (.enc)</div>
+                  <div class="buddy-metrics">
+                    <div>
+                      <div id="buddy-file-count" class="metric-val tabular numeric-slot">6</div>
+                      <div class="metric-lbl">Files</div>
+                    </div>
+                    <div>
+                      <div id="buddy-size-total" class="metric-val tabular">285.4 MB</div>
+                      <div class="metric-lbl">Standard</div>
+                    </div>
+                    <div>
+                      <div id="buddy-vault-count" class="metric-val tabular numeric-slot">3</div>
+                      <div class="metric-lbl">Vault</div>
+                    </div>
                   </div>
                 </div>
               </div>
 
               <div class="section-label">
                 <span>Categories</span>
-                <span style="font-weight:400;color:var(--text-muted)">Tap to filter</span>
+                <span style="font-weight:400;color:var(--text-muted)">Bento Motion Grid</span>
               </div>
-              <div id="cat-grid" class="cat-grid"></div>
+              <div id="cat-grid" class="bento-cat-grid"></div>
 
               <div class="section-label">
                 <span>Recent Files</span>
-                <span style="font-weight:400;color:var(--text-muted)">TDLib Channel</span>
+                <button id="open-otp-btn" class="inline-text-btn" type="button">OTP Login Test</button>
               </div>
               <div id="home-file-list" class="file-list"></div>
             </div>
 
             <!-- TAB 2: STORAGE -->
             <div class="screen-tab" data-tab="storage">
-              <div class="storage-summary">
+              <div class="storage-summary squircle-card">
                 <div style="font-size:0.78rem;color:var(--text-secondary)">Total Telegram Storage</div>
                 <div id="storage-total-mb" class="storage-big tabular">0 MB</div>
                 <div id="storage-total-files" style="font-size:0.76rem;color:var(--text-muted);margin-top:2px">0 files</div>
@@ -160,13 +252,13 @@ function renderHtml() {
                 <button id="open-storage-analysis-btn" class="action-btn-full" type="button">Detailed Storage Analysis</button>
               </div>
 
-              <div class="storage-summary">
+              <div class="storage-summary squircle-card">
                 <div style="display:flex;align-items:center;justify-content:space-between">
                   <div>
                     <div style="font-size:0.84rem;font-weight:600">Local TDLib Preview Cache</div>
                     <div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px">Stored in noBackupFilesDir</div>
                   </div>
-                  <div id="storage-cache-mb" class="mono" style="font-weight:700">148 MB</div>
+                  <div id="storage-cache-mb" class="mono tabular" style="font-weight:700">148 MB</div>
                 </div>
                 <button id="clear-cache-btn" class="action-btn-secondary" type="button">Clear Preview Cache</button>
               </div>
@@ -177,7 +269,7 @@ function renderHtml() {
               <div id="vault-locked-view">
                 <div class="vault-header-row">
                   <span>2D Square Safe Dial</span>
-                  <span id="vault-combo-timer" class="mono">Timer 20s</span>
+                  <span id="vault-combo-timer" class="mono tabular numeric-timer">Timer 20s</span>
                 </div>
 
                 <div class="combo-slots" aria-label="Entered combination digits">
@@ -187,7 +279,7 @@ function renderHtml() {
                   <div class="combo-slot"></div>
                 </div>
 
-                <div class="safe-square" id="safe-square" aria-label="Rotate vault safe dial">
+                <div class="safe-square squircle-card" id="safe-square" aria-label="Rotate vault safe dial">
                   <span class="safe-bolt tl" aria-hidden="true"></span>
                   <span class="safe-bolt tr" aria-hidden="true"></span>
                   <span class="safe-bolt bl" aria-hidden="true"></span>
@@ -212,7 +304,7 @@ function renderHtml() {
               </div>
 
               <div id="vault-passphrase-view" style="display:none">
-                <div class="vault-passphrase-box">
+                <div class="vault-passphrase-box squircle-card">
                   <h3 style="margin:0 0 6px;font-size:0.95rem">Dial Timer Expired</h3>
                   <p style="margin:0;font-size:0.78rem;color:var(--text-secondary)">
                     Enter your master passphrase to derive the 256-bit key via Rust Argon2id (64 MiB, t=3, p=4).
@@ -226,7 +318,7 @@ function renderHtml() {
               <div id="vault-unlocked-view" style="display:none">
                 <div class="vault-header-row">
                   <span style="color:var(--accent-emerald);font-weight:600">Encrypted Vault Open</span>
-                  <span id="vault-autolock-label" class="mono">Auto-lock 1:00</span>
+                  <span id="vault-autolock-label" class="mono tabular numeric-timer">Auto-lock 1:00</span>
                 </div>
 
                 <div class="vault-controls-row">
@@ -248,7 +340,7 @@ function renderHtml() {
 
             <!-- TAB 4: SETTINGS -->
             <div class="screen-tab" data-tab="settings">
-              <div class="setting-group">
+              <div class="setting-group squircle-card">
                 <div class="setting-row">
                   <div>
                     <div class="setting-title">Auto-Lock Timer</div>
@@ -262,8 +354,8 @@ function renderHtml() {
                 </div>
                 <div class="setting-row">
                   <div>
-                    <div class="setting-title">Dial Sound &amp; Haptic Ticks</div>
-                    <div class="setting-desc">Mechanical feedback on safe dial alignment</div>
+                    <div class="setting-title">Dial Sound &amp; Haptics</div>
+                    <div class="setting-desc">Tactile clicks and Web Vibration feedback</div>
                   </div>
                   <button id="toggle-sound-ticks" class="toggle-switch on" type="button" aria-label="Toggle dial sound ticks"></button>
                 </div>
@@ -276,7 +368,7 @@ function renderHtml() {
                 </div>
               </div>
 
-              <div class="setting-group">
+              <div class="setting-group squircle-card">
                 <div class="setting-row">
                   <div>
                     <div class="setting-title">Screen Capture Protection</div>
@@ -329,10 +421,10 @@ function renderHtml() {
             </button>
           </div>
 
-          <!-- Detailed Storage Analysis Modal -->
+          <!-- Detailed Storage Analysis Swipeable Sheet -->
           <div id="storage-modal" class="phone-modal" role="dialog" aria-label="Detailed Storage Analysis">
-            <div class="phone-sheet">
-              <div class="sheet-handle"></div>
+            <div class="phone-sheet" data-swipe-sheet="storage-modal">
+              <div class="sheet-handle-hit" title="Drag down to dismiss"><div class="sheet-handle"></div></div>
               <div class="sheet-header">
                 <h3>Detailed Storage Analysis</h3>
                 <button id="close-storage-modal" class="sheet-close" type="button">Done</button>
@@ -346,19 +438,24 @@ function renderHtml() {
               </div>
               <div class="chart-block">
                 <h4>6-Month Usage Timeline (Standard vs Vault)</h4>
-                <div id="timeline-readout" class="mono" style="font-size:0.72rem;color:var(--text-secondary);margin-bottom:8px"></div>
+                <div id="timeline-readout" class="mono tabular" style="font-size:0.72rem;color:var(--text-secondary);margin-bottom:8px"></div>
                 <svg id="timeline-svg" width="100%" height="118" viewBox="0 0 310 118"></svg>
               </div>
             </div>
           </div>
 
-          <!-- Decrypted Vault File Secure Viewer Modal -->
+          <!-- Decrypted Vault / Media Preview Swipeable Sheet -->
           <div id="viewer-modal" class="phone-modal" role="dialog" aria-label="Decrypted Vault Viewer">
-            <div class="phone-sheet">
-              <div class="sheet-handle"></div>
+            <div class="phone-sheet" data-swipe-sheet="viewer-modal">
+              <div class="sheet-handle-hit" title="Drag down to dismiss"><div class="sheet-handle"></div></div>
               <div class="sheet-header">
                 <h3 id="viewer-title">Decrypted File</h3>
                 <button id="close-viewer-modal" class="sheet-close" type="button">Close &amp; Wipe</button>
+              </div>
+              <div class="blur-preview-box" id="viewer-blur-box">
+                <div class="blur-placeholder" id="viewer-blur-placeholder"></div>
+                <div class="blur-sharp-layer" id="viewer-sharp-layer"></div>
+                <span class="blur-badge mono" id="viewer-blur-badge">MiniThumb -> Full</span>
               </div>
               <div class="chart-block">
                 <h4>Authenticated Plaintext Preview (cacheDir/vault_temp/)</h4>
@@ -369,27 +466,62 @@ function renderHtml() {
             </div>
           </div>
 
-          <div id="phone-toast" class="phone-toast" role="status" aria-live="polite"></div>
+          <!-- One-Time Code Autofill Swipeable Sheet -->
+          <div id="otp-modal" class="phone-modal" role="dialog" aria-label="One-time code verification">
+            <div class="phone-sheet" data-swipe-sheet="otp-modal">
+              <div class="sheet-handle-hit" title="Drag down to dismiss"><div class="sheet-handle"></div></div>
+              <div class="sheet-header">
+                <h3>Enter Telegram Code</h3>
+                <button id="close-otp-modal" class="sheet-close" type="button">Close</button>
+              </div>
+              <p class="otp-sub">Supports SMS one-time-code autofill and clipboard paste. Try typing or pasting 5 digits.</p>
+              <div class="otp-wrap">
+                <div class="otp-boxes" id="otp-boxes" aria-hidden="true">
+                  <div class="otp-box active"></div>
+                  <div class="otp-box"></div>
+                  <div class="otp-box"></div>
+                  <div class="otp-box"></div>
+                  <div class="otp-box"></div>
+                </div>
+                <input id="otp-input" class="otp-hidden-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="5" aria-label="5-digit verification code" />
+              </div>
+              <div class="otp-footer">
+                <span id="otp-resend-timer" class="mono tabular numeric-timer">Resend in 30s</span>
+                <button id="otp-fill-demo-btn" class="inline-text-btn" type="button">Autofill 48261</button>
+              </div>
+            </div>
+          </div>
 
-          <!-- Bottom Navigation Bar -->
-          <nav class="bottom-tabs" aria-label="Android bottom navigation">
-            <button class="tab-btn active" data-tab="home" type="button">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-              <span>Home</span>
-            </button>
-            <button class="tab-btn" data-tab="storage" type="button">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
-              <span>Storage</span>
-            </button>
-            <button class="tab-btn" data-tab="vault" type="button">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <span>Vault</span>
-            </button>
-            <button class="tab-btn" data-tab="settings" type="button">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-              <span>Settings</span>
-            </button>
-          </nav>
+          <!-- Undo / Status Toast with NumericText Countdown -->
+          <div id="phone-toast" class="phone-toast" role="status" aria-live="polite">
+            <span id="phone-toast-msg"></span>
+            <span id="phone-toast-countdown" class="toast-countdown tabular" hidden></span>
+            <button id="phone-toast-undo" class="toast-undo-btn" type="button" hidden>Undo</button>
+          </div>
+
+          <!-- Interactive Floating Glass Pill Bottom Menu Bar + Gesture Safe Area -->
+          <div class="bottom-dock">
+            <nav class="bottom-tabs" id="bottom-tabs" aria-label="Android bottom navigation">
+              <div class="nav-pill-indicator" id="nav-pill-indicator" aria-hidden="true"></div>
+              <button class="tab-btn active" data-tab="home" type="button">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <span>Home</span>
+              </button>
+              <button class="tab-btn" data-tab="storage" type="button">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+                <span>Storage</span>
+              </button>
+              <button class="tab-btn" data-tab="vault" type="button">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Vault</span>
+              </button>
+              <button class="tab-btn" data-tab="settings" type="button">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Settings</span>
+              </button>
+            </nav>
+            <div class="gesture-home-bar" aria-hidden="true"><span></span></div>
+          </div>
         </div>
       </div>
     </section>
@@ -412,13 +544,13 @@ function renderHtml() {
         </div>
       </div>
 
-      <div class="panel-card">
+      <div class="panel-card squircle-card">
         <div class="panel-tabs">
           <div class="panel-seg" role="tablist">
-            <button class="panel-tab-btn active" data-inspector="trace" type="button">Live Bridge Trace</button>
-            <button class="panel-tab-btn" data-inspector="source" type="button">VaultJniBridge.kt</button>
-            <button class="panel-tab-btn" data-inspector="preflight" type="button">Security Preflight</button>
-            <button class="panel-tab-btn" data-inspector="build" type="button">Build Commands</button>
+            <button class="panel-tab-btn active" data-inspector="trace" type="button">Live Bridge Trace <kbd class="kbd-hint">1</kbd></button>
+            <button class="panel-tab-btn" data-inspector="source" type="button">VaultJniBridge.kt <kbd class="kbd-hint">2</kbd></button>
+            <button class="panel-tab-btn" data-inspector="preflight" type="button">Security Preflight <kbd class="kbd-hint">3</kbd></button>
+            <button class="panel-tab-btn" data-inspector="build" type="button">Build Commands <kbd class="kbd-hint">4</kbd></button>
           </div>
           <button id="run-bridge-verify-btn" class="subtle-btn" type="button">Run Bridge Trace</button>
         </div>
@@ -426,7 +558,7 @@ function renderHtml() {
         <!-- Inspector Tab 1: Live Bridge Trace -->
         <div class="inspector-view active" data-inspector="trace">
           <div class="trace-toolbar">
-            <p>Interact with the Android phone preview on the left to observe live <code>VaultJniBridge</code> zeroization and <code>Dispatchers.IO</code> dispatches.</p>
+            <p>Interact with the Android preview on the left to observe live <code>VaultJniBridge</code> zeroization, haptics, and idempotency keys.</p>
           </div>
           <div id="trace-list" class="trace-list"></div>
           <div class="guide-strip">
@@ -450,16 +582,26 @@ function renderHtml() {
               <button class="panel-tab-btn source-file-btn" data-file="RustVaultCrypto.kt" type="button">RustVaultCrypto.kt</button>
               <button class="panel-tab-btn source-file-btn" data-file="jni_bridge.rs" type="button">jni_bridge.rs</button>
             </div>
-            <button id="copy-source-btn" class="subtle-btn" type="button">Copy Code</button>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span id="source-swr-badge" class="swr-pill">Idle</span>
+              <button id="copy-source-btn" class="subtle-btn" type="button">Copy Code</button>
+            </div>
           </div>
           <div id="source-path-label" class="mono" style="font-size:0.75rem;color:var(--text-muted);margin-bottom:8px"></div>
+          <div id="source-skeleton" class="skeleton-stack" hidden>
+            <div class="skeleton-line w-80"></div>
+            <div class="skeleton-line w-95"></div>
+            <div class="skeleton-line w-65"></div>
+            <div class="skeleton-line w-90"></div>
+          </div>
           <pre id="source-code-block" class="code-viewer mono"></pre>
         </div>
 
         <!-- Inspector Tab 3: Live Security Preflight -->
         <div class="inspector-view" data-inspector="preflight">
           <div class="trace-toolbar">
-            <p id="preflight-summary" class="mono">Loading preflight verification…</p>
+            <p id="preflight-summary" class="mono tabular">Loading preflight verification…</p>
+            <span id="preflight-swr-badge" class="swr-pill">Idle</span>
           </div>
           <div style="overflow-x:auto">
             <table class="preflight-table">
@@ -495,6 +637,23 @@ python3 scripts/security-preflight.py
       </div>
     </section>
   </main>
+
+  <!-- Command Menu (Cmd+K / Ctrl+K) -->
+  <div id="cmd-backdrop" class="cmd-backdrop" hidden>
+    <div id="cmd-dialog" class="cmd-dialog squircle-card" role="dialog" aria-modal="true" aria-label="Command Menu">
+      <div class="cmd-input-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="cmd-search-input" type="text" placeholder="Type a command or file name…" autocomplete="off" />
+        <kbd class="kbd-hint">Esc</kbd>
+      </div>
+      <div id="cmd-list" class="cmd-list" role="listbox"></div>
+      <div class="cmd-footer">
+        <span><kbd class="kbd-hint">↑</kbd><kbd class="kbd-hint">↓</kbd> Navigate</span>
+        <span><kbd class="kbd-hint">↵</kbd> Run</span>
+        <span><kbd class="kbd-hint">Esc</kbd> Close</span>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="/preview-app.js"></script>
 </body>

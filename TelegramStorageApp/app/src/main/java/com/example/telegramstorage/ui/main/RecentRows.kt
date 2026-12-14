@@ -16,6 +16,8 @@ import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.databinding.ItemRecentBinding
+import com.example.telegramstorage.ui.Haptics
+import com.example.telegramstorage.ui.SkeletonDrawable
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -26,6 +28,9 @@ sealed class RecentItem {
 
     /** [percent] 0..100 while sending, -1 when not known yet. */
     data class Uploading(val name: String, val sizeBytes: Long, val percent: Int) : RecentItem()
+
+    /** Shimmer skeleton placeholder shown on cold start while Room loads. */
+    data class Skeleton(val index: Int) : RecentItem()
 }
 
 /** Whole calendar days from [dateMillis] to [nowMillis]: 0 = today, 1 = yesterday, negative = in the future. */
@@ -81,14 +86,24 @@ internal object RecentRow {
 
     private fun tile(b: ItemRecentBinding, c: FileCategory) {
         val ctx = b.root.context
+        b.recentIconTile.setBackgroundResource(R.drawable.bg_icon_tile)
         b.recentIconTile.backgroundTintList = ColorStateList.valueOf(ctx.getColor(tileBg(c)))
+        b.recentIcon.visibility = View.VISIBLE
         b.recentIcon.setImageResource(iconFor(c))
         b.recentIcon.imageTintList = ColorStateList.valueOf(ctx.getColor(tileIcon(c)))
+        b.recentName.background = null
+        b.recentMeta.background = null
     }
 
     fun bindPlaceholder(b: ItemRecentBinding) {
-        b.recentName.text = ""
-        b.recentMeta.text = ""
+        val d = b.root.resources.displayMetrics.density
+        b.recentIconTile.backgroundTintList = null
+        b.recentIconTile.background = SkeletonDrawable(10f * d)
+        b.recentIcon.visibility = View.INVISIBLE
+        b.recentName.text = "                "
+        b.recentName.background = SkeletonDrawable(6f * d)
+        b.recentMeta.text = "          "
+        b.recentMeta.background = SkeletonDrawable(5f * d)
         b.recentProgress.visibility = View.GONE
         b.ageChip.visibility = View.GONE
         b.kebab.visibility = View.INVISIBLE
@@ -116,9 +131,15 @@ internal object RecentRow {
         b.ageChip.visibility = if (chip != null) View.VISIBLE else View.GONE
 
         b.kebab.visibility = View.VISIBLE
-        b.kebab.setOnClickListener { onMenu(file, b.kebab) }
+        b.kebab.setOnClickListener {
+            Haptics.select(b.kebab)
+            onMenu(file, b.kebab)
+        }
         b.root.isClickable = true
-        b.root.setOnClickListener { onTap(file) }
+        b.root.setOnClickListener {
+            Haptics.tap(b.root)
+            onTap(file)
+        }
     }
 
     fun bindUploading(b: ItemRecentBinding, item: RecentItem.Uploading) {
@@ -164,6 +185,7 @@ internal class RecentAdapter(
         when (val item = getItem(position)) {
             is RecentItem.File -> RecentRow.bindFile(holder.b, item.file, onTap, onMenu)
             is RecentItem.Uploading -> RecentRow.bindUploading(holder.b, item)
+            is RecentItem.Skeleton -> RecentRow.bindPlaceholder(holder.b)
         }
     }
 
@@ -172,6 +194,7 @@ internal class RecentAdapter(
             override fun areItemsTheSame(a: RecentItem, b: RecentItem) = when {
                 a is RecentItem.File && b is RecentItem.File -> a.file.id == b.file.id
                 a is RecentItem.Uploading && b is RecentItem.Uploading -> true
+                a is RecentItem.Skeleton && b is RecentItem.Skeleton -> a.index == b.index
                 else -> false
             }
 

@@ -7,6 +7,11 @@
     android:layout_height="match_parent"
     tools:context=".ui.calendar.CalendarActivity">
 
+    <com.example.telegramstorage.ui.BlurSource
+        android:id="@+id/blurSource"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <LinearLayout
         android:id="@+id/contentColumn"
         android:layout_width="match_parent"
@@ -15,7 +20,6 @@
         android:paddingStart="@dimen/space_screen"
         android:paddingEnd="@dimen/space_screen">
 
-        <!-- Header: title, previous month, month picker, next month -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -30,67 +34,129 @@
                 android:accessibilityHeading="true"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/calendar_title"
+                android:text="@string/files_title"
                 android:textAppearance="@style/V2.Text.ScreenTitle"
                 tools:targetApi="p" />
-
-            <ImageButton
-                android:id="@+id/prevMonth"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/cd_calendar_prev"
-                android:src="@drawable/ic_chevron_left_v2"
-                app:tint="@color/v2_text" />
-
-            <LinearLayout
-                android:id="@+id/monthButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_month_v2"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:minWidth="96dp"
-                android:minHeight="48dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp">
-
-                <TextView
-                    android:id="@+id/monthLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:textAppearance="@style/V2.Text"
-                    tools:text="November" />
-            </LinearLayout>
-
-            <ImageButton
-                android:id="@+id/nextMonth"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/cd_calendar_next"
-                android:src="@drawable/ic_chevron_right_v2"
-                app:tint="@color/v2_text" />
         </LinearLayout>
 
-        <!-- Weekday names (filled in code, Monday first) -->
         <LinearLayout
-            android:id="@+id/weekdayRow"
+            android:id="@+id/modeSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_item"
-            android:orientation="horizontal" />
+            android:layout_marginBottom="12dp"
+            android:orientation="horizontal"
+            android:padding="4dp">
 
-        <!-- Month grid (rows filled in code) -->
+            <TextView
+                android:id="@+id/modeFolders"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/files_folders"
+                android:textAppearance="@style/V2.Text" />
+
+            <TextView
+                android:id="@+id/modeByDay"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/files_by_day"
+                android:textAppearance="@style/V2.Text" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/filesGrid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:visibility="gone" />
+
         <LinearLayout
-            android:id="@+id/monthGrid"
+            android:id="@+id/monthCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_gap"
-            android:orientation="vertical" />
+            android:orientation="vertical"
+            android:padding="10dp">
+
+            <!-- Header: title, previous month, month picker, next month -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
+                android:orientation="horizontal">
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <ImageButton
+                    android:id="@+id/prevMonth"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_calendar_prev"
+                    android:src="@drawable/ic_chevron_left_v2"
+                    app:tint="@color/v2_text" />
+
+                <LinearLayout
+                    android:id="@+id/monthButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_month_v2"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:minWidth="96dp"
+                    android:minHeight="48dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        android:id="@+id/monthLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:textAppearance="@style/V2.Text"
+                        tools:text="November" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/nextMonth"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_calendar_next"
+                    android:src="@drawable/ic_chevron_right_v2"
+                    app:tint="@color/v2_text" />
+            </LinearLayout>
+
+            <!-- Weekday names (filled in code, Monday first) -->
+            <LinearLayout
+                android:id="@+id/weekdayRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_item"
+                android:orientation="horizontal" />
+
+            <!-- Month grid (rows filled in code) -->
+            <LinearLayout
+                android:id="@+id/monthGrid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_gap"
+                android:orientation="vertical" />
+        </LinearLayout>
 
         <!-- Selected day: title, count, type chips and the files -->
         <LinearLayout
@@ -168,13 +234,15 @@
             </FrameLayout>
         </LinearLayout>
     </LinearLayout>
+    </com.example.telegramstorage.ui.BlurSource>
 
     <include
         android:id="@+id/bottomBar"
         layout="@layout/bar_v2"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom" />
+        android:layout_height="@dimen/height_nav_pill"
+        android:layout_gravity="bottom"
+        android:layout_margin="@dimen/nav_pill_margin" />
 
     <!-- The upload button, same size and ring as on Home; it takes you to Home with the upload fan open. -->
     <FrameLayout

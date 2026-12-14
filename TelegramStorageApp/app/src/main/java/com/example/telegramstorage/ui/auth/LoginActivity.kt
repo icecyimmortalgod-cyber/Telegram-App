@@ -1,5 +1,6 @@
 package com.example.telegramstorage.ui.auth
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -17,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.telegramstorage.R
 import com.example.telegramstorage.api.AuthState
+import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.databinding.ActivityLoginBinding
 import com.example.telegramstorage.ui.main.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
@@ -28,6 +30,7 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLoginBinding
     private val viewModel: AuthViewModel by viewModels()
     private var resetDialog: AlertDialog? = null
+    private var welcomePending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +42,9 @@ class LoginActivity : AppCompatActivity() {
         setContentView(binding.root)
         applyEdgeToEdgeInsets()
         bindInputErrorClearing()
+        // Only a real launch gets the welcome, not a redirect from another screen.
+        welcomePending = savedInstanceState?.getBoolean(STATE_WELCOME) ?: (intent.action == Intent.ACTION_MAIN)
+        setUpWelcome()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -125,7 +131,47 @@ class LoginActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_WELCOME, welcomePending)
+    }
+
+    private fun setUpWelcome() {
+        binding.welcomeArt.category = FileCategory.IMAGES
+        binding.welcomeArt.art = true
+        binding.welcomeOpen.setOnClickListener { dismissWelcome() }
+        showWelcome()
+        if (welcomePending) fadeIn(binding.welcomeOverlay)
+    }
+
+    private fun fadeIn(view: View) {
+        view.alpha = 0f
+        view.animate().alpha(1f).setDuration(250L).withLayer().start()
+    }
+
+    /** Sign-in is hidden, not covered, so only the window's animated background sits behind the welcome. */
+    private fun showWelcome() {
+        binding.welcomeOverlay.visibility = if (welcomePending) View.VISIBLE else View.GONE
+        binding.loginScrollView.visibility = if (welcomePending) View.INVISIBLE else View.VISIBLE
+    }
+
+    private fun dismissWelcome() {
+        welcomePending = false
+        showWelcome()
+        if (viewModel.authState.value is AuthState.Ready) openHome() else fadeIn(binding.loginScrollView)
+    }
+
     private fun applyEdgeToEdgeInsets() {
+        val overlay = binding.welcomeOverlay
+        val overlayLeft = overlay.paddingLeft
+        val overlayTop = overlay.paddingTop
+        val overlayRight = overlay.paddingRight
+        val overlayBottom = overlay.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(overlay) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(overlayLeft + bars.left, overlayTop + bars.top, overlayRight + bars.right, overlayBottom + bars.bottom)
+            insets
+        }
         val baseLeft = binding.loginScrollView.paddingLeft
         val baseTop = binding.loginScrollView.paddingTop
         val baseRight = binding.loginScrollView.paddingRight
@@ -160,14 +206,14 @@ class LoginActivity : AppCompatActivity() {
 
     /** Shows the error under the current step's field; a toast only when no field is on screen. */
     private fun showInlineOrToastError(msg: String) {
-        val field = when (viewModel.authState.value) {
-            is AuthState.WaitPhone -> binding.phoneLayout
-            is AuthState.WaitCode -> binding.codeLayout
-            is AuthState.WaitPassword -> binding.passwordLayout
-            is AuthState.NeedsApiCredentials -> binding.apiHashLayout
-            else -> null
+        // Set on each view by its own type: the code boxes are not a TextInputLayout.
+        when (viewModel.authState.value) {
+            is AuthState.WaitPhone -> binding.phoneLayout.error = msg
+            is AuthState.WaitCode -> binding.codeLayout.error = msg
+            is AuthState.WaitPassword -> binding.passwordLayout.error = msg
+            is AuthState.NeedsApiCredentials -> binding.apiHashLayout.error = msg
+            else -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
         }
-        if (field != null) field.error = msg else Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
     }
 
     private fun renderState(state: AuthState) {
@@ -189,7 +235,29 @@ class LoginActivity : AppCompatActivity() {
             }
             is AuthState.Failed -> showFailed(state)
         }
+        renderStep(state)
         applyBusyState(viewModel.inFlight.value, state)
+    }
+
+    /** The title and the four step dots follow the sign-in step. */
+    private fun renderStep(state: AuthState) {
+        val step = when (state) {
+            is AuthState.NeedsApiCredentials -> 1
+            is AuthState.WaitPhone -> 2
+            is AuthState.WaitCode -> 3
+            is AuthState.WaitPassword -> 4
+            else -> 0
+        }
+        binding.titleText.setText(
+            when (step) {
+                1 -> R.string.auth_title_connect
+                3 -> R.string.auth_title_verify
+                4 -> R.string.auth_title_password
+                else -> R.string.auth_title
+            }
+        )
+        binding.stepDots.visibility = if (step == 0) View.GONE else View.VISIBLE
+        for (i in 0 until binding.stepDots.childCount) binding.stepDots.getChildAt(i).isSelected = i < step
     }
 
     private fun applyBusyState(busy: Boolean, state: AuthState) {
@@ -300,7 +368,12 @@ class LoginActivity : AppCompatActivity() {
         binding.statusText.text = getString(R.string.auth_status_ready)
         binding.logoutButton.visibility = View.VISIBLE
 
-        // Proceed to the main storage screen.
+        // A signed-in user stays on the welcome until they tap its button.
+        if (!welcomePending) openHome()
+    }
+
+    private fun openHome() {
+        if (isFinishing) return
         startActivity(Intent(this, MainActivity::class.java))
         finish()
     }
@@ -308,12 +381,16 @@ class LoginActivity : AppCompatActivity() {
     /** The local database can't be opened (e.g. its key was lost): offer to wipe it and log in again. */
     private fun confirmReset() {
         if (isFinishing || isDestroyed || resetDialog?.isShowing == true) return
-        resetDialog = AlertDialog.Builder(this)
+        resetDialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.reset_title)
             .setMessage(R.string.reset_message)
             .setPositiveButton(R.string.reset_confirm) { _, _ -> viewModel.resetLocalData() }
             .setNegativeButton(android.R.string.cancel, null)
             .setOnDismissListener { resetDialog = null }
             .show()
+    }
+
+    private companion object {
+        const val STATE_WELCOME = "welcome_pending"
     }
 }

@@ -1,5 +1,10 @@
 package com.example.telegramstorage.ui.main
 
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -30,8 +35,11 @@ import com.example.telegramstorage.data.MonthBucket
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.databinding.FragmentCategoryBinding
+import com.example.telegramstorage.ui.Haptics
+import com.example.telegramstorage.ui.IdempotencyGuard
+import com.example.telegramstorage.ui.SkeletonDrawable
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Instant
 import java.time.LocalDate
@@ -169,32 +177,30 @@ class CategoryFragment : Fragment() {
         val files = adapter.selectedFiles()
         if (files.isEmpty()) return
         val targets = FileCategory.values().filter { it != category }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.move_dialog_title)
-            .setItems(targets.map { it.label(resources) }.toTypedArray()) { _, which ->
-                viewModel.moveFiles(files, targets[which])
-                actionMode?.finish()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        requireContext().showPickerSheet(
+            getString(R.string.move_dialog_title),
+            getString(R.string.move_dialog_message),
+            targets.map { requireContext().categoryItem(it) },
+        ) {
+            viewModel.moveFiles(files, targets[it])
+            actionMode?.finish()
+        }
     }
 
     private fun confirmDeleteSelected() {
         val files = adapter.selectedFiles()
         if (files.isEmpty()) return
-        val totalBytes = files.sumOf { it.fileSize.coerceAtLeast(0L) }
-        MaterialAlertDialogBuilder(requireContext())
-            .setMessage(
-                resources.getQuantityString(
-                    R.plurals.selection_delete_confirm_size, files.size, files.size,
-                    android.text.format.Formatter.formatShortFileSize(requireContext(), totalBytes),
-                ),
-            )
-            .setPositiveButton(R.string.detail_delete) { _, _ ->
-                viewModel.deleteFiles(files)
-                actionMode?.finish()
+        val key = "batch_delete:${files.joinToString(",") { it.id.toString() }}"
+        if (!IdempotencyGuard.runOnce(key)) return
+        Haptics.gestureStart(binding.root)
+        viewModel.deleteFiles(files, notify = false)
+        actionMode?.finish()
+        val msg = resources.getQuantityString(R.plurals.selection_deleted, files.size)
+        Snackbar.make(binding.root, msg, Snackbar.LENGTH_LONG)
+            .setAction(R.string.snackbar_undo) {
+                Haptics.confirm(binding.root)
+                viewModel.restoreFiles(files)
             }
-            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -350,7 +356,18 @@ class CategoryFragment : Fragment() {
         // The timeline only means something in date order.
         val months = if (spec.biggestFirst) emptyList() else viewModel.monthBuckets(spec)
         buckets = months
+        renderDustCard(spec.dustyOnly, months.sumOf { it.dusty }, counted = !spec.biggestFirst)
         _binding?.timelineRail?.setMonths(months.map { monthLabel(it.ym) }, IntArray(months.size) { months[it].dusty })
+    }
+
+    /** The summary above the dusty list; the empty state takes over when there is nothing dusty. */
+    private fun renderDustCard(dustyOnly: Boolean, count: Int, counted: Boolean) {
+        val b = _binding ?: return
+        b.dustCard.visibility = if (dustyOnly && (!counted || count > 0)) View.VISIBLE else View.GONE
+        b.dustTitle.text =
+            if (counted) resources.getQuantityString(R.plurals.dust_card_count, count, count)
+            else getString(R.string.dust_card_title)
+        b.dustHint.text = getString(R.string.dust_card_hint, DustPolicy.months(requireContext()))
     }
 
     private fun monthLabel(ym: String): String = try {
@@ -549,7 +566,10 @@ internal class FileAdapter(
         fun bindPlaceholder() {
             cancel()
             boundId = -1L
-            image.setImageDrawable(null)
+            val d = context.resources.displayMetrics.density
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) image.setRenderEffect(null)
+            image.alpha = 1f
+            image.setImageDrawable(SkeletonDrawable(12f * d))
             itemView.findViewById<View>(R.id.selectionBorder).visibility = View.GONE
             itemView.findViewById<View>(R.id.selectionCheck).visibility = View.GONE
             badge.visibility = View.GONE
@@ -569,20 +589,44 @@ internal class FileAdapter(
             badge.visibility = if (file.category == FileCategory.VIDEOS) View.VISIBLE else View.GONE
             showAge(file, ageChip)
             itemView.contentDescription = context.getString(R.string.cd_photo_thumbnail, file.fileName)
-            itemView.setOnClickListener { onTap(file) }
-            itemView.setOnLongClickListener { toggle(file); true }
+            itemView.setOnClickListener {
+                Haptics.tap(itemView)
+                onTap(file)
+            }
+            itemView.setOnLongClickListener {
+                Haptics.longPress(itemView)
+                toggle(file)
+                true
+            }
 
             val ready = loader.cached(file)
             if (ready != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) image.setRenderEffect(null)
+                image.alpha = 1f
                 image.setImageBitmap(ready)
                 return
             }
-            // Instant tiny preview, then the real thumbnail.
-            image.setImageBitmap(loader.mini(file))
+            // Instant blurred tiny preview, then smooth crossfade to the full thumbnail.
+            val mini = loader.mini(file)
+            if (mini != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    image.setRenderEffect(RenderEffect.createBlurEffect(12f, 12f, Shader.TileMode.CLAMP))
+                }
+                image.alpha = 0.85f
+                image.setImageBitmap(mini)
+            } else {
+                val d = context.resources.displayMetrics.density
+                image.setImageDrawable(SkeletonDrawable(12f * d))
+            }
             if (file.thumbFileId == null) return
             job = scope.launch {
                 val bmp = loader.load(file, thumbPx)
-                if (bmp != null && boundId == file.id) image.setImageBitmap(bmp)
+                if (bmp != null && boundId == file.id) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) image.setRenderEffect(null)
+                    image.setImageBitmap(bmp)
+                    image.alpha = 0.72f
+                    image.animate().alpha(1f).setDuration(180L).start()
+                }
             }
         }
 
@@ -599,8 +643,12 @@ internal class FileAdapter(
         private val ageChip: android.widget.TextView = view.findViewById(R.id.ageChip)
 
         fun bindPlaceholder() {
-            name.text = ""
-            meta.text = ""
+            val d = context.resources.displayMetrics.density
+            name.text = "                "
+            name.background = SkeletonDrawable(6f * d)
+            meta.text = "          "
+            meta.background = SkeletonDrawable(5f * d)
+            icon.setImageDrawable(SkeletonDrawable(8f * d))
             ageChip.visibility = View.GONE
             (itemView as? MaterialCardView)?.let {
                 it.isCheckable = false
@@ -611,6 +659,8 @@ internal class FileAdapter(
         }
 
         fun bind(file: TelegramFile) {
+            name.background = null
+            meta.background = null
             name.text = file.fileName
             showAge(file, ageChip)
             val size = android.text.format.Formatter.formatShortFileSize(context, file.fileSize.coerceAtLeast(0L))
@@ -625,8 +675,15 @@ internal class FileAdapter(
                     else -> R.drawable.ic_line_folder
                 },
             )
-            itemView.setOnClickListener { onTap(file) }
-            itemView.setOnLongClickListener { toggle(file); true }
+            itemView.setOnClickListener {
+                Haptics.tap(itemView)
+                onTap(file)
+            }
+            itemView.setOnLongClickListener {
+                Haptics.longPress(itemView)
+                toggle(file)
+                true
+            }
         }
     }
 

@@ -8,7 +8,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.telegramstorage.R
+import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.databinding.VaultDActivityUnlockBinding
+import com.example.telegramstorage.ui.Haptics
+import com.example.telegramstorage.ui.IdempotencyGuard
 import com.example.telegramstorage.ui.applySystemBarInsets
 import com.example.telegramstorage.vault.UnlockResult
 import com.example.telegramstorage.vault.VaultKeyManager
@@ -39,8 +42,18 @@ class VaultUnlockActivity : AppCompatActivity() {
         binding.vaultDPassphrase.hardenPassphraseInput()
         binding.vaultDPanicHint.visibility = if (keyManager.state.value == VaultLockState.PANICKED) View.VISIBLE else View.GONE
         binding.vaultDBiometricButton.isEnabled = keyManager.biometricAvailable()
-        binding.vaultDBiometricButton.setOnClickListener { biometricUnlock() }
-        binding.vaultDPassphraseButton.setOnClickListener { passphraseUnlock() }
+        Haptics.attachPressFeedback(binding.vaultDBiometricButton, downScale = 0.97f)
+        Haptics.attachPressFeedback(binding.vaultDPassphraseButton, downScale = 0.97f)
+        binding.vaultDBiometricButton.setOnClickListener {
+            if (IdempotencyGuard.runOnce("vault_biometric")) biometricUnlock()
+        }
+        binding.vaultDPassphraseButton.setOnClickListener {
+            if (IdempotencyGuard.runOnce("vault_passphrase")) passphraseUnlock()
+        }
+        binding.vaultDArt.category = FileCategory.PDFS // the design's green folder
+        binding.vaultDArt.locked = true
+        binding.vaultDArt.isClickable = false // the view makes itself clickable; here it is only art
+        binding.vaultDArt.isFocusable = false
     }
 
     override fun onStop() {
@@ -49,11 +62,13 @@ class VaultUnlockActivity : AppCompatActivity() {
     }
 
     private fun biometricUnlock() = lifecycleScope.launch {
+        binding.vaultDStatus.cancelCountdown()
         binding.vaultDStatus.text = ""
         binding.vaultDBiometricButton.isEnabled = false
         try {
             handle(keyManager.unlockWithBiometric(this@VaultUnlockActivity))
         } catch (_: Exception) {
+            Haptics.reject(binding.vaultDStatus)
             binding.vaultDStatus.text = getString(R.string.vault_d_unlock_failed)
         } finally {
             binding.vaultDBiometricButton.isEnabled = keyManager.biometricAvailable()
@@ -61,6 +76,7 @@ class VaultUnlockActivity : AppCompatActivity() {
     }
 
     private fun passphraseUnlock() = lifecycleScope.launch {
+        binding.vaultDStatus.cancelCountdown()
         val passText = binding.vaultDPassphrase.text
         val chars = CharArray(passText?.length ?: 0).also { if (passText != null) passText.getChars(0, passText.length, it, 0) }
         binding.vaultDPassphrase.text?.clear()
@@ -68,6 +84,7 @@ class VaultUnlockActivity : AppCompatActivity() {
         try {
             handle(keyManager.unlockWithPassphrase(chars))
         } catch (_: Exception) {
+            Haptics.reject(binding.vaultDStatus)
             binding.vaultDStatus.text = getString(R.string.vault_d_unlock_failed)
         } finally {
             chars.fill('\u0000')
@@ -90,16 +107,42 @@ class VaultUnlockActivity : AppCompatActivity() {
 
     private fun handle(result: UnlockResult) {
         when (result) {
-            UnlockResult.Success -> { setResult(RESULT_OK); finish() }
+            UnlockResult.Success -> {
+                Haptics.confirm(binding.root)
+                setResult(RESULT_OK)
+                finish()
+            }
             UnlockResult.WrongPassphrase -> {
+                Haptics.reject(binding.vaultDStatus)
                 binding.vaultDStatus.text = getString(R.string.vault_d_wrong_passphrase)
                 maybeTakeIntruderPhoto()
             }
-            UnlockResult.Cancelled -> binding.vaultDStatus.text = getString(R.string.vault_d_biometric_cancelled)
-            UnlockResult.BiometricUnavailable -> binding.vaultDStatus.text = getString(R.string.vault_d_biometric_unavailable)
-            UnlockResult.NotSetUp -> binding.vaultDStatus.text = getString(R.string.vault_d_not_setup)
-            is UnlockResult.Throttled -> binding.vaultDStatus.text = getString(R.string.vault_d_wait, (result.waitMs / 1000L).coerceAtLeast(1L))
-            is UnlockResult.Failure -> binding.vaultDStatus.text = result.message
+            UnlockResult.Cancelled -> {
+                Haptics.tap(binding.vaultDStatus)
+                binding.vaultDStatus.text = getString(R.string.vault_d_biometric_cancelled)
+            }
+            UnlockResult.BiometricUnavailable -> {
+                Haptics.reject(binding.vaultDStatus)
+                binding.vaultDStatus.text = getString(R.string.vault_d_biometric_unavailable)
+            }
+            UnlockResult.NotSetUp -> {
+                Haptics.reject(binding.vaultDStatus)
+                binding.vaultDStatus.text = getString(R.string.vault_d_not_setup)
+            }
+            is UnlockResult.Throttled -> {
+                Haptics.reject(binding.vaultDStatus)
+                val secs = (result.waitMs / 1000L).coerceAtLeast(1L).toInt()
+                binding.vaultDStatus.startCountdown(
+                    seconds = secs,
+                    formatter = { left ->
+                        if (left > 0) getString(R.string.vault_d_wait, left.toLong()) else ""
+                    },
+                )
+            }
+            is UnlockResult.Failure -> {
+                Haptics.reject(binding.vaultDStatus)
+                binding.vaultDStatus.text = result.message
+            }
         }
     }
 }

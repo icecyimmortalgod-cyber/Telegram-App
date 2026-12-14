@@ -591,6 +591,14 @@ class AuthService internal constructor(
 
     suspend fun logOut() {
         val job = scope.launch {
+            // Best effort: a failure or slow network must not stop the user logging out.
+            try {
+                withTimeoutOrNull(requestTimeoutMs) { accountDataCleaner.beforeLogout() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not remove shared files before logout (${e.javaClass.simpleName})")
+            }
             guarded {
                 loggingOut = true
                 try {

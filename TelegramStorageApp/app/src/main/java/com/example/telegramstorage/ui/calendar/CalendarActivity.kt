@@ -1,5 +1,13 @@
 package com.example.telegramstorage.ui.calendar
 
+import android.text.format.Formatter
+import com.example.telegramstorage.data.FileCategory
+import com.example.telegramstorage.ui.main.CategoryActivity
+import com.example.telegramstorage.ui.main.Tab
+import com.example.telegramstorage.ui.main.selectTab
+import com.example.telegramstorage.ui.main.openUploadOnHome
+import com.example.telegramstorage.ui.main.setupBottomNav
+import com.example.telegramstorage.ui.main.Glass
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
@@ -27,10 +35,9 @@ import com.example.telegramstorage.R
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.databinding.ActivityCalendarBinding
+import com.example.telegramstorage.ui.Haptics
 import com.example.telegramstorage.ui.detail.FileDetailActivity
 import com.example.telegramstorage.ui.main.MainActivity
-import com.example.telegramstorage.ui.settings.SettingsActivity
-import com.example.telegramstorage.ui.storage.StorageActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.DateFormatSymbols
@@ -58,6 +65,8 @@ class CalendarActivity : AppCompatActivity() {
 
     private lateinit var adapter: DayFilesAdapter
     private var shown: CalendarUiState? = null
+    private lateinit var filesAdapter: FilesAdapter
+    private var byDay = false
 
     private fun dp(value: Float) = (value * resources.displayMetrics.density).toInt()
 
@@ -65,15 +74,19 @@ class CalendarActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityCalendarBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        Glass.apply(binding.monthCard, 24f)
 
         applyInsets()
         setupHeader()
         setupWeekdays()
         setupList()
+        byDay = savedInstanceState?.getBoolean(STATE_BY_DAY) ?: false
+        setupFiles()
         setupBottomBar()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { viewModel.library.collect { renderLibrary(it) } }
                 viewModel.state.collect { render(it) }
             }
         }
@@ -85,28 +98,28 @@ class CalendarActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             binding.contentColumn.updatePadding(left = dp(16f) + bars.left, top = bars.top, right = dp(16f) + bars.right)
-            binding.bottomBar.root.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom)
-            insets
-        }
-        // The bar grows with the font size, so the list and the upload button follow its measured height.
-        binding.bottomBar.root.addOnLayoutChangeListener { bar, _, _, _, _, _, _, _, _ ->
-            bar.post {
-                if (binding.contentColumn.paddingBottom != bar.height + dp(8f)) {
-                    binding.contentColumn.updatePadding(bottom = bar.height + dp(8f))
-                }
-                val margin = bar.height - binding.uploadHost.height / 2
-                val current = (binding.uploadHost.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
-                if (current != margin) {
-                    binding.uploadHost.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = margin }
-                }
+            val pill = resources.getDimensionPixelSize(R.dimen.nav_pill_margin)
+            val height = resources.getDimensionPixelSize(R.dimen.height_nav_pill)
+            binding.bottomBar.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                leftMargin = pill + bars.left
+                rightMargin = pill + bars.right
+                bottomMargin = pill + bars.bottom
             }
+            binding.uploadHost.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = resources.getDimensionPixelSize(R.dimen.fab_host_bottom_margin) + bars.bottom
+            }
+            // The list runs under the glass bar; its end can still be scrolled above the upload button.
+            binding.dayList.updatePadding(bottom = height + pill + bars.bottom + dp(16f))
+            binding.dayEmpty.updatePadding(bottom = height + pill + bars.bottom)
+            binding.filesGrid.updatePadding(bottom = height + pill + bars.bottom + dp(16f))
+            insets
         }
     }
 
     private fun setupHeader() {
         binding.monthButton.setOnClickListener { shown?.let { pickMonth(it.month) } }
-        binding.prevMonth.setOnClickListener { shown?.let { viewModel.setMonth(it.month.minusMonths(1)) } }
-        binding.nextMonth.setOnClickListener { shown?.let { viewModel.setMonth(it.month.plusMonths(1)) } }
+        binding.prevMonth.setOnClickListener { shown?.let { Haptics.tick(binding.prevMonth); viewModel.setMonth(it.month.minusMonths(1)) } }
+        binding.nextMonth.setOnClickListener { shown?.let { Haptics.tick(binding.nextMonth); viewModel.setMonth(it.month.plusMonths(1)) } }
     }
 
     /** Mon..Sun, in the phone's language (the grid starts on Monday). */
@@ -146,15 +159,76 @@ class CalendarActivity : AppCompatActivity() {
         binding.dayList.itemAnimator = null
     }
 
-    /** Same bar as Home. Home and the upload button go to Home (the upload one with the fan open). */
+    /** Same bar as Home; the upload button goes to Home with the upload fan open. */
     private fun setupBottomBar() {
-        binding.bottomBar.navCalendar.isSelected = true
-        binding.bottomBar.navHome.setOnClickListener { startActivity(MainActivity.intent(this)) }
-        binding.bottomBar.navStorage.setOnClickListener { startActivity(Intent(this, StorageActivity::class.java)) }
-        binding.bottomBar.navCalendar.setOnClickListener { if (adapter.itemCount > 0) binding.dayList.smoothScrollToPosition(0) }
-        binding.bottomBar.navAccount.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        binding.bottomBar.root.source = binding.blurSource
+        setupBottomNav(binding.bottomBar, Tab.FILES) {
+            if (byDay) binding.dayList.scrollToPosition(0) else binding.filesGrid.smoothScrollToPosition(0)
+        }
         binding.uploadRing.setState(-1, false, false) // just the ring; uploads show their progress on Home
-        binding.uploadFab.setOnClickListener { startActivity(MainActivity.intent(this, openUpload = true)) }
+        binding.uploadFab.setOnClickListener { openUploadOnHome() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        selectTab(binding.bottomBar, Tab.FILES)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_BY_DAY, byDay)
+    }
+
+    /** The "Folders / By day" switch and the Folders view behind it. */
+    private fun setupFiles() {
+        filesAdapter = FilesAdapter(
+            loader = thumbnailLoader,
+            scope = lifecycleScope,
+            thumbPx = dp(128f),
+            onFolder = { startActivity(CategoryActivity.intent(this, it)) },
+            onTap = { openFile(it) },
+        )
+        val layoutManager = GridLayoutManager(this, FilesAdapter.SPANS)
+        layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int) = filesAdapter.spanSize(position)
+        }
+        binding.filesGrid.layoutManager = layoutManager
+        binding.filesGrid.adapter = filesAdapter
+        Glass.apply(binding.modeSwitch, 24f)
+        binding.modeFolders.setOnClickListener { showMode(false) }
+        binding.modeByDay.setOnClickListener { showMode(true) }
+        showMode(byDay)
+    }
+
+    private fun showMode(days: Boolean) {
+        byDay = days
+        binding.monthCard.visibility = if (days) View.VISIBLE else View.GONE
+        binding.dayCard.visibility = if (days) View.VISIBLE else View.GONE
+        binding.filesGrid.visibility = if (days) View.GONE else View.VISIBLE
+        for ((view, on) in listOf(binding.modeFolders to !days, binding.modeByDay to days)) {
+            view.isSelected = on
+            view.background = if (on) GradientDrawable().apply {
+                cornerRadius = dp(20f).toFloat()
+                setColor(getColor(R.color.warm_white))
+            } else null
+            view.setTextColor(getColor(if (on) R.color.pal_ink else R.color.v2_text))
+        }
+    }
+
+    private fun renderLibrary(library: FilesLibrary) {
+        val items = ArrayList<FilesItem>()
+        FileCategory.values().forEach { items += FilesItem.Folder(it, library.folders[it] ?: 0) }
+        val monthName = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())
+        library.months.forEach { (month, files) ->
+            val meta = getString(
+                R.string.files_month_meta,
+                resources.getQuantityString(R.plurals.storage_files, files.size, files.size),
+                Formatter.formatShortFileSize(this, files.sumOf { it.fileSize }),
+            )
+            items += FilesItem.Month(month.format(monthName), meta)
+            files.forEach { items += FilesItem.Photo(it) }
+        }
+        filesAdapter.submit(items)
     }
 
     private fun openFile(file: TelegramFile) {
@@ -173,7 +247,7 @@ class CalendarActivity : AppCompatActivity() {
         setArrowEnabled(binding.nextMonth, state.month < YearMonth.of(maxOf(state.today.year, state.month.year), 12))
         binding.monthButton.contentDescription = getString(R.string.cd_calendar_month, monthLabel(state.month, state.today))
 
-        if (previous == null || previous.month != state.month || previous.counts != state.counts ||
+        if (previous == null || previous.month != state.month || previous.counts != state.counts || previous.types != state.types ||
             previous.selected != state.selected || previous.today != state.today
         ) {
             renderGrid(state)
@@ -222,12 +296,19 @@ class CalendarActivity : AppCompatActivity() {
             when {
                 !cell.inMonth -> { setTextColor(getColor(R.color.v2_muted)); alpha = 0.45f }
                 isSelected -> {
-                    setTextColor(getColor(R.color.v2_on_accent))
-                    background = circle(getColor(R.color.v2_accent), null)
+                    setTextColor(getColor(R.color.pal_ink))
+                    background = circle(getColor(R.color.warm_white), null)
                 }
                 else -> {
                     setTextColor(getColor(R.color.v2_text))
-                    if (isToday) background = circle(null, getColor(R.color.v2_accent))
+                    background = DayRingDrawable(
+                        fraction = CalendarLogic.ringFraction(state.types[cell.date] ?: 0),
+                        track = 0x2BFFFFFF,
+                        arc = getColor(R.color.pal_peach),
+                        stroke = dp(2.5f).toFloat(),
+                    )
+                    if (isToday) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    if (isToday) setTextColor(getColor(R.color.pal_peach))
                 }
             }
         }
@@ -235,18 +316,6 @@ class CalendarActivity : AppCompatActivity() {
         return FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             addView(label)
-            if (cell.inMonth && count > 0) {
-                // A dot marks days with files; the cell's description says how many.
-                addView(
-                    View(this@CalendarActivity).apply {
-                        background = circle(getColor(R.color.v2_accent), null)
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    },
-                    FrameLayout.LayoutParams(dp(4f), dp(4f), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
-                        bottomMargin = dp(1f)
-                    },
-                )
-            }
             if (cell.inMonth) {
                 val date = cell.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))
                 contentDescription = if (count > 0) {
@@ -376,5 +445,6 @@ class CalendarActivity : AppCompatActivity() {
     private companion object {
         /** Photos are never dated before 1990 (see CaptureDate). */
         const val FIRST_YEAR = 1990
+        const val STATE_BY_DAY = "by_day"
     }
 }

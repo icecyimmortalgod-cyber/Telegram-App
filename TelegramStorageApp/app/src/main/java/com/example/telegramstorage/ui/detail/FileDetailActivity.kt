@@ -1,11 +1,17 @@
 package com.example.telegramstorage.ui.detail
 
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
+import com.example.telegramstorage.ui.shareFile
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -15,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -31,23 +38,23 @@ import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.data.messageLink
 import com.example.telegramstorage.databinding.ActivityFileDetailBinding
-import com.example.telegramstorage.share.SafeShareLogic
-import com.example.telegramstorage.share.SafeShareManager
+import com.example.telegramstorage.ui.Haptics
+import com.example.telegramstorage.ui.IdempotencyGuard
 import com.example.telegramstorage.ui.UiText
 import com.example.telegramstorage.ui.displayText
 import com.example.telegramstorage.ui.viewer.ViewerActivity
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.DateFormat
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.example.telegramstorage.share.SafeShareExpiryWorker
 
 @AndroidEntryPoint
 class FileDetailActivity : AppCompatActivity() {
@@ -69,8 +76,29 @@ class FileDetailActivity : AppCompatActivity() {
         setContentView(binding.root)
         applyInsets()
 
-        binding.backButton.setOnClickListener { finish() }
-        binding.moreButton.setOnClickListener { showMoreMenu(it) }
+        binding.backButton.setOnClickListener {
+            Haptics.tap(it)
+            finish()
+        }
+        binding.moreButton.setOnClickListener {
+            Haptics.tap(it)
+            showMoreMenu(it)
+        }
+        binding.shareButton.setOnClickListener {
+            Haptics.tap(it)
+            file?.let { shareFile(it) }
+        }
+        binding.editChannelButton.setOnClickListener {
+            Haptics.tap(it)
+            file?.let { chooseChannel(it) }
+        }
+        binding.favouriteButton.setOnClickListener {
+            file?.let { f ->
+                Haptics.select(it)
+                com.example.telegramstorage.data.Favourites.toggle(this, f)
+                renderFavourite(f)
+            }
+        }
         binding.deleteButton.setOnClickListener { file?.let { confirmDelete(it) } }
         binding.copyHashButton.setOnClickListener { copyHash() }
 
@@ -143,7 +171,11 @@ class FileDetailActivity : AppCompatActivity() {
             binding.detailPanel.updatePadding(bottom = panelBottom + bars.bottom)
             sheet.peekHeight = peekBase + bars.bottom
             binding.detailScroll.updatePadding(bottom = peekBase + bars.bottom) // the cards never hide behind the sheet
+            fillWithPreview()
             insets
+        }
+        binding.detailRoot.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) fillWithPreview()
         }
         binding.panelHandle.setOnClickListener {
             sheet.state = if (sheet.state == BottomSheetBehavior.STATE_EXPANDED) {
@@ -152,9 +184,19 @@ class FileDetailActivity : AppCompatActivity() {
                 BottomSheetBehavior.STATE_EXPANDED
             }
         }
-        // Back closes an open sheet first, then leaves the screen.
+        // Predictive back closes an expanded sheet smoothly, then leaves the screen.
         val closeSheet = object : OnBackPressedCallback(false) {
+            override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+                val shift = backEvent.progress.coerceIn(0f, 1f) * binding.detailPanel.height * 0.25f
+                binding.detailPanel.translationY = shift
+            }
+
+            override fun handleOnBackCancelled() {
+                binding.detailPanel.animate().translationY(0f).setDuration(150L).start()
+            }
+
             override fun handleOnBackPressed() {
+                binding.detailPanel.translationY = 0f
                 sheet.state = BottomSheetBehavior.STATE_COLLAPSED
             }
         }
@@ -162,10 +204,28 @@ class FileDetailActivity : AppCompatActivity() {
         sheet.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
             override fun onStateChanged(bottomSheet: View, newState: Int) {
                 closeSheet.isEnabled = newState == BottomSheetBehavior.STATE_EXPANDED
+                if (newState == BottomSheetBehavior.STATE_DRAGGING) Haptics.gestureStart(bottomSheet)
+                else if (newState == BottomSheetBehavior.STATE_COLLAPSED || newState == BottomSheetBehavior.STATE_EXPANDED) {
+                    Haptics.gestureEnd(bottomSheet)
+                }
             }
 
             override fun onSlide(bottomSheet: View, slideOffset: Float) = Unit
         })
+    }
+
+    /** The preview takes all the room above the sheet, so no empty band is left between them. */
+    private fun fillWithPreview() {
+        binding.detailRoot.post {
+            val density = resources.displayMetrics.density
+            val overlap = (24 * density).toInt() // runs under the sheet's rounded corners
+            val height = (binding.detailRoot.height - sheet.peekHeight + overlap).coerceAtLeast((240 * density).toInt())
+            val params = binding.detailPreview.layoutParams
+            if (params.height != height) {
+                params.height = height
+                binding.detailPreview.layoutParams = params
+            }
+        }
     }
 
     /** The "more" button: the same extra actions as a Home row (download, share link, keep forever, delete). */
@@ -174,27 +234,13 @@ class FileDetailActivity : AppCompatActivity() {
         val popup = PopupMenu(this, anchor)
         popup.menuInflater.inflate(R.menu.recent_item_menu, popup.menu)
         popup.menu.findItem(R.id.action_keep).setTitle(if (f.keepForever) R.string.recent_unkeep else R.string.selection_keep)
-        popup.menu.add(0, MENU_SAFE_SHARE, 100, R.string.safe_share_action)
+        popup.menu.removeItem(R.id.action_favourite) // the star in the header does this here
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_download -> download(openAfter = false)
-                R.id.action_share_link -> {
-                    val url = messageLink(f.channelId, f.messageId)
-                    if (url != null) {
-                        startActivity(
-                            Intent.createChooser(
-                                Intent(Intent.ACTION_SEND).setType("text/plain")
-                                    .putExtra(Intent.EXTRA_TEXT, url),
-                                getString(R.string.recent_share_link),
-                            ),
-                        )
-                    } else {
-                        Toast.makeText(this, R.string.detail_cannot_open, Toast.LENGTH_SHORT).show()
-                    }
-                }
+                R.id.action_share_file -> shareFile(f)
                 R.id.action_keep -> toggleKeep(f)
                 R.id.action_delete -> confirmDelete(f)
-                MENU_SAFE_SHARE -> showSafeShareDialog(f)
                 else -> return@setOnMenuItemClickListener false
             }
             true
@@ -202,84 +248,106 @@ class FileDetailActivity : AppCompatActivity() {
         popup.show()
     }
 
-    /** "Share safely": asks how long the temporary copy stays available, then hands it to the share sheet. */
-    private fun showSafeShareDialog(f: TelegramFile) {
-        val labels = arrayOf(
-            getString(R.string.safe_share_for_10m),
-            getString(R.string.safe_share_for_1h),
-            getString(R.string.safe_share_for_24h),
-        )
-        var choice = 1
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.safe_share_title)
-            .setMessage(getString(R.string.safe_share_dialog_message, f.fileName))
-            .setSingleChoiceItems(labels, choice) { _, which -> choice = which }
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.safe_share_confirm) { _, _ -> startSafeShare(f, SafeShareLogic.DURATIONS_MINUTES[choice]) }
-            .show()
-    }
-
-    private fun startSafeShare(f: TelegramFile, minutes: Long) {
-        Toast.makeText(this, R.string.safe_share_preparing, Toast.LENGTH_SHORT).show()
+    /** Optimistically updates UI state before DB write completes, rolling back on failure. */
+    private fun toggleKeep(f: TelegramFile) {
+        if (!IdempotencyGuard.runOnce("detail_keep:${f.id}")) return
+        val updated = f.copy(keepForever = !f.keepForever)
+        Haptics.select(binding.detailPanel)
+        file = updated
+        renderChips(updated)
         lifecycleScope.launch {
             try {
-                val location = repository.fetchForViewing(f)
-                val manager = SafeShareManager(applicationContext)
-                val (entry, uri) = withContext(Dispatchers.IO) {
-                    val input = repository.openLocal(location) ?: throw java.io.IOException("Cannot open $location")
-                    manager.create(input, f.fileName, minutes, stripDetails = true)
-                }
-                SafeShareExpiryWorker.schedule(applicationContext)
-                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(entry.name.substringAfterLast('.', "").lowercase()) ?: "*/*"
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = mime
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    clipData = ClipData.newRawUri(entry.name, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                startActivity(Intent.createChooser(send, getString(R.string.safe_share_chooser, entry.name)))
+                repository.setKeepForever(listOf(f), updated.keepForever)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Toast.makeText(this@FileDetailActivity, e.displayText().resolve(this@FileDetailActivity), Toast.LENGTH_LONG).show()
+                file = f
+                renderChips(f)
+                Toast.makeText(this@FileDetailActivity, e.displayText().resolve(this@FileDetailActivity), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    private fun toggleKeep(f: TelegramFile) {
-        lifecycleScope.launch {
-            repository.setKeepForever(listOf(f), !f.keepForever)
-            val updated = f.copy(keepForever = !f.keepForever)
-            file = updated
-            renderChips(updated)
-        }
+    private fun confirmDelete(f: TelegramFile) {
+        delete(f)
     }
 
-    private fun confirmDelete(f: TelegramFile) {
-        MaterialAlertDialogBuilder(this)
-            .setMessage(getString(R.string.detail_delete_confirm, f.fileName))
-            .setPositiveButton(R.string.detail_delete) { _, _ -> delete(f) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+    /** The Channel row's pencil: pick another category and move the file to that channel. */
+    private fun chooseChannel(f: TelegramFile) {
+        val targets = FileCategory.values().filter { it != f.category }
+        showPickerSheet(
+            getString(R.string.move_dialog_title),
+            getString(R.string.move_dialog_message),
+            targets.map { categoryItem(it) },
+        ) { moveTo(f, targets[it]) }
+    }
+
+    private fun moveTo(f: TelegramFile, target: FileCategory) {
+        if (!IdempotencyGuard.runOnce("detail_move:${f.id}:${target.name}")) return
+        setBusy(true)
+        lifecycleScope.launch {
+            try {
+                // The copy-then-delete must finish even if the screen is closed meanwhile.
+                val moved = withContext(NonCancellable) { repository.moveFiles(listOf(f), target) }
+                Haptics.confirm(binding.detailRoot)
+                Toast.makeText(
+                    this@FileDetailActivity,
+                    UiText.plural(R.plurals.selection_moved, moved).resolve(this@FileDetailActivity),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                finish() // the moved file is a new row, so this screen would show a stale one
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Haptics.reject(binding.detailRoot)
+                setBusy(false)
+                Toast.makeText(
+                    this@FileDetailActivity,
+                    UiText.of(R.string.selection_move_failed, e.displayText()).resolve(this@FileDetailActivity),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
     }
 
     private fun copyHash() {
         val hash = file?.contentHash ?: return
+        Haptics.tap(binding.copyHashButton)
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.detail_label_hash), hash))
         Toast.makeText(this, R.string.detail_hash_copied, Toast.LENGTH_SHORT).show()
     }
 
     private fun delete(f: TelegramFile) {
+        if (!IdempotencyGuard.runOnce("detail_delete:${f.id}")) return
+        Haptics.gestureStart(binding.detailRoot)
         setBusy(true)
         lifecycleScope.launch {
             try {
-                repository.moveToTrash(listOf(f))
-                Toast.makeText(this@FileDetailActivity, R.string.detail_deleted, Toast.LENGTH_SHORT).show()
-                finish() // the list updates itself: Room invalidates the paged query
+                withContext(NonCancellable) { repository.moveToTrash(listOf(f)) }
+                var undone = false
+                Snackbar.make(binding.detailRoot, R.string.detail_deleted, Snackbar.LENGTH_LONG)
+                    .setAction(R.string.snackbar_undo) {
+                        undone = true
+                        Haptics.confirm(binding.detailRoot)
+                        setBusy(false)
+                        lifecycleScope.launch {
+                            val match = withContext(Dispatchers.IO) {
+                                repository.trashItems().filter { it.file.id == f.id }
+                            }
+                            if (match.isNotEmpty()) repository.restoreFromTrash(match)
+                        }
+                    }
+                    .addCallback(object : Snackbar.Callback() {
+                        override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                            if (!undone && !isFinishing && !isDestroyed) finish()
+                        }
+                    })
+                    .show()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Haptics.reject(binding.detailRoot)
                 setBusy(false)
                 Toast.makeText(this@FileDetailActivity, e.displayText().resolve(this@FileDetailActivity), Toast.LENGTH_LONG).show()
             }
@@ -302,6 +370,8 @@ class FileDetailActivity : AppCompatActivity() {
 
     private fun download(openAfter: Boolean) {
         val f = file ?: return
+        if (!IdempotencyGuard.runOnce("detail_dl:${f.id}:$openAfter")) return
+        Haptics.tap(binding.downloadButton)
         awaitDownload(repository.startDownload(f), openAfter)
     }
 
@@ -398,6 +468,8 @@ class FileDetailActivity : AppCompatActivity() {
         // Already downloaded earlier? Remember the path so Open is instant.
         f.localPath?.takeIf { repository.isAvailable(it) }?.let { downloadedPath = it }
         binding.detailName.text = f.fileName
+        binding.detailFullName.text = f.fileName
+        binding.detailChannel.text = f.category.label(resources)
         val kind = when (f.category) {
             FileCategory.IMAGES -> R.string.detail_kind_image
             FileCategory.VIDEOS -> R.string.detail_kind_video
@@ -408,6 +480,7 @@ class FileDetailActivity : AppCompatActivity() {
         binding.detailKind.text = getString(R.string.detail_in_channel, getString(kind), f.category.label(resources))
         showPreview(f)
         renderChips(f)
+        renderFavourite(f)
         bindStats(f)
 
         val fmt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
@@ -420,6 +493,12 @@ class FileDetailActivity : AppCompatActivity() {
     }
 
     /** Chips under the name: extension, size, and that it is stored in Telegram (plus "Kept forever"). */
+    private fun renderFavourite(f: TelegramFile) {
+        val on = com.example.telegramstorage.data.Favourites.contains(this, f)
+        binding.favouriteButton.setImageResource(if (on) R.drawable.ic_star_filled else R.drawable.ic_line_star)
+        binding.favouriteButton.contentDescription = getString(if (on) R.string.favourite_remove else R.string.favourite_add)
+    }
+
     private fun renderChips(f: TelegramFile) {
         val row = binding.chipRow
         row.removeAllViews()
@@ -447,17 +526,13 @@ class FileDetailActivity : AppCompatActivity() {
         )
     }
 
-    /** The two stat cards: size, and resolution (a photo that is on the phone) or else the file type. */
+    /** The size row, and resolution (a photo that is on the phone) or else the file format. */
     private fun bindStats(f: TelegramFile) {
         binding.statSizeValue.text = android.text.format.Formatter.formatShortFileSize(this, f.fileSize)
-        binding.sizeRuler.tickColor = getColor(R.color.detail_ruler)
-        binding.sizeRuler.fraction = DetailFormat.sizeRuler(f.fileSize)
 
-        binding.secondRuler.tickColor = getColor(R.color.detail_ruler_dark)
-        // Until the original is known, show the type (no ruler).
+        // Until the original is known, show the file format.
         binding.statSecondLabel.setText(R.string.detail_stat_type)
         binding.statSecondValue.text = mimeFor()
-        binding.secondRuler.visibility = View.GONE
 
         val local = downloadedPath?.takeIf { f.category == FileCategory.IMAGES && repository.isAvailable(it) } ?: return
         lifecycleScope.launch {
@@ -469,13 +544,24 @@ class FileDetailActivity : AppCompatActivity() {
             if (size.first > 0 && size.second > 0) {
                 binding.statSecondLabel.setText(R.string.detail_stat_resolution)
                 binding.statSecondValue.text = getString(R.string.detail_resolution_value, size.first, size.second)
-                binding.secondRuler.fraction = DetailFormat.pixelsRuler(size.first, size.second)
-                binding.secondRuler.visibility = View.VISIBLE
             }
         }
     }
 
-    /** Big preview: the already-downloaded original if we have it, otherwise the small thumbnail. */
+    private fun showBitmap(bitmap: android.graphics.Bitmap, blurred: Boolean = false) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val effect = if (blurred) RenderEffect.createBlurEffect(18f, 18f, Shader.TileMode.CLAMP) else null
+            binding.fileThumbnail.setRenderEffect(effect)
+        }
+        binding.fileThumbnail.setImageBitmap(bitmap)
+        binding.detailBackdrop.setImageBitmap(bitmap)
+        if (!blurred) {
+            binding.fileThumbnail.alpha = 0.78f
+            binding.fileThumbnail.animate().alpha(1f).setDuration(200L).start()
+        }
+    }
+
+    /** Big preview: instant blurred mini-thumb placeholder, then crisp crossfade once loaded. */
     private fun showPreview(f: TelegramFile) {
         binding.detailPlay.visibility = if (f.category == FileCategory.VIDEOS) View.VISIBLE else View.GONE
         if (!f.isMedia) {
@@ -483,7 +569,7 @@ class FileDetailActivity : AppCompatActivity() {
             binding.fileThumbnail.scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
             return
         }
-        thumbnailLoader.mini(f)?.let { binding.fileThumbnail.setImageBitmap(it) }
+        thumbnailLoader.mini(f)?.let { showBitmap(it, blurred = true) }
         lifecycleScope.launch {
             val local = downloadedPath?.takeIf { f.category == FileCategory.IMAGES && repository.isAvailable(it) }
             val bmp = if (local != null) {
@@ -492,11 +578,8 @@ class FileDetailActivity : AppCompatActivity() {
                     repository.openLocal(local)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
                 }
             } else null
-            (bmp ?: thumbnailLoader.load(f, 640))?.let { binding.fileThumbnail.setImageBitmap(it) }
+            (bmp ?: thumbnailLoader.load(f, 640))?.let { showBitmap(it, blurred = false) }
         }
     }
 
 }
-
-/** Id of the "Share safely" entry added to the more-menu in code. */
-private const val MENU_SAFE_SHARE = 0x5AFE

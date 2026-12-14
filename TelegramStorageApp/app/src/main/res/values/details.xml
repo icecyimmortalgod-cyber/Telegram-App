@@ -22,18 +22,19 @@
     <color name="detail_accent">@color/pal_peach</color>
     <color name="detail_action_bg">#33151E2F</color>
 
-    <dimen name="detail_preview_size">76dp</dimen>
-    <dimen name="detail_card_min">84dp</dimen>
-    <dimen name="detail_peek">196dp</dimen>
+    <dimen name="detail_preview_height">440dp</dimen>
+    <dimen name="detail_peek">252dp</dimen>
 
     <style name="AppTheme.Details" parent="AppTheme.Edge">
         <item name="android:windowBackground">@color/detail_bg</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
-    <style name="App.Shape.Circle" parent="">
+    <style name="App.Shape.Hero" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">50%</item>
+        <item name="cornerSize">0dp</item>
+        <item name="cornerSizeBottomLeft">28dp</item>
+        <item name="cornerSizeBottomRight">28dp</item>
     </style>
 
     <!-- Action in the graphite panel: icon over a small label -->
@@ -41,7 +42,12 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:background">@drawable/bg_detail_tile</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:gravity">center</item>
@@ -54,21 +60,18 @@
     <style name="Detail.Row" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:background">@drawable/bg_detail_row</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:minHeight">48dp</item>
+        <item name="android:minHeight">68dp</item>
         <item name="android:orientation">horizontal</item>
-        <item name="android:paddingStart">12dp</item>
-        <item name="android:paddingEnd">4dp</item>
     </style>
     <style name="Detail.RowIcon" parent="">
-        <item name="android:layout_width">28dp</item>
-        <item name="android:layout_height">28dp</item>
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
         <item name="android:background">@drawable/bg_detail_row_icon</item>
     </style>
     <style name="Detail.RowIconImage" parent="">
-        <item name="android:layout_width">14dp</item>
-        <item name="android:layout_height">14dp</item>
+        <item name="android:layout_width">18dp</item>
+        <item name="android:layout_height">18dp</item>
         <item name="android:layout_gravity">center</item>
         <item name="android:importantForAccessibility">no</item>
         <item name="android:tint">@color/detail_text</item>
@@ -92,14 +95,12 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">@color/detail_text</item>
         <item name="android:textSize">14sp</item>
-        <item name="android:maxLines">1</item>
+        <item name="android:maxLines">2</item>
         <item name="android:ellipsize">end</item>
     </style>
     <style name="Detail.ActionIcon" parent="">
-        <item name="android:layout_width">40dp</item>
-        <item name="android:layout_height">40dp</item>
-        <item name="android:background">@drawable/bg_detail_action</item>
-        <item name="android:padding">11dp</item>
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
         <item name="android:importantForAccessibility">no</item>
         <item name="android:tint">@color/detail_text</item>
     </style>
@@ -123,7 +124,8 @@
     <string name="detail_kept">Kept forever</string>
     <string name="detail_stat_size">Size</string>
     <string name="detail_stat_resolution">Resolution</string>
-    <string name="detail_stat_type">Type</string>
+    <string name="detail_stat_type">File format</string>
+    <string name="detail_label_type">Type</string>
     <string name="detail_resolution_value">%1$d x %2$d</string>
     <string name="detail_info_title">Detailed information</string>
     <string name="detail_label_uploaded">Uploaded</string>

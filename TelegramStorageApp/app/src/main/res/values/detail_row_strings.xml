@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_row_full_name">Full name</string>
+    <string name="detail_row_channel">Channel</string>
+    <string name="detail_row_edit_channel">Move to another channel</string>
+    <string name="detail_row_share">Share</string>
+</resources>

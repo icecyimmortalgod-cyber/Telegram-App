@@ -40,7 +40,9 @@ object VaultAutoLock : Application.ActivityLifecycleCallbacks {
     private var registered = false
     private val handler = Handler(Looper.getMainLooper())
     private val tracker = AutoLockTracker { SystemClock.elapsedRealtime() }
-    private val lockRunnable = Runnable { lockNow() }
+    private var work = 0
+    private var lockDue = false
+    private val lockRunnable = Runnable { lockUnlessWorking() }
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_SCREEN_OFF) {
@@ -82,6 +84,23 @@ object VaultAutoLock : Application.ActivityLifecycleCallbacks {
      */
     fun expectReturn() = tracker.expectReturn()
 
+    /** A Vault upload is running: the inactivity lock waits for it. Call on the main thread. */
+    fun beginWork() {
+        work++
+    }
+
+    fun endWork() {
+        work = (work - 1).coerceAtLeast(0)
+        if (work == 0 && lockDue) {
+            lockDue = false
+            lockNow()
+        }
+    }
+
+    private fun lockUnlessWorking() {
+        if (work > 0) lockDue = true else lockNow()
+    }
+
     private fun prefs() = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun lockNow() {
@@ -95,13 +114,14 @@ object VaultAutoLock : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityStarted(activity: Activity) {
         handler.removeCallbacks(lockRunnable)
-        if (tracker.onActivityStarted(timeoutSeconds())) lockNow()
+        lockDue = false
+        if (tracker.onActivityStarted(timeoutSeconds())) lockUnlessWorking()
     }
 
     override fun onActivityStopped(activity: Activity) {
         val delayMs = tracker.onActivityStopped(activity.isChangingConfigurations, timeoutSeconds()) ?: return
         handler.removeCallbacks(lockRunnable)
-        if (delayMs <= 0L) lockNow() else handler.postDelayed(lockRunnable, delayMs)
+        if (delayMs <= 0L) lockUnlessWorking() else handler.postDelayed(lockRunnable, delayMs)
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit

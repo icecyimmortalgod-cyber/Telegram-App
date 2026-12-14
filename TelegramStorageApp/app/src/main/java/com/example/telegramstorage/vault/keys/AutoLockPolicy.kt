@@ -7,7 +7,7 @@ package com.example.telegramstorage.vault.keys
 internal object AutoLockPolicy {
     /** Choices for "Lock after", in seconds. 0 = as soon as the app is in the background. */
     val TIMEOUTS_SECONDS = intArrayOf(0, 30, 60, 300)
-    const val DEFAULT_TIMEOUT_S = 60
+    const val DEFAULT_TIMEOUT_S = 300
 
     /**
      * Leaving for the system file picker or a permission screen is not "leaving the app". If the app
