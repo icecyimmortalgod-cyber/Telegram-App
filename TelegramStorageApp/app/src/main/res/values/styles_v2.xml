@@ -13,8 +13,6 @@
         <item name="colorAccent">@color/v2_accent</item>
         <item name="android:colorBackground">@color/v2_bg</item>
         <item name="android:windowBackground">@drawable/bg_two_tone</item>
-        <!-- Tabs are separate activities: no window transition, so switching never flashes. -->
-        <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="s">#FF0B1613</item>
         <item name="colorSurface">@color/v2_card</item>
         <item name="colorOnSurface">@color/v2_text</item>

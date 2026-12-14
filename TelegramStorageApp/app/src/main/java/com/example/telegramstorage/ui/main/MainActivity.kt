@@ -61,7 +61,6 @@ import com.example.telegramstorage.net.NetworkPolicy
 import com.example.telegramstorage.security.AppLock
 import com.example.telegramstorage.ui.detail.FileDetailActivity
 import com.example.telegramstorage.ui.settings.SettingsActivity
-import com.example.telegramstorage.ui.storage.StorageActivity
 import com.example.telegramstorage.upload.UploadTracker
 import com.example.telegramstorage.vault.VaultRoutes
 import com.example.telegramstorage.vault.keys.VaultAutoLock
@@ -130,6 +129,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        setupBottomBar() // before the arc, so Back closes an open arc first
+
         // Thumb arc: tap or long-press + drag thumb to any file type or Private Vault.
         arc = UploadArc(
             activity = this,
@@ -141,7 +142,6 @@ class MainActivity : AppCompatActivity() {
             onPickPrivate = { startActivity(VaultRoutes.browser(this, pickPrivate = true)) },
         )
         setupUploadFabGesture()
-        setupBottomBar()
         openUploadIfAsked(intent)
 
         // Progress ring + chip around the plus, for every upload source.
@@ -457,11 +457,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun launchNavActivity(cls: Class<*>) {
+    private fun launchNavActivity(tab: Tab) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastNavLaunchAt < NAV_DEBOUNCE_MS) return
         lastNavLaunchAt = now
-        startActivity(Intent(this, cls).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        openTab(tab)
     }
 
     /** Bottom bar: Home (this screen), Cloud (Storage), Calendar and Settings. Dust stays one tap away on the home card. */
@@ -536,7 +536,7 @@ class MainActivity : AppCompatActivity() {
         binding.favouritesButton.setOnClickListener {
             startActivity(Intent(this, com.example.telegramstorage.ui.favourites.FavouritesActivity::class.java))
         }
-        binding.storageCard.setOnClickListener { launchNavActivity(StorageActivity::class.java) }
+        binding.storageCard.setOnClickListener { launchNavActivity(Tab.STORAGE) }
 
         if (binding.searchInput.text.isNullOrEmpty() && search.query.value.isNotEmpty()) {
             binding.searchInput.setText(search.query.value)

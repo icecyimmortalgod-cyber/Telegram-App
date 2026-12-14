@@ -5,6 +5,7 @@ import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.ui.main.CategoryActivity
 import com.example.telegramstorage.ui.main.Tab
 import com.example.telegramstorage.ui.main.selectTab
+import com.example.telegramstorage.ui.main.openUploadOnHome
 import com.example.telegramstorage.ui.main.setupBottomNav
 import com.example.telegramstorage.ui.main.Glass
 import android.content.Intent
@@ -164,7 +165,7 @@ class CalendarActivity : AppCompatActivity() {
             if (byDay) binding.dayList.scrollToPosition(0) else binding.filesGrid.smoothScrollToPosition(0)
         }
         binding.uploadRing.setState(-1, false, false) // just the ring; uploads show their progress on Home
-        binding.uploadFab.setOnClickListener { startActivity(MainActivity.intent(this, openUpload = true)) }
+        binding.uploadFab.setOnClickListener { openUploadOnHome() }
     }
 
     override fun onResume() {

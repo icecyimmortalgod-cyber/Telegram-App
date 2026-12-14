@@ -3,6 +3,9 @@ package com.example.telegramstorage.ui.main
 import android.app.Activity
 import android.content.Intent
 import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
+import com.example.telegramstorage.R
 import com.example.telegramstorage.databinding.BarV2Binding
 import com.example.telegramstorage.ui.calendar.CalendarActivity
 import com.example.telegramstorage.ui.settings.SettingsActivity
@@ -12,26 +15,37 @@ import com.example.telegramstorage.ui.storage.StorageActivity
 enum class Tab { HOME, FILES, STORAGE, SETTINGS }
 
 /**
- * Wires the bottom bar. The tabs never pile up: the stack is Home, plus at most one other tab on top of it.
+ * Wires the bottom bar. Each tab is created once and then kept: switching only brings it to the front, so
+ * nothing is rebuilt and scroll positions stay. Back on another tab goes Home; back on Home leaves the app.
  * Call [selectTab] from onResume so the circle is right after coming back.
  */
-fun Activity.setupBottomNav(bar: BarV2Binding, current: Tab, onReselect: () -> Unit = {}) {
-    fun go(tab: Tab) {
-        if (tab == current) return onReselect()
-        val intent = when (tab) {
-            Tab.HOME -> MainActivity.intent(this)
-            Tab.FILES -> Intent(this, CalendarActivity::class.java)
-            Tab.STORAGE -> Intent(this, StorageActivity::class.java)
-            Tab.SETTINGS -> Intent(this, SettingsActivity::class.java)
-        }.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        startActivity(intent)
-        if (current != Tab.HOME) finish()
-        noTransition()
-    }
+fun ComponentActivity.setupBottomNav(bar: BarV2Binding, current: Tab, onReselect: () -> Unit = {}) {
+    fun go(tab: Tab) = if (tab == current) onReselect() else openTab(tab)
     bar.navHome.setOnClickListener { go(Tab.HOME) }
     bar.navFiles.setOnClickListener { go(Tab.FILES) }
     bar.navStorage.setOnClickListener { go(Tab.STORAGE) }
     bar.navAccount.setOnClickListener { go(Tab.SETTINGS) }
+    onBackPressedDispatcher.addCallback(this) {
+        if (current == Tab.HOME) moveTaskToBack(true) else openTab(Tab.HOME)
+    }
+}
+
+/** Cross-fades to [tab], reusing its screen if it is already open. */
+fun Activity.openTab(tab: Tab) {
+    val screen = when (tab) {
+        Tab.HOME -> MainActivity::class.java
+        Tab.FILES -> CalendarActivity::class.java
+        Tab.STORAGE -> StorageActivity::class.java
+        Tab.SETTINGS -> SettingsActivity::class.java
+    }
+    startActivity(Intent(this, screen).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+    fade()
+}
+
+/** Opens Home with the upload sheet. */
+fun Activity.openUploadOnHome() {
+    startActivity(MainActivity.intent(this, openUpload = true))
+    fade()
 }
 
 fun selectTab(bar: BarV2Binding, tab: Tab) {
@@ -48,12 +62,9 @@ fun selectTab(bar: BarV2Binding, tab: Tab) {
 /** For Storage and Settings, which have no upload button of their own: it opens Home with the upload sheet. */
 fun Activity.showNavUpload(bar: BarV2Binding) {
     bar.navUpload.visibility = View.VISIBLE
-    bar.navUpload.setOnClickListener {
-        startActivity(MainActivity.intent(this, openUpload = true))
-        finish()
-    }
+    bar.navUpload.setOnClickListener { openUploadOnHome() }
 }
 
-/** Tabs swap in place, so the sliding circle is the only movement. */
+/** The new screen fades in over the old one, which stays fully drawn underneath, so nothing blinks. */
 @Suppress("DEPRECATION")
-private fun Activity.noTransition() = overridePendingTransition(0, 0)
+private fun Activity.fade() = overridePendingTransition(R.anim.tab_fade_in, R.anim.tab_hold)
