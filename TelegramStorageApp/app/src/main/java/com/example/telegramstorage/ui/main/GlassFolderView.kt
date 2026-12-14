@@ -13,6 +13,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.View
+import android.view.animation.PathInterpolator
 import androidx.core.graphics.ColorUtils
 import com.example.telegramstorage.data.FileCategory
 
@@ -134,10 +135,13 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
         setMeasuredDimension(width, width * 132 / 164)
     }
 
+    private val pressCurve = PathInterpolator(0.22f, 1.12f, 0.36f, 1f)
+
     override fun drawableStateChanged() {
         super.drawableStateChanged()
-        val scale = if (isPressed) 0.97f else 1f
-        animate().scaleX(scale).scaleY(scale).setDuration(120L).start()
+        val scale = if (isPressed) 0.96f else 1f
+        animate().cancel()
+        animate().scaleX(scale).scaleY(scale).setDuration(if (isPressed) 85L else 160L).setInterpolator(pressCurve).start()
         invalidate()
     }
 

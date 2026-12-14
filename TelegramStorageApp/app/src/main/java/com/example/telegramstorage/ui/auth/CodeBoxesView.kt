@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.example.telegramstorage.R
+import com.example.telegramstorage.ui.Haptics
 
 /**
  * The login code as separate digit boxes (the design's `.otp`).
@@ -33,6 +34,8 @@ class CodeBoxesView @JvmOverloads constructor(
     private var input: EditText? = null
     private var hasError = false
 
+    private var lastTypedCount = 0
+
     /** Error text under the boxes; null clears it. */
     var error: CharSequence?
         get() = errorText.text.takeIf { hasError }
@@ -40,6 +43,7 @@ class CodeBoxesView @JvmOverloads constructor(
             hasError = !value.isNullOrEmpty()
             errorText.text = value
             errorText.visibility = if (hasError) VISIBLE else GONE
+            if (hasError) Haptics.reject(this)
             refresh()
         }
 
@@ -114,6 +118,10 @@ class CodeBoxesView @JvmOverloads constructor(
     private fun refresh() {
         val field = input ?: return
         val typed = field.text?.length ?: 0
+        if (typed > lastTypedCount) {
+            if (typed >= DEFAULT_BOXES) Haptics.confirm(this) else Haptics.tick(this)
+        }
+        lastTypedCount = typed
         // Telegram codes are normally 5 digits; a longer code grows the row instead of being cut.
         ensureBoxes(maxOf(DEFAULT_BOXES, typed))
         val current = minOf(typed, boxes.size - 1)

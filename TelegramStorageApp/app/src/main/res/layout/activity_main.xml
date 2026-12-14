@@ -132,12 +132,13 @@
                             android:textAppearance="@style/Text.Body"
                             android:textColor="@color/peach_pale" />
 
-                        <TextView
+                        <com.example.telegramstorage.ui.NumericTextView
                             android:id="@+id/totalSize"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:fontFamily="@font/instrument_serif"
+                            android:fontFeatureSettings="tnum"
                             android:includeFontPadding="false"
                             android:text="0 B"
                             android:textColor="@color/ink"

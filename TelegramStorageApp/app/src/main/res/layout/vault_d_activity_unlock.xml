@@ -25,7 +25,9 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:breakStrategy="balanced"
             android:gravity="center"
+            android:hyphenationFrequency="none"
             android:text="@string/vault_d_unlock_title"
             android:textColor="@color/warm_white"
             android:textSize="26sp"
@@ -97,7 +99,7 @@
             android:textColor="@color/warm_white" />
         </LinearLayout>
 
-        <TextView
+        <com.example.telegramstorage.ui.NumericTextView
             android:id="@+id/vault_d_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

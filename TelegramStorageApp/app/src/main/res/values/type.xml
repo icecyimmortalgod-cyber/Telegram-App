@@ -11,12 +11,16 @@
     <style name="Text.ScreenTitle">
         <item name="android:textSize">26sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:breakStrategy">balanced</item>
+        <item name="android:hyphenationFrequency">none</item>
     </style>
 
     <!-- Section header: 17sp bold -->
     <style name="Text.Section">
         <item name="android:textSize">17sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:breakStrategy">balanced</item>
+        <item name="android:hyphenationFrequency">none</item>
     </style>
 
     <!-- Row name: 13sp semibold -->
@@ -24,6 +28,7 @@
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
 
     <!-- Buttons: 13sp semibold (colour comes from the button) -->
@@ -42,12 +47,14 @@
     <style name="Text.Meta">
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/mute</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
 
     <!-- Tile counts and small chips: 10sp (colour set per element) -->
     <style name="Text.Tile">
         <item name="android:textSize">11sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
 
     <!-- Storage total on the glass card: 30sp bold, dark ink -->
@@ -55,6 +62,7 @@
         <item name="android:textSize">30sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/ink</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
 
     <!-- Category tile label: 11sp semibold -->

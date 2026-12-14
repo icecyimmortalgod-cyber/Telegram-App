@@ -155,14 +155,27 @@ class CategoryViewModel @Inject constructor(
         }
     }
 
-    /** Move the selected files to the trash (kept 30 days, restorable); the result arrives as a toast via [messages]. */
-    fun deleteFiles(files: List<TelegramFile>) {
+    /** Move the selected files to the trash (kept 30 days, restorable); caller can show an Undo Snackbar. */
+    fun deleteFiles(files: List<TelegramFile>, notify: Boolean = true) {
         if (files.isEmpty()) return
         launchGuarded(onError = { UiText.of(R.string.selection_delete_failed, it.displayText()) }) {
             withContext(NonCancellable) {
                 repository.moveToTrash(files)
             }
-            _messages.trySend(UiText.plural(R.plurals.selection_deleted, files.size))
+            if (notify) _messages.trySend(UiText.plural(R.plurals.selection_deleted, files.size))
+        }
+    }
+
+    /** Restores previously soft-deleted [files] from the 30-day Trash back into the library. */
+    fun restoreFiles(files: List<TelegramFile>) {
+        if (files.isEmpty()) return
+        val ids = files.map { it.id }.toSet()
+        launchGuarded {
+            withContext(NonCancellable) {
+                val toRestore = repository.trashItems().filter { it.file.id in ids }
+                if (toRestore.isNotEmpty()) repository.restoreFromTrash(toRestore)
+            }
+            _messages.trySend(UiText.of(R.string.trash_restored))
         }
     }
 

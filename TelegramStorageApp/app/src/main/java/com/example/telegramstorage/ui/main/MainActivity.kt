@@ -24,13 +24,16 @@ import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
 import android.os.SystemClock
 import android.text.format.Formatter
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
+import android.view.animation.PathInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
@@ -56,18 +59,24 @@ import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
+import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.databinding.ActivityMainBinding
 import com.example.telegramstorage.net.NetworkPolicy
 import com.example.telegramstorage.security.AppLock
+import com.example.telegramstorage.ui.Haptics
+import com.example.telegramstorage.ui.IdempotencyGuard
+import com.example.telegramstorage.ui.PickerItem
 import com.example.telegramstorage.ui.detail.FileDetailActivity
 import com.example.telegramstorage.ui.settings.SettingsActivity
 import com.example.telegramstorage.upload.UploadTracker
 import com.example.telegramstorage.vault.VaultRoutes
 import com.example.telegramstorage.vault.keys.VaultAutoLock
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.math.hypot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -81,6 +90,9 @@ class MainActivity : AppCompatActivity() {
     private val home: HomeViewModel by viewModels()
 
     @Inject lateinit var repository: TelegramRepository
+    @Inject lateinit var thumbnailLoader: ThumbnailLoader
+    private var prewarmedIdle = false
+    private var animatedStatsRow = false
 
     private val categories = listOf(
         FileCategory.IMAGES, FileCategory.VIDEOS, FileCategory.PDFS,
@@ -145,7 +157,9 @@ class MainActivity : AppCompatActivity() {
         openUploadIfAsked(intent)
 
         // Progress ring + chip around the plus, for every upload source.
+        Haptics.attachPressFeedback(binding.uploadChip, downScale = 0.94f)
         binding.uploadChip.setOnClickListener {
+            Haptics.tap(it)
             showUploadProgressSheet()
         }
         lifecycleScope.launch {
@@ -258,6 +272,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startPick(category: FileCategory) {
+        if (!IdempotencyGuard.runOnce("pick:${category.name}")) return
         pendingCategory = category
         if (Build.VERSION.SDK_INT >= 33 && !askedNotificationPermission &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -510,6 +525,8 @@ class MainActivity : AppCompatActivity() {
 
     /** The card's Review button: that category's file list with the Dusty filter on, on the category with the most dust. */
     private fun reviewDust() {
+        if (!IdempotencyGuard.runOnce("review_dust")) return
+        Haptics.tap(binding.dustCard)
         lifecycleScope.launch {
             val category = homeCardViewModel.review()
             if (category == null) {
@@ -531,12 +548,22 @@ class MainActivity : AppCompatActivity() {
         binding.storageCard.clipToOutline = true
         Glass.apply(binding.dustCard, 22f)
         binding.dustCard.clipToOutline = true
+        Haptics.attachPressFeedback(binding.favouritesButton, downScale = 0.92f)
+        Haptics.attachPressFeedback(binding.storageCard, downScale = 0.97f)
+        Haptics.attachPressFeedback(binding.dustCard, downScale = 0.97f)
         binding.dustCard.setOnClickListener { reviewDust() }
-        binding.categoriesSeeAll.setOnClickListener { showFolders() }
+        binding.categoriesSeeAll.setOnClickListener {
+            Haptics.tap(it)
+            showFolders()
+        }
         binding.favouritesButton.setOnClickListener {
+            Haptics.tap(it)
             startActivity(Intent(this, com.example.telegramstorage.ui.favourites.FavouritesActivity::class.java))
         }
-        binding.storageCard.setOnClickListener { launchNavActivity(Tab.STORAGE) }
+        binding.storageCard.setOnClickListener {
+            Haptics.tap(it)
+            launchNavActivity(Tab.STORAGE)
+        }
 
         if (binding.searchInput.text.isNullOrEmpty() && search.query.value.isNotEmpty()) {
             binding.searchInput.setText(search.query.value)
@@ -562,7 +589,10 @@ class MainActivity : AppCompatActivity() {
             folder.category = category
             folder.title = category.label(resources)
             folder.subtitle = resources.getQuantityString(R.plurals.storage_files, 0, 0)
-            folder.setOnClickListener { startActivity(CategoryActivity.intent(this, category)) }
+            folder.setOnClickListener {
+                Haptics.tap(folder)
+                startActivity(CategoryActivity.intent(this, category))
+            }
             val params = LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.WRAP_CONTENT)
             params.marginStart = if (index == 0) 0 else gap
             folders[category] = folder
@@ -578,7 +608,7 @@ class MainActivity : AppCompatActivity() {
             resources.getQuantityString(R.plurals.home_files_in_telegram, state.totalFiles, state.totalFiles),
             getString(R.string.home_dust_size, Formatter.formatShortFileSize(this, state.dustBytes.coerceAtLeast(0L))),
         )
-        binding.totalSize.text = totalText
+        binding.totalSize.setNumericText(totalText)
         binding.storageSub.text = subText
         renderDesignCards(state, totalText)
         binding.storageCard.contentDescription = listOf(
@@ -594,6 +624,7 @@ class MainActivity : AppCompatActivity() {
         }
         lastState = state
         renderRecent()
+        prewarmRecentThumbnails(state.recent)
     }
 
     private fun renderDesignCards(state: HomeState, totalText: String) {
@@ -608,8 +639,23 @@ class MainActivity : AppCompatActivity() {
         binding.dustBytes.text = Formatter.formatShortFileSize(this, state.dustBytes.coerceAtLeast(0L))
         binding.dustTotal.text = totalText
         binding.statsRow.removeAllViews()
+        val shouldStagger = !animatedStatsRow
+        animatedStatsRow = true
+        val staggerInterp = PathInterpolator(0.22f, 1f, 0.36f, 1f)
         categories.take(3).forEachIndexed { index, category ->
-            binding.statsRow.addView(statTile(category, state, index))
+            val tile = statTile(category, state, index)
+            if (shouldStagger) {
+                tile.alpha = 0f
+                tile.translationY = 12f * resources.displayMetrics.density
+                tile.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(index * 28L)
+                    .setDuration(220L)
+                    .setInterpolator(staggerInterp)
+                    .start()
+            }
+            binding.statsRow.addView(tile)
         }
     }
 
@@ -647,7 +693,11 @@ class MainActivity : AppCompatActivity() {
             contentDescription = "${name.text}, ${value.text}"
             isClickable = true
             isFocusable = true
-            setOnClickListener { startActivity(CategoryActivity.intent(context, category)) }
+            Haptics.attachPressFeedback(this, downScale = 0.95f)
+            setOnClickListener {
+                Haptics.tap(this)
+                startActivity(CategoryActivity.intent(context, category))
+            }
         }
     }
 
@@ -704,12 +754,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** The recent list (running upload on top), or the empty state when nothing is stored at all. */
+    /** The recent list (skeleton shimmer on cold start, running upload on top, or empty state). */
     private fun renderRecent() {
         val loaded = lastState
-        val items = listOfNotNull<RecentItem>(uploadingNow) + (loaded?.recent?.map { RecentItem.File(it) } ?: emptyList())
+        if (loaded == null) {
+            val skeletons = List(3) { RecentItem.Skeleton(it) }
+            recentAdapter.submitList(skeletons)
+            binding.recentList.visibility = View.VISIBLE
+            binding.homeEmpty.root.visibility = View.GONE
+            return
+        }
+        val items = listOfNotNull<RecentItem>(uploadingNow) + loaded.recent.map { RecentItem.File(it) }
         recentAdapter.submitList(items)
-        val empty = loaded != null && items.isEmpty() && loaded.totalFiles == 0
+        val empty = items.isEmpty() && loaded.totalFiles == 0
         binding.recentList.visibility = if (empty) View.GONE else View.VISIBLE
         binding.homeEmpty.root.visibility = if (empty) View.VISIBLE else View.GONE
         if (empty) {
@@ -747,10 +804,19 @@ class MainActivity : AppCompatActivity() {
         }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.action_favourite -> com.example.telegramstorage.data.Favourites.toggle(this, file)
+                R.id.action_favourite -> {
+                    Haptics.select(anchor)
+                    com.example.telegramstorage.data.Favourites.toggle(this, file)
+                }
                 R.id.action_download -> downloadFile(file)
-                R.id.action_share_file -> shareFile(file)
-                R.id.action_keep -> viewModel.toggleKeepForever(listOf(file))
+                R.id.action_share_file -> {
+                    Haptics.tap(anchor)
+                    shareFile(file)
+                }
+                R.id.action_keep -> if (IdempotencyGuard.runOnce("keep:${file.id}")) {
+                    Haptics.select(anchor)
+                    viewModel.toggleKeepForever(listOf(file))
+                }
                 R.id.action_delete -> confirmDelete(file)
                 else -> return@setOnMenuItemClickListener false
             }
@@ -760,16 +826,85 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun downloadFile(file: TelegramFile) {
+        if (!IdempotencyGuard.runOnce("download:${file.id}")) return
+        Haptics.tap(binding.root)
         Toast.makeText(this, R.string.detail_downloading, Toast.LENGTH_SHORT).show()
         viewModel.downloadFile(file)
     }
 
     private fun confirmDelete(file: TelegramFile) {
-        MaterialAlertDialogBuilder(this)
-            .setMessage(getString(R.string.detail_delete_confirm, file.fileName))
-            .setPositiveButton(R.string.detail_delete) { _, _ -> viewModel.deleteFiles(listOf(file)) }
-            .setNegativeButton(R.string.cancel, null)
+        if (!IdempotencyGuard.runOnce("trash:${file.id}")) return
+        Haptics.gestureStart(binding.root)
+        viewModel.deleteFiles(listOf(file), notify = false)
+        Snackbar.make(binding.root, R.string.detail_deleted, Snackbar.LENGTH_LONG)
+            .setAnchorView(binding.bottomBar.root)
+            .setAction(R.string.snackbar_undo) {
+                Haptics.confirm(binding.root)
+                viewModel.restoreFiles(listOf(file))
+            }
             .show()
+    }
+
+    /** Hardware-keyboard shortcuts: Ctrl+K / Cmd+K opens quick commands; '/' focuses search. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if ((event.isCtrlPressed || event.isMetaPressed) && event.keyCode == KeyEvent.KEYCODE_K) {
+                Haptics.tap(binding.root)
+                showCommandMenu()
+                return true
+            }
+            if (event.keyCode == KeyEvent.KEYCODE_SLASH && !binding.searchInput.hasFocus()) {
+                Haptics.tap(binding.searchInput)
+                binding.searchInput.requestFocus()
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.showSoftInput(binding.searchInput, InputMethodManager.SHOW_IMPLICIT)
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun showCommandMenu() {
+        val items = listOf(
+            PickerItem(getString(R.string.cmd_focus_search), icon = R.drawable.ic_search),
+            PickerItem(getString(R.string.cmd_upload), icon = R.drawable.ic_line_plus),
+            PickerItem(getString(R.string.cmd_open_vault), icon = R.drawable.ic_line_hash, tint = R.color.pal_peach),
+            PickerItem(getString(R.string.cmd_review_dust), icon = R.drawable.ic_line_sparkle),
+            PickerItem(getString(R.string.cmd_open_storage), icon = R.drawable.ic_line_cloud),
+            PickerItem(getString(R.string.cmd_open_calendar), icon = R.drawable.ic_line_calendar),
+            PickerItem(getString(R.string.cmd_open_favourites), icon = R.drawable.ic_line_star),
+            PickerItem(getString(R.string.cmd_open_settings), icon = R.drawable.ic_line_sliders),
+        )
+        showPickerSheet(getString(R.string.quick_commands_title), items = items) { index ->
+            when (index) {
+                0 -> {
+                    binding.searchInput.requestFocus()
+                    val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                    imm?.showSoftInput(binding.searchInput, InputMethodManager.SHOW_IMPLICIT)
+                }
+                1 -> showTypeList()
+                2 -> startActivity(VaultRoutes.browser(this, pickPrivate = false))
+                3 -> reviewDust()
+                4 -> launchNavActivity(Tab.STORAGE)
+                5 -> launchNavActivity(Tab.FILES)
+                6 -> startActivity(Intent(this, com.example.telegramstorage.ui.favourites.FavouritesActivity::class.java))
+                7 -> launchNavActivity(Tab.SETTINGS)
+            }
+        }
+    }
+
+    /** Pre-warms tiny blurred previews on main-thread idle so scrolling & detail screens open instantaneously. */
+    private fun prewarmRecentThumbnails(recent: List<TelegramFile>) {
+        if (prewarmedIdle || recent.isEmpty()) return
+        prewarmedIdle = true
+        val media = recent.filter { it.isMedia }.take(6)
+        if (media.isEmpty()) return
+        Looper.myQueue().addIdleHandler {
+            lifecycleScope.launch(Dispatchers.Default) {
+                media.forEach { thumbnailLoader.mini(it) }
+            }
+            false
+        }
     }
 
     companion object {

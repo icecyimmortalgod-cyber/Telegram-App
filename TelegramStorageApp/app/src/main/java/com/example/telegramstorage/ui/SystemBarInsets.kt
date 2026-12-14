@@ -6,8 +6,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 
 /**
- * Applies system bar (status bar / navigation bar) insets as padding to [view] without
- * clobbering its original XML padding on repeated inset passes.
+ * Applies system bar (status bar / navigation bar) and display cutout safe-area insets as padding
+ * to [view] without clobbering its original XML padding on repeated inset passes.
  */
 fun applySystemBarInsets(
     view: View,
@@ -19,7 +19,9 @@ fun applySystemBarInsets(
     val initialRight = view.paddingRight
     val initialBottom = view.paddingBottom
     ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        val bars = insets.getInsets(
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+        )
         v.updatePadding(
             left = initialLeft + bars.left,
             top = initialTop + if (applyTop) bars.top else 0,
@@ -36,4 +38,3 @@ fun View.applySystemBarPadding(
     applyTop: Boolean = true,
     applyBottom: Boolean = true,
 ) = applySystemBarInsets(this, applyTop, applyBottom)
-

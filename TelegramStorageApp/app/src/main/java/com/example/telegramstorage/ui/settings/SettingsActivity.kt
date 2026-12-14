@@ -31,6 +31,8 @@ import com.example.telegramstorage.databinding.ActivitySettingsBinding
 import com.example.telegramstorage.net.NetworkPolicy
 import com.example.telegramstorage.security.AppLock
 import com.example.telegramstorage.security.LockActivity
+import com.example.telegramstorage.ui.Haptics
+import com.example.telegramstorage.ui.IdempotencyGuard
 import com.example.telegramstorage.ui.applySystemBarPadding
 import com.example.telegramstorage.ui.auth.AuthInputValidation
 import com.example.telegramstorage.ui.auth.AuthViewModel
@@ -104,7 +106,12 @@ class SettingsActivity : AppCompatActivity() {
                 isSelected = index == chosen
                 isClickable = true
                 isFocusable = true
-                setOnClickListener { if (index != chosen) look.select(this@SettingsActivity, index) }
+                setOnClickListener {
+                    if (index != chosen) {
+                        Haptics.select(this)
+                        look.select(this@SettingsActivity, index)
+                    }
+                }
             }
             binding.paletteRow.addView(column, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply {
                 if (index > 0) marginStart = (8 * d).toInt()
@@ -131,27 +138,32 @@ class SettingsActivity : AppCompatActivity() {
         showNavUpload(binding.bottomBar)
 
         binding.credentialsRow.setOnClickListener {
+            Haptics.tap(it)
             binding.credentialsCard.visibility =
                 if (binding.credentialsCard.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
         binding.saveCredentialsButton.setOnClickListener {
+            if (!IdempotencyGuard.runOnce("save_creds")) return@setOnClickListener
             val apiIdRaw = binding.apiIdInput.text?.toString().orEmpty().trim()
             val apiHash = binding.apiHashInput.text?.toString().orEmpty().trim()
             val parsedApiId = AuthInputValidation.apiId(apiIdRaw)
             if (parsedApiId == null || !AuthInputValidation.apiHash(apiHash)) {
+                Haptics.reject(it)
                 Toast.makeText(this, R.string.auth_need_credentials, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             viewModel.saveCredentials(parsedApiId, apiHash)
             binding.apiIdInput.text?.clear()
             binding.apiHashInput.text?.clear()
+            Haptics.confirm(it)
             Toast.makeText(this, R.string.settings_credentials_saved, Toast.LENGTH_SHORT).show()
         }
 
         updatePartialAccessNotice()
         syncAutoBackupSwitch()
-        binding.autoBackupSwitch.setOnCheckedChangeListener { _, checked ->
+        binding.autoBackupSwitch.setOnCheckedChangeListener { btn, checked ->
             if (autoBackupSwitchBusy) return@setOnCheckedChangeListener
+            Haptics.select(btn)
             if (checked) {
                 if (AutoBackup.hasPermission(this)) {
                     if (!AutoBackup.isEnabled(this)) {

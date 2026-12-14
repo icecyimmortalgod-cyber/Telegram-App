@@ -35,6 +35,7 @@ import com.example.telegramstorage.R
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.databinding.ActivityCalendarBinding
+import com.example.telegramstorage.ui.Haptics
 import com.example.telegramstorage.ui.detail.FileDetailActivity
 import com.example.telegramstorage.ui.main.MainActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -117,8 +118,8 @@ class CalendarActivity : AppCompatActivity() {
 
     private fun setupHeader() {
         binding.monthButton.setOnClickListener { shown?.let { pickMonth(it.month) } }
-        binding.prevMonth.setOnClickListener { shown?.let { viewModel.setMonth(it.month.minusMonths(1)) } }
-        binding.nextMonth.setOnClickListener { shown?.let { viewModel.setMonth(it.month.plusMonths(1)) } }
+        binding.prevMonth.setOnClickListener { shown?.let { Haptics.tick(binding.prevMonth); viewModel.setMonth(it.month.minusMonths(1)) } }
+        binding.nextMonth.setOnClickListener { shown?.let { Haptics.tick(binding.nextMonth); viewModel.setMonth(it.month.plusMonths(1)) } }
     }
 
     /** Mon..Sun, in the phone's language (the grid starts on Monday). */

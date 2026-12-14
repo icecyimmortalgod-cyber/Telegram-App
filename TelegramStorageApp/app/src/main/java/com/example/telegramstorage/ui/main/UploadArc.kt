@@ -3,16 +3,17 @@ package com.example.telegramstorage.ui.main
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
-import android.os.Build
 import android.view.Gravity
-import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import com.example.telegramstorage.R
 import com.example.telegramstorage.data.FileCategory
+import com.example.telegramstorage.ui.Haptics
 import com.google.android.material.button.MaterialButton
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -20,8 +21,8 @@ import kotlin.math.sin
 
 /**
  * The thumb arc: tap or long-press and drag from the plus button to fan circular file-type options
- * plus a Private Vault option. As the user drags their thumb across the arc, each circle scales
- * smoothly based on thumb proximity and snaps with haptic feedback when targeted.
+ * plus a Private Vault option. Features origin-aware arc trajectories, proximity magnification,
+ * interruptible open/close animations, predictive back gesture scaling, and semantic haptics.
  */
 class UploadArc(
     private val activity: AppCompatActivity,
@@ -49,11 +50,35 @@ class UploadArc(
     )
 
     private val backCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+            if (!isOpen) return
+            val p = backEvent.progress.coerceIn(0f, 1f)
+            overlay.alpha = (1f - p * 0.45f).coerceIn(0.2f, 1f)
+            val s = 1f - p * 0.18f
+            entries.forEach { entry ->
+                entry.button.scaleX = s
+                entry.button.scaleY = s
+            }
+            captionView?.alpha = (1f - p * 0.6f).coerceIn(0f, 1f)
+        }
+
+        override fun handleOnBackCancelled() {
+            if (!isOpen) return
+            overlay.animate().alpha(1f).setDuration(140L).setInterpolator(fastOut).start()
+            captionView?.animate()?.alpha(1f)?.setDuration(140L)?.start()
+            entries.forEach { entry ->
+                entry.button.animate().scaleX(1f).scaleY(1f).setDuration(160L).setInterpolator(springSettle).start()
+            }
+        }
+
         override fun handleOnBackPressed() = close()
     }
     private val entries = ArrayList<ArcButtonEntry>()
     private var captionView: TextView? = null
     private var activeIndex: Int = -1
+    private var openGeneration = 0
+    private val fastOut = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+    private val springSettle = PathInterpolator(0.22f, 1.12f, 0.36f, 1f)
 
     init {
         activity.onBackPressedDispatcher.addCallback(activity, backCallback)
@@ -86,19 +111,19 @@ class UploadArc(
     fun open(hand: UploadHand, fromDrag: Boolean = false) {
         if (isOpen) return
         isOpen = true
+        openGeneration++
         activeIndex = -1
         backCallback.isEnabled = true
-        host.performHapticFeedback(
-            if (fromDrag) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_TAP,
-        )
+        if (fromDrag) Haptics.longPress(host) else Haptics.tap(host)
+
+        overlay.animate().cancel()
         overlay.removeAllViews()
         entries.clear()
         overlay.setBackgroundColor(Color.parseColor("#B8151E2F"))
         overlay.visibility = View.VISIBLE
         overlay.alpha = 0f
-        overlay.animate().alpha(1f).setDuration(140).start()
+        overlay.animate().alpha(1f).setDuration(140L).setInterpolator(fastOut).start()
 
-        // The plus button's centre, in the overlay's own coordinates.
         val h = IntArray(2); val o = IntArray(2)
         host.getLocationInWindow(h); overlay.getLocationInWindow(o)
         val cx = h[0] - o[0] + host.width / 2f
@@ -109,7 +134,6 @@ class UploadArc(
         val targets = categories.map<FileCategory, ArcTarget> { ArcTarget.Category(it) } + ArcTarget.PrivateVault
         val presets = angles(hand, targets.size)
 
-        // Floating status caption above the arc showing the currently targeted option.
         val caption = TextView(activity).apply {
             text = if (fromDrag) "Slide thumb to a file type" else "Choose a file type or Private Vault"
             textSize = 13f
@@ -119,18 +143,20 @@ class UploadArc(
             setPadding(dp(14f).toInt(), dp(6f).toInt(), dp(14f).toInt(), dp(6f).toInt())
             alpha = 0f
         }
-        val captionLp = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT,
+        overlay.addView(
+            caption,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+            ),
         )
-        overlay.addView(caption, captionLp)
         caption.measure(
             View.MeasureSpec.makeMeasureSpec(overlay.width.coerceAtLeast(1), View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         caption.x = (cx - caption.measuredWidth / 2f).coerceIn(dp(12f), (overlay.width - caption.measuredWidth - dp(12f)).coerceAtLeast(dp(12f)))
         caption.y = (cy - radius - size - dp(26f)).coerceAtLeast(dp(40f))
-        caption.animate().alpha(1f).setDuration(150).start()
+        caption.animate().alpha(1f).setDuration(150L).setInterpolator(fastOut).start()
         captionView = caption
 
         targets.forEachIndexed { i, target ->
@@ -166,7 +192,7 @@ class UploadArc(
                 }
                 contentDescription = if (isPrivate) "Add private file to Vault" else labelText
                 setOnClickListener {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    Haptics.select(this)
                     close()
                     when (target) {
                         is ArcTarget.Category -> onPick(target.category)
@@ -176,13 +202,13 @@ class UploadArc(
                 setOnLongClickListener {
                     when (target) {
                         is ArcTarget.Category -> {
-                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            Haptics.longPress(this)
                             close()
                             onJump(target.category)
                             true
                         }
                         ArcTarget.PrivateVault -> {
-                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            Haptics.longPress(this)
                             close()
                             onPickPrivate()
                             true
@@ -197,8 +223,12 @@ class UploadArc(
             val ty = (cy - radius * sin(a) - size / 2f).toFloat()
             b.x = cx - size / 2f; b.y = cy - size / 2f
             b.scaleX = 0.2f; b.scaleY = 0.2f; b.alpha = 0f
-            b.animate().x(tx).y(ty).scaleX(1f).scaleY(1f).alpha(1f)
-                .setStartDelay(i * 18L).setDuration(160).start()
+            b.animate()
+                .x(tx).y(ty).scaleX(1f).scaleY(1f).alpha(1f)
+                .setStartDelay(i * 20L)
+                .setDuration(180L)
+                .setInterpolator(springSettle)
+                .start()
 
             entries += ArcButtonEntry(
                 target = target,
@@ -241,12 +271,7 @@ class UploadArc(
         if (snappedIdx != activeIndex) {
             activeIndex = snappedIdx
             if (snappedIdx >= 0) {
-                val feedback = if (Build.VERSION.SDK_INT >= 21) {
-                    HapticFeedbackConstants.CLOCK_TICK
-                } else {
-                    HapticFeedbackConstants.KEYBOARD_TAP
-                }
-                entries[snappedIdx].button.performHapticFeedback(feedback)
+                Haptics.tick(entries[snappedIdx].button)
             }
             updateCaption(snappedIdx)
         }
@@ -260,20 +285,18 @@ class UploadArc(
                 .scaleX(targetScale)
                 .scaleY(targetScale)
                 .translationZ(liftZ)
-                .setDuration(65)
+                .setDuration(65L)
                 .start()
         }
     }
 
-    /**
-     * Completes a thumb-drag selection on finger release. Returns true if an option was triggered.
-     */
+    /** Completes a thumb-drag selection on finger release. Returns true if an option was triggered. */
     fun finishDrag(): Boolean {
         if (!isOpen) return false
         val idx = activeIndex
         if (idx in entries.indices) {
             val picked = entries[idx]
-            picked.button.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            Haptics.confirm(picked.button)
             close()
             when (picked.target) {
                 is ArcTarget.Category -> onPick(picked.target.category)
@@ -302,7 +325,6 @@ class UploadArc(
             caption.text = "Slide thumb to a file type"
             caption.setTextColor(activity.getColor(R.color.cool_grey))
         }
-        // Re-center horizontally when caption length changes.
         caption.measure(
             View.MeasureSpec.makeMeasureSpec(overlay.width.coerceAtLeast(1), View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -319,11 +341,14 @@ class UploadArc(
     fun close() {
         if (!isOpen) return
         isOpen = false
+        val gen = openGeneration
         activeIndex = -1
         captionView = null
         backCallback.isEnabled = false
-        overlay.animate().alpha(0f).setDuration(120).withEndAction {
-            if (!isOpen) {
+        overlay.animate().cancel()
+        entries.forEach { it.button.animate().cancel() }
+        overlay.animate().alpha(0f).setDuration(120L).setInterpolator(fastOut).withEndAction {
+            if (!isOpen && gen == openGeneration) {
                 overlay.visibility = View.GONE
                 overlay.removeAllViews()
                 entries.clear()

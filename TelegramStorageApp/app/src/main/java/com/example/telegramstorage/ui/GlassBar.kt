@@ -19,6 +19,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.annotation.RequiresApi
 import androidx.core.view.OneShotPreDrawListener
+import kotlin.math.abs
+import kotlin.math.sin
 
 /**
  * Holds the content that passes under a [GlassBar]. On Android 12+ it keeps that content in its own render node,
@@ -47,24 +49,32 @@ class BlurSource @JvmOverloads constructor(context: Context, attrs: AttributeSet
     }
 }
 
-/** The floating glass pill at the bottom. Below Android 12 it is a tinted pill without blur. */
+/**
+ * Interactive floating glass pill bar at the bottom.
+ * Features continuous squircle geometry, interruptible mid-flight indicator retargeting,
+ * velocity-reactive squash-and-stretch during travel, and follow-through settle.
+ */
 class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
 
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1 }
     private var selected: View? = null
     private var dotX = -1f
+    private var dotScaleX = 1f
+    private var dotScaleY = 1f
     private var slide: ValueAnimator? = null
 
     private var pendingSlide: OneShotPreDrawListener? = null
     private var startSlide: Runnable? = null
 
-    /** Marks [button] as the current tab; the white circle slides there from the tab shown before. */
+    /** Marks [button] as the current tab; the white indicator slides there from the previous tab. */
     fun select(button: View) {
         cancelSlide()
         selected?.isSelected = false
         selected = button
-        // The first frame already has the circle where the last screen left it, so it never blinks or jumps.
+        // The first frame already has the indicator where the last screen left it, so it never blinks or jumps.
         if (lastDotX >= 0f) dotX = lastDotX
+        dotScaleX = 1f
+        dotScaleY = 1f
         invalidate()
         pendingSlide = OneShotPreDrawListener.add(this) {
             // One frame later: a new screen's first frame is heavy and would swallow the start of the slide.
@@ -77,29 +87,56 @@ class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         val target = slot.left + button.left + button.width / 2f
         val from = if (dotX >= 0f) dotX else target
         lastDotX = target
-        if (from == target) {
+        if (abs(from - target) < 0.5f) {
             dotX = target
+            dotScaleX = 1f
+            dotScaleY = 1f
             button.isSelected = true
             invalidate()
             return
         }
+        val travelRatio = (abs(target - from) / width.coerceAtLeast(1).toFloat()).coerceIn(0.15f, 1f)
+        val peakStretch = 1f + 0.24f * travelRatio
         slide = ValueAnimator.ofFloat(from, target).apply {
             duration = SLIDE_MS
-            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+            interpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
             addUpdateListener {
+                val f = it.animatedFraction
                 dotX = it.animatedValue as Float
-                // The icon turns dark only once the circle is mostly under it.
-                if (it.animatedFraction >= 0.25f) button.isSelected = true
+                // Squash & stretch mid-flight, then subtle follow-through squish on landing.
+                if (f < 0.72f) {
+                    val arc = sin((f / 0.72f) * Math.PI).toFloat()
+                    dotScaleX = 1f + (peakStretch - 1f) * arc
+                    dotScaleY = 1f - (peakStretch - 1f) * 0.52f * arc
+                } else {
+                    val settle = sin(((f - 0.72f) / 0.28f) * Math.PI).toFloat()
+                    dotScaleX = 1f - 0.06f * settle
+                    dotScaleY = 1f + 0.06f * settle
+                }
+                if (f >= 0.25f) button.isSelected = true
                 invalidate()
             }
             start()
         }
+        // Subtle follow-through pop on the selected icon after arrival.
+        button.animate().cancel()
+        button.scaleX = 0.90f
+        button.scaleY = 0.90f
+        button.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setStartDelay(50L)
+            .setDuration(200L)
+            .setInterpolator(PathInterpolator(0.22f, 1.14f, 0.36f, 1f))
+            .start()
     }
 
     private fun cancelSlide() {
         pendingSlide?.removeListener()
         startSlide?.let { removeCallbacks(it) }
         slide?.cancel()
+        dotScaleX = 1f
+        dotScaleY = 1f
     }
 
     override fun onDetachedFromWindow() {
@@ -117,15 +154,20 @@ class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
     private val density = resources.displayMetrics.density
     private val pill = Path()
     private val bounds = RectF()
+    private val dotBounds = RectF()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = density
         color = 0x52FFFFFF
     }
+    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = density * 0.75f
+        color = 0x26FFFFFF
+    }
     private val blurred: RenderNode? = if (Build.VERSION.SDK_INT >= 31) RenderNode("glassBar") else null
 
-    // Reused by every frame of the slide instead of being allocated in onDraw.
     private val mine = IntArray(2)
     private val theirs = IntArray(2)
 
@@ -138,29 +180,39 @@ class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         bounds.set(0f, 0f, w.toFloat(), h.toFloat())
-        pill.reset()
-        pill.addRoundRect(bounds, h / 2f, h / 2f, Path.Direction.CW)
+        Squircle.continuousRoundedRect(bounds, h / 2f, pill)
     }
 
     override fun onDraw(canvas: Canvas) {
         val behind = source
         val blur = Build.VERSION.SDK_INT >= 31 && behind != null && canvas.isHardwareAccelerated
         if (blur && Build.VERSION.SDK_INT >= 31 && behind != null) drawBlur(canvas, behind)
-        // Without blur the tint is stronger, so text passing under the bar does not fight the icons.
         fill.color = if (blur) 0x2414241F else 0xE614241F.toInt()
         canvas.drawPath(pill, fill)
         fill.color = 0x14FFFFFF
         canvas.drawPath(pill, fill)
+
         bounds.inset(density / 2, density / 2)
-        canvas.drawRoundRect(bounds, bounds.height() / 2, bounds.height() / 2, edge)
+        Squircle.continuousRoundedRect(bounds, bounds.height() / 2f, pill)
+        canvas.drawPath(pill, edge)
         bounds.inset(-density / 2, -density / 2)
-        if (dotX >= 0f) canvas.drawCircle(dotX, height / 2f, 26f * density, dot)
+        Squircle.continuousRoundedRect(bounds, bounds.height() / 2f, pill)
+
+        if (dotX >= 0f) {
+            val r = 26f * density
+            val rx = r * dotScaleX
+            val ry = r * dotScaleY
+            val cy = height / 2f
+            dotBounds.set(dotX - rx, cy - ry, dotX + rx, cy + ry)
+            canvas.drawRoundRect(dotBounds, ry, ry, dot)
+            canvas.drawRoundRect(dotBounds, ry, ry, rim)
+        }
     }
 
     private companion object {
-        /** Where the circle was on the last screen; each tab is its own activity. */
+        /** Where the pill was on the last screen; each tab is its own activity. */
         var lastDotX = -1f
-        const val SLIDE_MS = 320L
+        const val SLIDE_MS = 240L
     }
 
     @RequiresApi(31)
@@ -173,7 +225,6 @@ class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         node.setPosition(0, 0, width, height)
         val recording = node.beginRecording()
         try {
-            // The window's gradient first: the blurred copy has to hide the sharp content under the bar.
             recording.save()
             recording.translate(-mine[0].toFloat(), -mine[1].toFloat())
             activity()?.window?.decorView?.background?.draw(recording)

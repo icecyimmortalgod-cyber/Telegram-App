@@ -34,6 +34,8 @@ import com.example.telegramstorage.data.LocalMedia
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.databinding.ActivityStorageBinding
+import com.example.telegramstorage.ui.Haptics
+import com.example.telegramstorage.ui.IdempotencyGuard
 import com.example.telegramstorage.ui.applySystemBarPadding
 import com.example.telegramstorage.ui.displayText
 import com.example.telegramstorage.ui.main.CategoryActivity
@@ -103,28 +105,36 @@ class StorageActivity : AppCompatActivity() {
         showNavUpload(binding.bottomBar)
 
         binding.backupHealthButton.setOnClickListener {
+            Haptics.tap(it)
             startActivity(Intent(this, BackupHealthActivity::class.java))
         }
         binding.trashButton.setOnClickListener {
+            Haptics.tap(it)
             startActivity(Intent(this, com.example.telegramstorage.ui.trash.TrashActivity::class.java))
         }
         binding.safeShareButton.setOnClickListener {
+            Haptics.tap(it)
             startActivity(Intent(this, com.example.telegramstorage.ui.share.SafeSharesActivity::class.java))
         }
         binding.smartCleanupButton.setOnClickListener {
+            Haptics.tap(it)
             startActivity(Intent(this, SmartCleanupActivity::class.java))
         }
 
         binding.clearCacheButton.setOnClickListener {
+            if (!IdempotencyGuard.runOnce("clear_cache")) return@setOnClickListener
+            Haptics.tap(it)
             binding.clearCacheButton.isEnabled = false
             lifecycleScope.launch {
                 try {
                     repository.clearPreviewCache()
                     thumbnailLoader.clearMemory()
+                    Haptics.confirm(binding.clearCacheButton)
                     Toast.makeText(this@StorageActivity, R.string.settings_previews_cleared, Toast.LENGTH_SHORT).show()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    Haptics.reject(binding.clearCacheButton)
                     Toast.makeText(this@StorageActivity, e.displayText().resolve(this@StorageActivity), Toast.LENGTH_LONG).show()
                 } finally {
                     binding.clearCacheButton.isEnabled = true

@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import com.example.telegramstorage.R
 import com.example.telegramstorage.databinding.BarV2Binding
+import com.example.telegramstorage.ui.Haptics
 import com.example.telegramstorage.ui.calendar.CalendarActivity
 import com.example.telegramstorage.ui.settings.SettingsActivity
 import com.example.telegramstorage.ui.storage.StorageActivity
@@ -15,16 +16,28 @@ import com.example.telegramstorage.ui.storage.StorageActivity
 enum class Tab { HOME, FILES, STORAGE, SETTINGS }
 
 /**
- * Wires the bottom bar. Each tab is created once and then kept: switching only brings it to the front, so
- * nothing is rebuilt and scroll positions stay. Back on another tab goes Home; back on Home leaves the app.
- * Call [selectTab] from onResume so the circle is right after coming back.
+ * Wires the interactive floating bottom bar with anticipation press physics and semantic haptics.
+ * Each tab is created once and kept (`FLAG_ACTIVITY_REORDER_TO_FRONT`), so scroll positions stay.
  */
 fun ComponentActivity.setupBottomNav(bar: BarV2Binding, current: Tab, onReselect: () -> Unit = {}) {
-    fun go(tab: Tab) = if (tab == current) onReselect() else openTab(tab)
-    bar.navHome.setOnClickListener { go(Tab.HOME) }
-    bar.navFiles.setOnClickListener { go(Tab.FILES) }
-    bar.navStorage.setOnClickListener { go(Tab.STORAGE) }
-    bar.navAccount.setOnClickListener { go(Tab.SETTINGS) }
+    fun go(tab: Tab, button: View) {
+        if (tab == current) {
+            Haptics.tap(button)
+            onReselect()
+        } else {
+            Haptics.select(button)
+            openTab(tab)
+        }
+    }
+    listOf(
+        bar.navHome to Tab.HOME,
+        bar.navFiles to Tab.FILES,
+        bar.navStorage to Tab.STORAGE,
+        bar.navAccount to Tab.SETTINGS,
+    ).forEach { (button, tab) ->
+        Haptics.attachPressFeedback(button, downScale = 0.90f)
+        button.setOnClickListener { go(tab, button) }
+    }
     onBackPressedDispatcher.addCallback(this) {
         if (current == Tab.HOME) moveTaskToBack(true) else openTab(Tab.HOME)
     }
@@ -62,7 +75,11 @@ fun selectTab(bar: BarV2Binding, tab: Tab) {
 /** For Storage and Settings, which have no upload button of their own: it opens Home with the upload sheet. */
 fun Activity.showNavUpload(bar: BarV2Binding) {
     bar.navUpload.visibility = View.VISIBLE
-    bar.navUpload.setOnClickListener { openUploadOnHome() }
+    Haptics.attachPressFeedback(bar.navUpload, downScale = 0.90f)
+    bar.navUpload.setOnClickListener {
+        Haptics.tap(bar.navUpload)
+        openUploadOnHome()
+    }
 }
 
 /** The new screen fades in over the old one, which stays fully drawn underneath, so nothing blinks. */

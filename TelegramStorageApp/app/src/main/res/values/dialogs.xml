@@ -34,6 +34,8 @@
     <style name="App.Dialog.TitleText" parent="TextAppearance.MaterialComponents.Headline6">
         <item name="android:textColor">@color/warm_white</item>
         <item name="android:textSize">20sp</item>
+        <item name="android:breakStrategy">balanced</item>
+        <item name="android:hyphenationFrequency">none</item>
     </style>
 
     <style name="App.Dialog.Button" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
