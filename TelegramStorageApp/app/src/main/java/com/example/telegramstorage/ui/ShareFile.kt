@@ -35,7 +35,6 @@ fun AppCompatActivity.shareFile(file: TelegramFile) {
     )
     showPickerSheet(
         title = getString(R.string.safe_share_title),
-        message = getString(R.string.link_share_message, file.fileName),
         items = choices.map { PickerItem(getString(it.first)) },
     ) { choice -> createAndSend(file, choices[choice].second) }
 }
