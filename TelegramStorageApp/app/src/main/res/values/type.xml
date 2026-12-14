@@ -2,6 +2,7 @@
 <resources>
     <!-- Text scale. Font: system sans-serif (Roboto); semibold = sans-serif-medium. -->
     <style name="Text" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textColor">@color/ink</item>
         <item name="android:letterSpacing">0</item>
@@ -9,6 +10,7 @@
 
     <!-- Screen title: 22sp bold -->
     <style name="Text.ScreenTitle">
+        <item name="android:breakStrategy">balanced</item>
         <item name="android:textSize">26sp</item>
         <item name="android:textStyle">bold</item>
     </style>
