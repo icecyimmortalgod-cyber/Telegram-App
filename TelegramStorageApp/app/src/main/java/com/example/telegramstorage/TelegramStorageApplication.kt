@@ -3,7 +3,10 @@ package com.example.telegramstorage
 import android.app.Application
 import android.os.Looper
 import android.util.Log
+import com.example.telegramstorage.api.AuthService
+import com.example.telegramstorage.api.AuthState
 import com.example.telegramstorage.backup.AutoBackup
+import com.example.telegramstorage.data.LinkShareManager
 import com.example.telegramstorage.ocr.PhotoTextWorker
 import com.example.telegramstorage.share.SafeShareExpiryWorker
 import com.example.telegramstorage.release.ReleaseMaintenanceWorker
@@ -15,11 +18,18 @@ import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 
 /** Hilt application entry point. Declared in AndroidManifest.xml. */
 @HiltAndroidApp
 class TelegramStorageApplication : Application() {
     @Inject lateinit var remoteLockAgent: Lazy<RemoteLockAgent>
+    @Inject lateinit var authService: Lazy<AuthService>
+    @Inject lateinit var linkShareManager: Lazy<LinkShareManager>
+    @Inject lateinit var appScope: CoroutineScope
 
     override fun onCreate() {
         super.onCreate()
@@ -32,6 +42,7 @@ class TelegramStorageApplication : Application() {
         // Building it pulls in Telegram and the Vault keys, so it waits until the first screen is on its way.
         Looper.myQueue().addIdleHandler {
             remoteLockAgent.get().start()
+            recoverSharesOnLogin()
             false
         }
         ReleaseMaintenanceWorker.schedule(this) // weekly verified checks + 30-day recycle-bin expiry
@@ -39,6 +50,22 @@ class TelegramStorageApplication : Application() {
         PhotoTextWorker.schedule(this) // finds words inside photos so they can be searched (Wi-Fi + battery ok)
         if (AutoBackup.isEnabled(this) && AutoBackup.hasPermission(this)) AutoBackup.schedule(this)
         sweepStaleUploadCopies()
+    }
+
+    /** After each sign-in, finds shared channels this phone does not know about and schedules their expiry. */
+    private fun recoverSharesOnLogin() {
+        appScope.launch {
+            authService.get().state.filter { it is AuthState.Ready }.collect {
+                try {
+                    linkShareManager.get().recover()
+                    SafeShareExpiryWorker.schedule(this@TelegramStorageApplication)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("TelegramStorageApp", "Could not look for shared files (${e.javaClass.simpleName})")
+                }
+            }
+        }
     }
 
     /**

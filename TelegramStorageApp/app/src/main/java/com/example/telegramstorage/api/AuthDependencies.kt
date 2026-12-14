@@ -43,6 +43,9 @@ interface ApiCredentials {
 
 /** Clears per-account local caches (Room rows, channel mappings, sync state) on logout or account switch. */
 interface AccountDataCleaner {
+    /** Runs while still signed in, for what can only be removed from Telegram before logging out. */
+    suspend fun beforeLogout() = Unit
+
     suspend fun clearAccountData()
 }
 

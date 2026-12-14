@@ -57,6 +57,8 @@ class SafeSharesActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         render()
+        // Finds shares made before a reinstall; [change] redraws the list afterwards.
+        change { links.recover() }
     }
 
     private fun render() {

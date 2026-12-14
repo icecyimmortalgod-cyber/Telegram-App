@@ -1,6 +1,7 @@
 package com.example.telegramstorage.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.example.telegramstorage.api.TdError
 import com.example.telegramstorage.api.TdTransport
 import com.example.telegramstorage.api.sendRequest
@@ -12,6 +13,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.drinkless.tdlib.TdApi
@@ -24,13 +27,19 @@ data class LinkShare(val chatId: Long, val createdAt: Long, val expiresAt: Long,
 /**
  * Shares a file as an invite link to its own temporary private channel. The channel has protected content
  * (no saving or forwarding), the link admits one person, and deleting the channel removes the file for them too.
+ * The channel description carries a marker with the expiry, so the list can be rebuilt on a new install.
  */
 @Singleton
-class LinkShareManager @Inject constructor(
+class LinkShareManager internal constructor(
     private val transport: TdTransport,
-    @ApplicationContext context: Context,
+    private val prefs: SharedPreferences,
 ) {
-    private val prefs = context.getSharedPreferences("link_share_v1", Context.MODE_PRIVATE)
+    @Inject
+    constructor(transport: TdTransport, @ApplicationContext context: Context) :
+        this(transport, context.getSharedPreferences("link_share_v1", Context.MODE_PRIVATE))
+
+    /** Keeps [recover] from bringing back a share that is being deleted or cleared. */
+    private val changes = Mutex()
 
     fun all(): List<LinkShare> = synchronized(LOCK) {
         prefs.all.values.mapNotNull { decode(it as? String) }.sortedByDescending { it.createdAt }
@@ -40,15 +49,15 @@ class LinkShareManager @Inject constructor(
 
     /** Returns the invite link. [minutes] 0 = no time limit. A half-made channel is deleted on failure. */
     suspend fun create(file: TelegramFile, minutes: Long): String {
+        val now = System.currentTimeMillis()
+        val expiresAt = if (minutes == 0L) 0L else now + minutes * 60_000L
         val chatId = transport.sendRequest(
             TdApi.CreateNewSupergroupChat().also {
                 it.title = CHANNEL_TITLE
                 it.isChannel = true
-                it.description = ""
+                it.description = MARKER + expiresAt
             },
         ).id
-        val now = System.currentTimeMillis()
-        val expiresAt = if (minutes == 0L) 0L else now + minutes * 60_000L
         // Recorded at once, so it can still be removed if the app dies half way.
         var share = LinkShare(chatId, now, expiresAt, "", file.fileName)
         save(share)
@@ -81,7 +90,9 @@ class LinkShareManager @Inject constructor(
     }
 
     /** Deletes the channel for everyone. The record stays if Telegram did not confirm it. */
-    suspend fun delete(share: LinkShare) {
+    suspend fun delete(share: LinkShare) = changes.withLock { deleteLocked(share) }
+
+    private suspend fun deleteLocked(share: LinkShare) {
         try {
             ensureChat(share.chatId)
             transport.sendRequest(TdApi.DeleteChat(share.chatId))
@@ -96,6 +107,91 @@ class LinkShareManager @Inject constructor(
     suspend fun deleteExpired(): Boolean {
         val now = System.currentTimeMillis()
         return all().filter { it.isExpired(now) }.map { runCatching { delete(it) }.isSuccess }.all { it }
+    }
+
+    /** Deletes every share, for logout. One that fails stays in Telegram and [recover] finds it again. */
+    suspend fun deleteAll() {
+        try {
+            recover()
+        } catch (_: TdError) {
+            // Still delete the ones already listed.
+        }
+        all().forEach { share ->
+            try {
+                delete(share)
+            } catch (_: TdError) {
+                // Carry on with the others.
+            }
+        }
+    }
+
+    /** Forgets the local list, which belongs to one account. Nothing in Telegram changes. */
+    suspend fun clearLocal() = changes.withLock {
+        synchronized(LOCK) { prefs.edit().clear().commit() }
+        Unit
+    }
+
+    /** Adds back shares this account owns that the phone no longer knows, e.g. after a reinstall. */
+    suspend fun recover() = changes.withLock {
+        val known = all().map { it.chatId }.toSet()
+        for (chatId in chatIds()) {
+            if (chatId in known) continue
+            try {
+                readShare(chatId)?.let { save(it) }
+            } catch (_: TdError) {
+                // One unreadable chat must not hide the others.
+            }
+        }
+    }
+
+    private suspend fun chatIds(): Set<Long> {
+        val ids = LinkedHashSet<Long>()
+        for (list in arrayOf<TdApi.ChatList>(TdApi.ChatListMain(), TdApi.ChatListArchive())) {
+            try {
+                // One batch per call; Telegram answers 404 once everything is loaded.
+                for (page in 0 until MAX_PAGES) transport.sendRequest(TdApi.LoadChats(list, PAGE_SIZE))
+            } catch (e: TdError) {
+                if (e.code != 404 && list is TdApi.ChatListMain) throw e
+            }
+            try {
+                transport.sendRequest(TdApi.GetChats(list, MAX_CHATS)).chatIds?.forEach { ids += it }
+            } catch (e: TdError) {
+                if (list is TdApi.ChatListMain) throw e
+            }
+        }
+        return ids
+    }
+
+    /** The share held by [chatId], or null unless this account created it as a temporary share. */
+    private suspend fun readShare(chatId: Long): LinkShare? {
+        val chat = transport.sendRequest(TdApi.GetChat(chatId))
+        if (chat.title != CHANNEL_TITLE) return null
+        val type = chat.type as? TdApi.ChatTypeSupergroup ?: return null
+        if (!type.isChannel) return null
+        // Someone who only joined another person's share must never list it as their own.
+        val status = transport.sendRequest(TdApi.GetSupergroup(type.supergroupId)).status
+        if (status !is TdApi.ChatMemberStatusCreator) return null
+        val description = transport.sendRequest(TdApi.GetSupergroupFullInfo(type.supergroupId)).description.orEmpty()
+        if (!description.startsWith(MARKER)) return null
+        val expiresAt = description.removePrefix(MARKER).trim().toLongOrNull() ?: return null
+        return LinkShare(chatId, chat.lastMessage?.date?.times(1000L) ?: 0L, expiresAt, activeLink(chatId), RECOVERED_NAME)
+    }
+
+    /** The one-person link still active on [chatId], or empty when there is none. */
+    private suspend fun activeLink(chatId: Long): String = try {
+        val me = transport.sendRequest(TdApi.GetMe()).id
+        transport.sendRequest(
+            TdApi.GetChatInviteLinks().also {
+                it.chatId = chatId
+                it.creatorUserId = me
+                it.isRevoked = false
+                it.offsetDate = 0
+                it.offsetInviteLink = ""
+                it.limit = 10
+            },
+        ).inviteLinks?.firstOrNull { it.memberLimit == 1 }?.inviteLink.orEmpty()
+    } catch (_: TdError) {
+        ""
     }
 
     private suspend fun ensureChat(chatId: Long) {
@@ -177,6 +273,11 @@ class LinkShareManager @Inject constructor(
     private companion object {
         val LOCK = Any()
         const val CHANNEL_TITLE = "Shared file"
+        const val MARKER = "Temporary share tgs1:"
+        const val RECOVERED_NAME = "Shared file"
+        const val PAGE_SIZE = 100
+        const val MAX_PAGES = 50
+        const val MAX_CHATS = 5000
         const val CONFIRM_TIMEOUT_MS = 60_000L
     }
 }

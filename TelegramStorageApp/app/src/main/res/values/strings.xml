@@ -381,7 +381,7 @@
     <string name="upload_vault_protect_failed">Could not protect the selected file. Check that the Vault is unlocked and try again.</string>
     <string name="dismiss_failed_confirm">Dismiss all failed uploads from the queue? The files on your device are not affected.</string>
     <string name="logout_confirm_title">Log out of Telegram?</string>
-    <string name="logout_confirm_message">Local cached files and pending uploads will be cleared from this phone. Files already uploaded to your Telegram channels are kept.</string>
+    <string name="logout_confirm_message">Local cached files and pending uploads will be cleared from this phone. Files already uploaded to your Telegram channels are kept. Files you are sharing by link are removed for everyone.</string>
     <string name="choose_channel_confirm_title">Switch channel for %1$s?</string>
     <string name="choose_channel_confirm_message">Future uploads will go to \"%2$s\". Files in the previous channel stay in Telegram but will be removed from this app\'s local list.</string>
     <string name="choose_channel_switch">Switch</string>
