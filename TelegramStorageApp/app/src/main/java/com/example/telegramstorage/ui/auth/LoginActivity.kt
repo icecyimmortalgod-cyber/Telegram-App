@@ -29,6 +29,7 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLoginBinding
     private val viewModel: AuthViewModel by viewModels()
     private var resetDialog: AlertDialog? = null
+    private var welcomePending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,6 +41,8 @@ class LoginActivity : AppCompatActivity() {
         setContentView(binding.root)
         applyEdgeToEdgeInsets()
         bindInputErrorClearing()
+        // Only a real launch gets the welcome, not a redirect from another screen.
+        welcomePending = savedInstanceState?.getBoolean(STATE_WELCOME) ?: (intent.action == Intent.ACTION_MAIN)
         setUpWelcome()
 
         lifecycleScope.launch {
@@ -127,24 +130,28 @@ class LoginActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private val welcomePrefs get() = getSharedPreferences("welcome", MODE_PRIVATE)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_WELCOME, welcomePending)
+    }
 
     private fun setUpWelcome() {
         binding.welcomeArt.category = FileCategory.IMAGES
         binding.welcomeArt.art = true
-        binding.welcomeContinue.setOnClickListener { dismissWelcome() }
-        binding.welcomeSkip.setOnClickListener { dismissWelcome() }
+        binding.welcomeOpen.setOnClickListener { dismissWelcome() }
+        showWelcome()
     }
 
-    /** The welcome shows once, on a fresh install, in front of the first sign-in step. */
-    private fun updateWelcome(state: AuthState) {
-        val show = state is AuthState.NeedsApiCredentials && !welcomePrefs.getBoolean("seen", false)
-        binding.welcomeOverlay.visibility = if (show) View.VISIBLE else View.GONE
+    /** Sign-in is hidden, not covered, so only the window's animated background sits behind the welcome. */
+    private fun showWelcome() {
+        binding.welcomeOverlay.visibility = if (welcomePending) View.VISIBLE else View.GONE
+        binding.loginScrollView.visibility = if (welcomePending) View.INVISIBLE else View.VISIBLE
     }
 
     private fun dismissWelcome() {
-        welcomePrefs.edit().putBoolean("seen", true).apply()
-        binding.welcomeOverlay.visibility = View.GONE
+        welcomePending = false
+        showWelcome()
+        if (viewModel.authState.value is AuthState.Ready) openHome()
     }
 
     private fun applyEdgeToEdgeInsets() {
@@ -222,7 +229,6 @@ class LoginActivity : AppCompatActivity() {
             is AuthState.Failed -> showFailed(state)
         }
         renderStep(state)
-        updateWelcome(state)
         applyBusyState(viewModel.inFlight.value, state)
     }
 
@@ -355,7 +361,12 @@ class LoginActivity : AppCompatActivity() {
         binding.statusText.text = getString(R.string.auth_status_ready)
         binding.logoutButton.visibility = View.VISIBLE
 
-        // Proceed to the main storage screen.
+        // A signed-in user stays on the welcome until they tap its button.
+        if (!welcomePending) openHome()
+    }
+
+    private fun openHome() {
+        if (isFinishing) return
         startActivity(Intent(this, MainActivity::class.java))
         finish()
     }
@@ -370,5 +381,9 @@ class LoginActivity : AppCompatActivity() {
             .setNegativeButton(android.R.string.cancel, null)
             .setOnDismissListener { resetDialog = null }
             .show()
+    }
+
+    private companion object {
+        const val STATE_WELCOME = "welcome_pending"
     }
 }
