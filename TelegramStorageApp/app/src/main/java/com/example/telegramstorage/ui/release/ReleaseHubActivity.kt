@@ -3,12 +3,16 @@ package com.example.telegramstorage.ui.release
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.content.res.ColorStateList
 import android.text.InputType
+import android.view.ContextThemeWrapper
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.Button
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -17,6 +21,11 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.example.telegramstorage.R
+import com.example.telegramstorage.ui.settings.SettingsRowView
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.switchmaterial.SwitchMaterial
+import com.google.android.material.textfield.TextInputLayout
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.data.TelegramRepository.VerificationResult
@@ -65,6 +74,7 @@ class ReleaseHubActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var search: EditText
     private lateinit var fileListContainer: LinearLayout
+    private lateinit var guestRow: SettingsRowView
     private var allFiles: List<TelegramFile> = emptyList()
     private var showFavoritesOnly = false
     private var searchDebounceJob: Job? = null
@@ -78,24 +88,82 @@ class ReleaseHubActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply { isFillViewport = true }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(20), dp(18), dp(32))
+            setPadding(dp(16), dp(8), dp(16), dp(32))
         }
         scroll.addView(content)
         scroll.applySystemBarPadding()
         secureVaultWindow()
         setContentView(scroll)
-        addText("Release 3–5", 25f, true)
-        addText("Vault hardening · Reliability · Daily library", 14f, false)
-        status = addText("Loading your library…", 13f, false)
-        search = EditText(this).apply {
-            hint = "Search names on this device"
-            inputType = InputType.TYPE_CLASS_TEXT
-            setSingleLine(true)
+
+        content.addView(
+            ImageButton(this).apply {
+                setImageResource(R.drawable.ic_line_back)
+                imageTintList = ColorStateList.valueOf(getColor(R.color.warm_white))
+                setBackgroundResource(R.drawable.bg_detail_btn)
+                contentDescription = getString(R.string.cd_back)
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setOnClickListener { finish() }
+            },
+            LinearLayout.LayoutParams(dp(48), dp(48)),
+        )
+        addText("Recovery and security", 26f, true).setPadding(0, dp(16), 0, 0)
+        status = addText("Loading your library\u2026", 14f, false)
+
+        section("Protect your Vault")
+        card().apply {
+            row("Security health check", "Vault state, encryption self-test, device warnings", ::runHealthCheck)
+            row("Change passphrase", "Your files are not re-encrypted", ::showChangePassphraseDialog)
+            guestRow = row("Guest mode", null, ::toggleGuestMode)
+            row("Pair remote lock", "Share one code between your phones", ::pairRemoteLock)
+            row("Lock my other phones", "Sends a signed command to Saved Messages", ::sendRemoteLock)
         }
-        content.addView(search, matchWrap())
+        renderGuestMode()
+
+        section("Back up and restore")
+        card().apply {
+            row("Back up Vault index", "Encrypted copy in your Telegram", ::confirmBackupVaultToTelegram)
+            row("Restore from Telegram", "Needs your recovery code", ::restoreVaultFromTelegram)
+            row("Save offline recovery file", "Encrypted file you keep yourself", ::confirmOfflineExport)
+            row("Move to a new phone", "Export or import a recovery bundle", ::showRecoveryActions)
+            row("Test the backup", "Checks the Vault index without changing anything", ::restoreDrill)
+        }
+
+        section("Look after your files")
+        card().apply {
+            row("Recycle bin", "Files are kept for 30 days", ::showRecycleBin)
+            row("Verify stored files", "Downloads and checks each file", ::verifyFiles)
+            row("Find duplicates", "Review copies before removing any", ::reviewDuplicates)
+            row("Free up preview cache", "Clears downloaded previews from this phone", ::freePreviewCache)
+            row("Large files", "How splitting works today", ::showSplitStatus)
+            val charging = SwitchMaterial(this@ReleaseHubActivity).apply {
+                text = "Upload only while charging"
+                setTextColor(getColor(R.color.ink))
+                textSize = 16f
+                minHeight = dp(64)
+                setPadding(dp(18), 0, dp(18), 0)
+                isChecked = UploadPolicy.chargingOnly(this@ReleaseHubActivity)
+                setOnCheckedChangeListener { _, checked ->
+                    UploadPolicy.setChargingOnly(this@ReleaseHubActivity, checked)
+                    com.example.telegramstorage.upload.UploadWorker.schedule(this@ReleaseHubActivity, replace = false)
+                    com.example.telegramstorage.backup.AutoBackup.onNetworkPolicyChanged(this@ReleaseHubActivity)
+                }
+            }
+            addDivided(charging)
+        }
+
+        section("Your files")
+        card().apply {
+            row("Show all files", null) { showFavoritesOnly = false; renderFiles() }
+            row("Show favorites", null) { showFavoritesOnly = true; renderFiles() }
+            row("Albums and tags", null, ::showAlbumsAndTags)
+        }
+        val (searchBox, searchInput) = field("Search names, tags and albums", InputType.TYPE_CLASS_TEXT)
+        search = searchInput.apply { setSingleLine(true) }
+        content.addView(searchBox, matchWrap().apply { topMargin = dp(12) })
         search.addTextChangedListener(SimpleTextWatcher {
             searchDebounceJob?.cancel()
             searchDebounceJob = lifecycleScope.launch {
@@ -103,43 +171,6 @@ class ReleaseHubActivity : AppCompatActivity() {
                 renderFiles()
             }
         })
-
-        section("Release 3 · Vault hardening")
-        action("Security health check", ::runHealthCheck)
-        action("Change Vault passphrase", ::showChangePassphraseDialog)
-        action("Back up encrypted Vault index to Telegram", ::confirmBackupVaultToTelegram)
-        action("Restore Vault from Telegram backup", ::restoreVaultFromTelegram)
-        action("Generate / import remote-lock pairing code", ::pairRemoteLock)
-        action("Send remote lock to my other paired devices", ::sendRemoteLock)
-        action("Export / restore on a new phone", ::showRecoveryActions)
-        action("Guest mode · lock Vault and hide its shortcut", ::toggleGuestMode)
-
-        section("Release 4 · Reliability")
-        action("Open 30-day recycle bin", ::showRecycleBin)
-        action("Verify stored files", ::verifyFiles)
-        action("Restore drill · test encrypted Vault index", ::restoreDrill)
-        action("Offline encrypted Vault export", ::confirmOfflineExport)
-        action("Large-file splitting status", ::showSplitStatus)
-        action("Free up preview cache", ::freePreviewCache)
-        val charging = android.widget.Switch(this).apply {
-            text = "Upload only while charging"
-            minHeight = dp(48)
-            isChecked = UploadPolicy.chargingOnly(this@ReleaseHubActivity)
-            setOnCheckedChangeListener { _, checked ->
-                UploadPolicy.setChargingOnly(this@ReleaseHubActivity, checked)
-                com.example.telegramstorage.upload.UploadWorker.schedule(this@ReleaseHubActivity, replace = false)
-                com.example.telegramstorage.backup.AutoBackup.onNetworkPolicyChanged(this@ReleaseHubActivity)
-            }
-        }
-        content.addView(charging, matchWrap())
-
-        section("Release 5 · Daily features")
-        action("Show all files", { showFavoritesOnly = false; renderFiles() })
-        action("Show favorites", { showFavoritesOnly = true; renderFiles() })
-        action("Find and review duplicates", ::reviewDuplicates)
-        action("Albums and tags", ::showAlbumsAndTags)
-        addText("Tap a file to open its details and built-in viewer. Search, calendar and the normal photo/video/PDF viewers from Release 1 remain available.", 12f, false)
-        section("Your files")
         fileListContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(fileListContainer, matchWrap())
     }
@@ -158,24 +189,64 @@ class ReleaseHubActivity : AppCompatActivity() {
     private fun addText(value: String, size: Float, bold: Boolean): TextView = TextView(this).also {
         it.text = value
         it.textSize = size
-        it.setTextColor(getColor(com.example.telegramstorage.R.color.ink))
+        it.setTextColor(getColor(if (bold) R.color.ink else R.color.mute))
         if (bold) it.setTypeface(null, android.graphics.Typeface.BOLD)
-        it.setPadding(0, dp(6), 0, dp(6))
+        it.setPadding(0, dp(4), 0, dp(4))
         content.addView(it, matchWrap())
     }
 
     private fun section(name: String) {
-        addText(name, 17f, true)
+        addText(name, 16f, true).setPadding(dp(4), dp(24), 0, dp(8))
     }
 
-    private fun action(label: String, run: () -> Unit) {
-        val b = Button(this).apply {
-            text = label
-            isAllCaps = false
-            minHeight = dp(48)
-            setOnClickListener { run() }
+    /** A glass panel that holds one group of rows. */
+    private fun card() = LinearLayout(this).also {
+        it.orientation = LinearLayout.VERTICAL
+        it.setBackgroundResource(R.drawable.bg_glass)
+        content.addView(it, matchWrap())
+    }
+
+    private fun LinearLayout.addDivided(child: View) {
+        if (childCount > 0) {
+            addView(
+                View(context).apply { setBackgroundColor(getColor(R.color.divider_hair)) },
+                LinearLayout.LayoutParams(-1, 1).apply { marginStart = dp(18); marginEnd = dp(18) },
+            )
         }
-        content.addView(b, matchWrap())
+        addView(child, matchWrap())
+    }
+
+    private fun LinearLayout.row(title: String, subtitle: String?, run: () -> Unit) = SettingsRowView(context).also {
+        it.title = title
+        it.text = subtitle
+        it.setOnClickListener { run() }
+        addDivided(it)
+    }
+
+    private fun renderGuestMode() {
+        val on = getSharedPreferences("guest_mode", MODE_PRIVATE).getBoolean("enabled", false)
+        guestRow.text = if (on) "On \u00b7 the Vault shortcut is hidden" else "Off \u00b7 locks the Vault and hides its shortcut"
+    }
+
+    /** A rounded text field; [secret] ones get a show/hide eye. */
+    private fun field(hint: String, type: Int, secret: Boolean = false): Pair<TextInputLayout, EditText> {
+        val themed = ContextThemeWrapper(this, R.style.ThemeOverlay_App_Dialog)
+        val box = LayoutInflater.from(themed).inflate(R.layout.dialog_field, null) as TextInputLayout
+        box.hint = hint
+        val input = box.editText!!
+        input.inputType = type
+        if (secret) box.endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
+        return box to input
+    }
+
+    private fun secretField(hint: String) =
+        field(hint, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, secret = true)
+
+    /** The body of a dialog with fields, lined up with the dialog's title. */
+    private fun dialogBody(vararg fields: View) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(24), dp(12), dp(24), 0)
+        fields.forEachIndexed { index, view -> addView(view, matchWrap().apply { if (index > 0) topMargin = dp(12) }) }
     }
 
     private fun matchWrap() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -207,12 +278,13 @@ class ReleaseHubActivity : AppCompatActivity() {
                 val isVerified = metadata.verifiedAt(file.id) != null
                 val card = LinearLayout(this@ReleaseHubActivity).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(dp(10), dp(8), dp(10), dp(8))
+                    setPadding(dp(16), dp(12), dp(16), dp(4))
+                    setBackgroundResource(R.drawable.bg_detail_tile)
                 }
                 val title = TextView(this@ReleaseHubActivity).apply {
                     text = "${if (isFav) "★ " else "☆ "}${if (isVerified) "✓ " else ""}${file.fileName}\n${android.text.format.Formatter.formatShortFileSize(this@ReleaseHubActivity, file.fileSize.coerceAtLeast(0L))} · ${file.category.label(resources)}"
                     textSize = 14f
-                    setTextColor(getColor(com.example.telegramstorage.R.color.ink))
+                    setTextColor(getColor(R.color.ink))
                     setOnClickListener {
                         startActivity(Intent(this@ReleaseHubActivity, FileDetailActivity::class.java).putExtra("file_id", file.id))
                     }
@@ -229,7 +301,7 @@ class ReleaseHubActivity : AppCompatActivity() {
                 smallButton("Tag / album") { editLabels(file) }.also { controls.addView(it) }
                 smallButton("Trash") { trash(file) }.also { controls.addView(it) }
                 card.addView(controls, matchWrap())
-                fileListContainer.addView(card, matchWrap())
+                fileListContainer.addView(card, matchWrap().apply { topMargin = dp(8) })
             }
             if (filtered.size > 150) {
                 fileListContainer.addView(
@@ -243,10 +315,11 @@ class ReleaseHubActivity : AppCompatActivity() {
         }
     }
 
-    private fun smallButton(label: String, run: () -> Unit) = Button(this).apply {
+    private fun smallButton(label: String, run: () -> Unit) = MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
         text = label
-        textSize = 12f
+        textSize = 13f
         isAllCaps = false
+        setTextColor(getColor(R.color.pal_peach))
         minHeight = dp(48)
         minWidth = dp(48)
         setPadding(dp(10), 0, dp(10), 0)
@@ -254,11 +327,11 @@ class ReleaseHubActivity : AppCompatActivity() {
     }
 
     private fun editLabels(file: TelegramFile) {
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0) }
-        val tags = EditText(this).apply { hint = "Comma-separated tags"; setText(metadata.tags(file.id).joinToString(", ")) }
-        val album = EditText(this).apply { hint = "Album name (optional)"; setText(metadata.album(file.id).orEmpty()) }
-        box.addView(tags)
-        box.addView(album)
+        val (tagsBox, tags) = field("Tags, separated by commas", InputType.TYPE_CLASS_TEXT)
+        tags.setText(metadata.tags(file.id).joinToString(", "))
+        val (albumBox, album) = field("Album name (optional)", InputType.TYPE_CLASS_TEXT)
+        album.setText(metadata.album(file.id).orEmpty())
+        val box = dialogBody(tagsBox, albumBox)
         MaterialAlertDialogBuilder(this).setTitle("Organize file").setView(box)
             .setPositiveButton("Save") { _, _ ->
                 metadata.setTags(file.id, tags.text.toString().split(',').map(String::trim))
@@ -660,13 +733,9 @@ class ReleaseHubActivity : AppCompatActivity() {
             toast("Unlock Vault first")
             return
         }
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0) }
-        val pass = EditText(this).apply {
-            hint = "Vault passphrase"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            hardenPassphraseInput(blockClipboard = true)
-        }
-        box.addView(pass)
+        val (passBox, pass) = secretField("Vault passphrase")
+        pass.hardenPassphraseInput(blockClipboard = true)
+        val box = dialogBody(passBox)
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(title)
             .setMessage(message)
@@ -699,25 +768,11 @@ class ReleaseHubActivity : AppCompatActivity() {
             toast("Set up the Vault first")
             return
         }
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0) }
-        val currentInput = EditText(this).apply {
-            hint = "Current passphrase"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            hardenPassphraseInput(blockClipboard = true)
-        }
-        val newInput = EditText(this).apply {
-            hint = "New passphrase (min ${VaultPolicy.MIN_PASSPHRASE_LENGTH} chars)"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            hardenPassphraseInput(blockClipboard = true)
-        }
-        val confirmInput = EditText(this).apply {
-            hint = "Confirm new passphrase"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            hardenPassphraseInput(blockClipboard = true)
-        }
-        box.addView(currentInput)
-        box.addView(newInput)
-        box.addView(confirmInput)
+        val (currentBox, currentInput) = secretField("Current passphrase")
+        val (newBox, newInput) = secretField("New passphrase (min ${VaultPolicy.MIN_PASSPHRASE_LENGTH} characters)")
+        val (confirmBox, confirmInput) = secretField("Confirm new passphrase")
+        listOf(currentInput, newInput, confirmInput).forEach { it.hardenPassphraseInput(blockClipboard = true) }
+        val box = dialogBody(currentBox, newBox, confirmBox)
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Change Vault passphrase")
             .setMessage("Re-wraps your Vault master key under the new passphrase without re-encrypting stored files. Your recovery code remains valid.")
@@ -782,20 +837,12 @@ class ReleaseHubActivity : AppCompatActivity() {
     }
 
     private fun askRecoverySecretsInternal(uri: Uri?, preloadedBytes: ByteArray?) {
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0) }
-        val pass = EditText(this).apply {
-            hint = "Vault passphrase (or choose a new one)"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            hardenPassphraseInput(blockClipboard = true)
-        }
+        val (passBox, pass) = secretField("Vault passphrase (or a new one)")
+        pass.hardenPassphraseInput(blockClipboard = true)
         // Password + no-suggestions + no-personalized-learning flags (allow paste from password manager for recovery code).
-        val code = EditText(this).apply {
-            hint = "Recovery code"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            hardenPassphraseInput(blockClipboard = false)
-        }
-        box.addView(pass)
-        box.addView(code)
+        val (codeBox, code) = secretField("Recovery code")
+        code.hardenPassphraseInput(blockClipboard = false)
+        val box = dialogBody(passBox, codeBox)
         // Warn explicitly that restoring replaces any existing local Vault key on this phone (P7-13).
         val warning = if (keyManager.isSetUp()) {
             "Warning: restoring will replace any existing Vault key on this phone if recovery is permitted. The recovery code unwraps the backup key."
@@ -853,13 +900,9 @@ class ReleaseHubActivity : AppCompatActivity() {
 
     private fun pairRemoteLock() {
         val alreadyPaired = remoteSecrets.pairingCode() != null
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0) }
-        val code = EditText(this).apply {
-            hint = "Paste pairing code from another device"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            hardenPassphraseInput(blockClipboard = false)
-        }
-        box.addView(code)
+        val (codeBox, code) = secretField("Pairing code from your other phone")
+        code.hardenPassphraseInput(blockClipboard = false)
+        val box = dialogBody(codeBox)
         val promptDialog = MaterialAlertDialogBuilder(this).setTitle("Remote lock pairing")
             .setMessage((if (alreadyPaired) "This phone is already paired. " else "Not paired yet. ") + "Use the same pairing code on every device. It is stored encrypted on this phone; never post it in a public chat.")
             .setView(box)
@@ -929,6 +972,7 @@ class ReleaseHubActivity : AppCompatActivity() {
         val next = !prefs.getBoolean("enabled", false)
         prefs.edit().putBoolean("enabled", next).apply()
         if (next) keyManager.lock()
+        renderGuestMode()
         toast(if (next) "Guest mode on · Vault shortcut hidden" else "Guest mode off")
     }
 
