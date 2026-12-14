@@ -112,7 +112,8 @@ class VaultViewerActivity : AppCompatActivity() {
                 is Loaded.Pdf -> showBitmap(loaded.bitmap, "Protected PDF, first page")
                 is Loaded.Video -> {
                     video = VideoView(this).also { view ->
-                        root.addView(view, FrameLayout.LayoutParams(-1, -1))
+                        // Centred: a VideoView keeps the video's shape and would otherwise sit at the top.
+                        root.addView(view, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
                         view.setVideoPath(loaded.file.absolutePath)
                         view.setOnPreparedListener { player -> player.isLooping = false; view.start() }
                     }

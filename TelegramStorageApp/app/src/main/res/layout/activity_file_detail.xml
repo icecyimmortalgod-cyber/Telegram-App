@@ -16,17 +16,27 @@
         android:overScrollMode="never">
 
         <!-- Preview (tap a photo or video to view it) -->
+        <!-- Height is set in code: everything above the peeking sheet. -->
         <FrameLayout
+            android:id="@+id/detailPreview"
             android:layout_width="match_parent"
             android:layout_height="@dimen/detail_preview_height">
+
+            <!-- The same picture, cropped and dimmed, fills what the whole picture leaves empty. -->
+            <ImageView
+                android:id="@+id/detailBackdrop"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0.35"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop" />
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/fileThumbnail"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
-                android:scaleType="centerCrop"
-                app:shapeAppearanceOverlay="@style/App.Shape.Hero" />
+                android:scaleType="fitCenter" />
 
             <ImageView
                 android:id="@+id/detailPlay"

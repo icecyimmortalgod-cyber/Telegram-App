@@ -146,7 +146,11 @@ class FileDetailActivity : AppCompatActivity() {
             binding.detailPanel.updatePadding(bottom = panelBottom + bars.bottom)
             sheet.peekHeight = peekBase + bars.bottom
             binding.detailScroll.updatePadding(bottom = peekBase + bars.bottom) // the cards never hide behind the sheet
+            fillWithPreview()
             insets
+        }
+        binding.detailRoot.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) fillWithPreview()
         }
         binding.panelHandle.setOnClickListener {
             sheet.state = if (sheet.state == BottomSheetBehavior.STATE_EXPANDED) {
@@ -169,6 +173,20 @@ class FileDetailActivity : AppCompatActivity() {
 
             override fun onSlide(bottomSheet: View, slideOffset: Float) = Unit
         })
+    }
+
+    /** The preview takes all the room above the sheet, so no empty band is left between them. */
+    private fun fillWithPreview() {
+        binding.detailRoot.post {
+            val density = resources.displayMetrics.density
+            val overlap = (24 * density).toInt() // runs under the sheet's rounded corners
+            val height = (binding.detailRoot.height - sheet.peekHeight + overlap).coerceAtLeast((240 * density).toInt())
+            val params = binding.detailPreview.layoutParams
+            if (params.height != height) {
+                params.height = height
+                binding.detailPreview.layoutParams = params
+            }
+        }
     }
 
     /** The "more" button: the same extra actions as a Home row (download, share link, keep forever, delete). */
@@ -450,6 +468,11 @@ class FileDetailActivity : AppCompatActivity() {
         }
     }
 
+    private fun showBitmap(bitmap: android.graphics.Bitmap) {
+        binding.fileThumbnail.setImageBitmap(bitmap)
+        binding.detailBackdrop.setImageBitmap(bitmap)
+    }
+
     /** Big preview: the already-downloaded original if we have it, otherwise the small thumbnail. */
     private fun showPreview(f: TelegramFile) {
         binding.detailPlay.visibility = if (f.category == FileCategory.VIDEOS) View.VISIBLE else View.GONE
@@ -458,7 +481,7 @@ class FileDetailActivity : AppCompatActivity() {
             binding.fileThumbnail.scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
             return
         }
-        thumbnailLoader.mini(f)?.let { binding.fileThumbnail.setImageBitmap(it) }
+        thumbnailLoader.mini(f)?.let { showBitmap(it) }
         lifecycleScope.launch {
             val local = downloadedPath?.takeIf { f.category == FileCategory.IMAGES && repository.isAvailable(it) }
             val bmp = if (local != null) {
@@ -467,7 +490,7 @@ class FileDetailActivity : AppCompatActivity() {
                     repository.openLocal(local)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
                 }
             } else null
-            (bmp ?: thumbnailLoader.load(f, 640))?.let { binding.fileThumbnail.setImageBitmap(it) }
+            (bmp ?: thumbnailLoader.load(f, 640))?.let { showBitmap(it) }
         }
     }
 
