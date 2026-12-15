@@ -20,14 +20,19 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.telegramstorage.R
 import com.example.telegramstorage.api.AuthState
+import com.example.telegramstorage.api.CredentialStore
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.databinding.ActivityLoginBinding
 import com.example.telegramstorage.ui.main.MainActivity
+import com.example.telegramstorage.ui.onboarding.OnboardingActivity
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class LoginActivity : AppCompatActivity() {
+
+    @Inject lateinit var credentialStore: CredentialStore
 
     private lateinit var binding: ActivityLoginBinding
     private val viewModel: AuthViewModel by viewModels()
@@ -36,6 +41,7 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (openOnboardingIfNew()) return
         // Protect API hash, verification code, and 2FA password from screenshots and recents snapshots.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
@@ -126,6 +132,18 @@ class LoginActivity : AppCompatActivity() {
         binding.retryButton.setOnClickListener { viewModel.retry() }
         binding.resetButton.setOnClickListener { confirmReset() }
         binding.logoutButton.setOnClickListener { viewModel.logOut() }
+    }
+
+    /** New installs see the intro once. Phones that already saved API credentials skip it. */
+    private fun openOnboardingIfNew(): Boolean {
+        if (OnboardingActivity.wasSeen(this)) return false
+        if (credentialStore.load() != null) {
+            OnboardingActivity.markSeen(this)
+            return false
+        }
+        startActivity(Intent(this, OnboardingActivity::class.java))
+        finish()
+        return true
     }
 
     override fun onDestroy() {

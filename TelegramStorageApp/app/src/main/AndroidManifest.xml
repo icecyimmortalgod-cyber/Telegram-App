@@ -76,6 +76,13 @@
             </intent-filter>
         </activity>
 
+        <!-- First-launch intro; LoginActivity opens it once on a new install. -->
+        <activity
+            android:name=".ui.onboarding.OnboardingActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/OnboardingTheme" />
+
         <activity
             android:name=".ui.main.MainActivity"
             android:exported="false"
