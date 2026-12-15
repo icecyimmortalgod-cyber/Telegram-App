@@ -67,6 +67,7 @@ class UploadsAdapter(
             b.rowDetail.text = e.detail
             b.rowDetail.setTextColor(ctx.getColor(if (r.state == UploadQueueModel.State.FAILED) R.color.v2_error else R.color.v2_secondary))
             b.rowIcon.setImageResource(iconFor(r.category))
+            b.rowPercent.rollKey = r.id // a recycled row switches instantly; the same upload rolls
             b.rowPercent.text = e.percentText
             b.rowDone.visibility = if (r.state == UploadQueueModel.State.DONE) View.VISIBLE else View.GONE
 

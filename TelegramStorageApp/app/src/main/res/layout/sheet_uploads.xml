@@ -46,7 +46,7 @@
                 android:gravity="bottom"
                 android:orientation="horizontal">
 
-                <TextView
+                <com.example.telegramstorage.ui.widget.RollingNumberTextView
                     android:id="@+id/uploadsPercent"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -54,7 +54,7 @@
                     android:textAppearance="@style/V2.Text.Figure"
                     tools:ignore="HardcodedText" />
 
-                <TextView
+                <com.example.telegramstorage.ui.widget.RollingNumberTextView
                     android:id="@+id/uploadsFilesDone"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -111,8 +111,9 @@
                         android:text="@string/upload_stat_left"
                         android:textAppearance="@style/V2.Text.Meta" />
 
-                    <TextView
+                    <com.example.telegramstorage.ui.widget.RollingNumberTextView
                         android:id="@+id/uploadsEta"
+                        app:rollCountdown="true"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textAppearance="@style/V2.Text" />

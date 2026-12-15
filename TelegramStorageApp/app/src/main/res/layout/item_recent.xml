@@ -50,7 +50,7 @@
                 android:textAppearance="@style/Text.Row"
                 tools:text="Invoice-November.pdf" />
 
-            <TextView
+            <com.example.telegramstorage.ui.widget.RollingNumberTextView
                 android:id="@+id/recentMeta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

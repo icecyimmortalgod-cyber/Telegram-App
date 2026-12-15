@@ -371,7 +371,7 @@
         android:visibility="gone" />
 
     <!-- Upload progress chip (percent, or "Waiting for Wi-Fi"); sits above the raised upload button. -->
-    <TextView
+    <com.example.telegramstorage.ui.widget.RollingNumberTextView
         android:id="@+id/uploadChip"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
