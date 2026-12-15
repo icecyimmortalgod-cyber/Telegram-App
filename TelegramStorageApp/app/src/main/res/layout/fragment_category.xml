@@ -112,7 +112,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/empty_title"
-                    android:textAppearance="@style/V2.Text.Section" />
+                    android:textAppearance="@style/V2.Text.Section"
+                    android:breakStrategy="balanced" />
 
                 <TextView
                     android:id="@+id/emptyHint"
@@ -130,14 +131,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
+            <!-- Skeleton tiles instead of a spinner while the first page loads (same id as before). -->
+            <com.example.telegramstorage.ui.widget.SkeletonView
                 android:id="@+id/progress"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:indeterminate="true"
-                android:visibility="gone"
-                app:indicatorColor="@color/v2_accent" />
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/skeleton_loading"
+                android:padding="12dp"
+                android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>
 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

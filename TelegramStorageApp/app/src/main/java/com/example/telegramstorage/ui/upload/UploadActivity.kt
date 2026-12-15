@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.upload
 
+import com.example.telegramstorage.ui.SingleClick
+import com.example.telegramstorage.ui.haptics.Haptics
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -136,6 +138,7 @@ class UploadActivity : AppCompatActivity() {
         val colour = if (failed) R.color.v2_error else R.color.v2_secondary
         binding.uploadStatus.setTextColor(ContextCompat.getColor(this, colour))
         binding.uploadStatus.text = message
+        if (failed) Haptics.error(binding.uploadStatus)
     }
 
     /** Upload is allowed once a file is picked AND network/charging policies permit uploading. */
@@ -174,7 +177,7 @@ class UploadActivity : AppCompatActivity() {
         }
 
         binding.uploadButton.setOnClickListener {
-            if (selectionViewModel.selection.value.items.isEmpty()) return@setOnClickListener
+            if (SingleClick.isRepeat(it) || selectionViewModel.selection.value.items.isEmpty()) return@setOnClickListener
             // Android 13+: ask once so the background upload can show its progress notification.
             // The upload runs either way.
             if (Build.VERSION.SDK_INT >= 33 &&

@@ -39,6 +39,7 @@
             android:accessibilityHeading="true"
             android:text="@string/auth_title"
             android:textAppearance="@style/V2.Text.ScreenTitle"
+            android:breakStrategy="balanced"
             android:textSize="26sp"
             tools:targetApi="p" />
 
@@ -184,6 +185,8 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/passwordInput"
+                    android:autofillHints="password"
+                    android:importantForAutofill="yes"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textPassword" />
@@ -320,6 +323,7 @@
             android:accessibilityHeading="true"
             android:text="@string/welcome_title"
             android:textAppearance="@style/V2.Text.ScreenTitle"
+            android:breakStrategy="balanced"
             android:textSize="40sp"
             tools:targetApi="p" />
 

@@ -149,6 +149,7 @@
                 android:ellipsize="middle"
                 android:maxLines="2"
                 android:textAppearance="@style/Text.Section"
+                android:breakStrategy="balanced"
                 android:textColor="@color/detail_text"
                 tools:text="IMG_20251112_1843.jpg" />
 
@@ -255,6 +256,7 @@
                     android:layout_marginBottom="4dp"
                     android:text="@string/detail_info_title"
                     android:textAppearance="@style/Text.Section"
+                    android:breakStrategy="balanced"
                     android:textColor="@color/detail_text" />
 
                 <!-- Full name (the title above can be cut short) -->

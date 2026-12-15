@@ -21,7 +21,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/upload_queue_title"
-            android:textAppearance="@style/V2.Text.ScreenTitle" />
+            android:textAppearance="@style/V2.Text.ScreenTitle"
+            android:breakStrategy="balanced" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/uploadsCancelAll"

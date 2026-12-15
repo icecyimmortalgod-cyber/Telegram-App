@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Remembers when a button was last tapped, for SingleClick (double-tap guard). -->
+    <item name="single_click_last" type="id" />
+</resources>

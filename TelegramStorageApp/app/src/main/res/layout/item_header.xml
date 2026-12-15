@@ -10,4 +10,5 @@
     android:paddingEnd="2dp"
     android:paddingBottom="8dp"
     android:textAppearance="@style/V2.Text.Section"
+    android:breakStrategy="balanced"
     tools:targetApi="p" />

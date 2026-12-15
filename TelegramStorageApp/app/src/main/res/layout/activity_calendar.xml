@@ -36,6 +36,7 @@
                 android:maxLines="1"
                 android:text="@string/files_title"
                 android:textAppearance="@style/V2.Text.ScreenTitle"
+                android:breakStrategy="balanced"
                 tools:targetApi="p" />
         </LinearLayout>
 
@@ -181,6 +182,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textAppearance="@style/V2.Text.Section"
+                    android:breakStrategy="balanced"
                     tools:text="12 Nov" />
 
                 <TextView
@@ -240,7 +242,7 @@
         android:id="@+id/bottomBar"
         layout="@layout/bar_v2"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/height_nav_pill"
+        android:layout_height="@dimen/height_nav_bar"
         android:layout_gravity="bottom"
         android:layout_margin="@dimen/nav_pill_margin" />
 

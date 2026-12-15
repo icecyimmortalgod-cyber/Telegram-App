@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.detail
 
+import com.example.telegramstorage.ui.Undo
+import com.example.telegramstorage.ui.haptics.Haptics
 import com.example.telegramstorage.ui.categoryItem
 import com.example.telegramstorage.ui.showPickerSheet
 import com.example.telegramstorage.ui.shareFile
@@ -80,7 +82,7 @@ class FileDetailActivity : AppCompatActivity() {
                 renderFavourite(f)
             }
         }
-        binding.deleteButton.setOnClickListener { file?.let { confirmDelete(it) } }
+        binding.deleteButton.setOnClickListener { file?.let { trashWithUndo(it) } }
         binding.copyHashButton.setOnClickListener { copyHash() }
 
         val fileId = intent.getLongExtra("file_id", -1L)
@@ -158,6 +160,7 @@ class FileDetailActivity : AppCompatActivity() {
         binding.detailRoot.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
             if (bottom - top != oldBottom - oldTop) fillWithPreview()
         }
+        com.example.telegramstorage.ui.widget.TouchTargets.expand(binding.panelHandle) // a 4dp grip, a 48dp target
         binding.panelHandle.setOnClickListener {
             sheet.state = if (sheet.state == BottomSheetBehavior.STATE_EXPANDED) {
                 BottomSheetBehavior.STATE_COLLAPSED
@@ -175,6 +178,7 @@ class FileDetailActivity : AppCompatActivity() {
         sheet.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
             override fun onStateChanged(bottomSheet: View, newState: Int) {
                 closeSheet.isEnabled = newState == BottomSheetBehavior.STATE_EXPANDED
+                if (newState == BottomSheetBehavior.STATE_EXPANDED || newState == BottomSheetBehavior.STATE_COLLAPSED) Haptics.snap(bottomSheet)
             }
 
             override fun onSlide(bottomSheet: View, slideOffset: Float) = Unit
@@ -207,7 +211,7 @@ class FileDetailActivity : AppCompatActivity() {
                 R.id.action_download -> download(openAfter = false)
                 R.id.action_share_file -> shareFile(f)
                 R.id.action_keep -> toggleKeep(f)
-                R.id.action_delete -> confirmDelete(f)
+                R.id.action_delete -> trashWithUndo(f)
                 else -> return@setOnMenuItemClickListener false
             }
             true
@@ -279,7 +283,7 @@ class FileDetailActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 repository.moveToTrash(listOf(f))
-                Toast.makeText(this@FileDetailActivity, R.string.detail_deleted, Toast.LENGTH_SHORT).show()
+                Undo.showNext(getString(R.string.undo_moved_one, f.fileName)) { repository.undoTrash(listOf(f)) }
                 finish() // the list updates itself: Room invalidates the paged query
             } catch (e: CancellationException) {
                 throw e

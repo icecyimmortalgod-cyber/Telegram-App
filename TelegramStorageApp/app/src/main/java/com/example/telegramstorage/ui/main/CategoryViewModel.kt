@@ -156,14 +156,20 @@ class CategoryViewModel @Inject constructor(
     }
 
     /** Move the selected files to the trash (kept 30 days, restorable); the result arrives as a toast via [messages]. */
-    fun deleteFiles(files: List<TelegramFile>) {
+    fun deleteFiles(files: List<TelegramFile>, announce: Boolean = true) {
         if (files.isEmpty()) return
         launchGuarded(onError = { UiText.of(R.string.selection_delete_failed, it.displayText()) }) {
             withContext(NonCancellable) {
                 repository.moveToTrash(files)
             }
-            _messages.trySend(UiText.plural(R.plurals.selection_deleted, files.size))
+            // The screen shows an Undo snackbar of its own when it passes announce = false.
+            if (announce) _messages.trySend(UiText.plural(R.plurals.selection_deleted, files.size))
         }
+    }
+
+    /** The "Undo" of [deleteFiles]: the files come straight back (the list updates itself from Room). */
+    suspend fun undoDelete(files: List<TelegramFile>) {
+        withContext(NonCancellable) { repository.undoTrash(files) }
     }
 
     /** Move the selected files to [target]'s channel; the result arrives as a toast via [messages]. */

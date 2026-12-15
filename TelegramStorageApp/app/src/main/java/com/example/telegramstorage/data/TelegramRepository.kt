@@ -214,6 +214,15 @@ class TelegramRepository @Inject constructor(
         }
     }
 
+    /** The "Undo" of [moveToTrash]: puts exactly those files straight back in the library. */
+    suspend fun undoTrash(files: List<TelegramFile>) = withContext(Dispatchers.IO) {
+        val ids = files.map { it.id }.toSet()
+        recycleBin.all().filter { it.file.id in ids }.forEach {
+            dao.insert(it.file)
+            recycleBin.remove(it.file.id)
+        }
+    }
+
     /** Deletes trashed files from Telegram for good, then drops them from the trash. Throws if Telegram did not delete. */
     suspend fun deleteTrashedForever(items: List<com.example.telegramstorage.release.RecycleBinItem>) {
         if (items.isEmpty()) return

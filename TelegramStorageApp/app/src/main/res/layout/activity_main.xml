@@ -35,7 +35,8 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/home_title"
-                android:textAppearance="@style/Text.ScreenTitle" />
+                android:textAppearance="@style/Text.ScreenTitle"
+                android:breakStrategy="balanced" />
 
             <!-- 48x44dp touch area; the visible 36dp square is its background inset. -->
             <ImageButton
@@ -227,7 +228,8 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/home_categories_title"
-                            android:textAppearance="@style/Text.Section" />
+                            android:textAppearance="@style/Text.Section"
+                            android:breakStrategy="balanced" />
 
                         <TextView
                             android:id="@+id/categoriesSeeAll"
@@ -264,7 +266,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_section"
                         android:text="@string/home_recent_title"
-                        android:textAppearance="@style/Text.Section" />
+                        android:textAppearance="@style/Text.Section"
+                        android:breakStrategy="balanced" />
 
                     <FrameLayout
                         android:id="@+id/recentContainer"
@@ -309,7 +312,8 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/home_results_title"
-                        android:textAppearance="@style/Text.Section" />
+                        android:textAppearance="@style/Text.Section"
+                        android:breakStrategy="balanced" />
 
                     <TextView
                         android:id="@+id/searchClear"
@@ -353,7 +357,7 @@
         android:id="@+id/bottomBar"
         layout="@layout/bar_v2"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/height_nav_pill"
+        android:layout_height="@dimen/height_nav_bar"
         android:layout_gravity="bottom"
         android:layout_margin="@dimen/nav_pill_margin" />
 

@@ -4,7 +4,11 @@ import android.app.Activity
 import android.os.SystemClock
 import android.view.*
 import android.view.animation.OvershootInterpolator
+import android.widget.Checkable
 import android.widget.EditText
+import android.widget.RadioButton
+import com.example.telegramstorage.ui.haptics.Haptics
+import com.google.android.material.button.MaterialButton
 import com.example.telegramstorage.ui.main.TimelineRailView
 import com.example.telegramstorage.ui.main.UploadArc
 import kotlin.math.hypot
@@ -52,7 +56,14 @@ class TouchFeedback private constructor(
         target = null
         view.removeCallbacks(squash)
         // Respects the system "touch feedback" setting.
-        if (tapped) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        // The click has not run yet, so a checkable view is about to flip (a radio button only turns on).
+        if (tapped) {
+            if (view is Checkable && (view !is MaterialButton || view.isCheckable)) {
+                Haptics.toggle(view, view is RadioButton || !view.isChecked)
+            } else {
+                view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            }
+        }
         view.animate().scaleX(1f).scaleY(1f).setDuration(220)
             .setInterpolator(OvershootInterpolator(2f)).start()
     }

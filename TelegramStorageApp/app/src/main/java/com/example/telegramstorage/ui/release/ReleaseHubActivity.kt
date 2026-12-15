@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.release
 
+import com.example.telegramstorage.ui.Undo
+import com.example.telegramstorage.ui.haptics.Haptics
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -357,31 +359,38 @@ class ReleaseHubActivity : AppCompatActivity() {
             }.setNegativeButton("Cancel", null).show()
     }
 
+    /** Optimistic: the row leaves the list first, then it is saved; a failure puts it back. Undo is a snackbar, not a dialog. */
     private fun trash(file: TelegramFile) {
-        MaterialAlertDialogBuilder(this).setTitle("Move to recycle bin?")
-            .setMessage("The Telegram copy will be kept for 30 days. You can restore it during that time.")
-            .setNegativeButton("Cancel", null).setPositiveButton("Move") { _, _ ->
-                lifecycleScope.launch {
-                    try {
-                        withContext(Dispatchers.IO) { recycleBin.put(file) }
-                        try {
-                            repository.hideFromLibrary(file)
-                        } catch (e: Exception) {
-                            // Roll back the bin entry if hiding from the library fails (P7-15).
-                            withContext(Dispatchers.IO) { recycleBin.remove(file.id) }
-                            throw e
-                        }
-                        allFiles = allFiles.filterNot { it.id == file.id }
-                        renderFiles()
-                        val binCount = withContext(Dispatchers.IO) { recycleBin.all().size }
-                        status.text = "${allFiles.size} files · $binCount in recycle bin"
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        toast("Could not move file: ${e.message}")
-                    }
+        Haptics.warning(window.decorView)
+        val before = allFiles
+        allFiles = allFiles.filterNot { it.id == file.id }
+        renderFiles()
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) { recycleBin.put(file) }
+                try {
+                    repository.hideFromLibrary(file)
+                } catch (e: Exception) {
+                    // Roll back the bin entry if hiding from the library fails (P7-15).
+                    withContext(Dispatchers.IO) { recycleBin.remove(file.id) }
+                    throw e
                 }
-            }.show()
+                val binCount = withContext(Dispatchers.IO) { recycleBin.all().size }
+                status.text = "${allFiles.size} files · $binCount in recycle bin"
+                Undo.show(this@ReleaseHubActivity, getString(R.string.undo_moved_one, file.fileName)) {
+                    repository.undoTrash(listOf(file))
+                    allFiles = before
+                    renderFiles()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                allFiles = before
+                renderFiles()
+                Haptics.error(window.decorView)
+                toast("Could not move file: ${e.message}")
+            }
+        }
     }
 
     private fun showRecycleBin() {

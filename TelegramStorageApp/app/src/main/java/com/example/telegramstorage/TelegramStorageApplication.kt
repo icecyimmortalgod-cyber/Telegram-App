@@ -43,6 +43,7 @@ class TelegramStorageApplication : Application() {
             override fun onActivityDestroyed(a: android.app.Activity) = Unit
         })
         registerActivityLifecycleCallbacks(com.example.telegramstorage.ui.LiquidBackground.Theme)
+        com.example.telegramstorage.ui.Undo.install(this) // shows a pending "Undo" snackbar on the next screen
         // Initialize locks before starting any background observers (08-10).
         AppLock.init(this)
         VaultAutoLock.init(this)

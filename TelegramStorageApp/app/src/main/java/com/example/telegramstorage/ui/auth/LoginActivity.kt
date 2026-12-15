@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.auth
 
+import com.example.telegramstorage.ui.SingleClick
+import com.example.telegramstorage.ui.haptics.Haptics
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.os.Bundle
@@ -85,6 +87,7 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.authActionButton.setOnClickListener {
+            if (SingleClick.isRepeat(it)) return@setOnClickListener
             when (viewModel.authState.value) {
                 is AuthState.WaitPhone -> {
                     val phone = AuthInputValidation.phone(binding.phoneInput.text?.toString().orEmpty())
@@ -117,7 +120,7 @@ class LoginActivity : AppCompatActivity() {
             }
         }
 
-        binding.resendCodeButton.setOnClickListener { viewModel.resendCode() }
+        binding.resendCodeButton.setOnClickListener { if (!SingleClick.isRepeat(it)) viewModel.resendCode() }
         binding.changePhoneButton.setOnClickListener { viewModel.changePhoneNumber() }
         binding.changeCredentialsButton.setOnClickListener { viewModel.changeApiCredentials() }
         binding.retryButton.setOnClickListener { viewModel.retry() }
@@ -206,6 +209,7 @@ class LoginActivity : AppCompatActivity() {
 
     /** Shows the error under the current step's field; a toast only when no field is on screen. */
     private fun showInlineOrToastError(msg: String) {
+        Haptics.error(binding.root)
         // Set on each view by its own type: the code boxes are not a TextInputLayout.
         when (viewModel.authState.value) {
             is AuthState.WaitPhone -> binding.phoneLayout.error = msg
