@@ -62,6 +62,15 @@
             android:indeterminate="true"
             android:visibility="visible" />
 
+        <!-- Shown instead of the spinner while the sign-in state is still loading. -->
+        <com.example.telegramstorage.ui.widget.FormSkeletonView
+            android:id="@+id/formSkeleton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:contentDescription="@string/skeleton_loading"
+            android:visibility="gone" />
+
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/statusText"
             android:layout_width="match_parent"

@@ -20,12 +20,12 @@ Which of the 20 interaction patterns and the animation principles are in the cod
 | Native first-launch onboarding (shown once; skipped when API credentials already exist) | ui/onboarding/, LoginActivity.kt | On branch |
 | Calendar mode toggle 40 dp to 48 dp tall | activity_calendar.xml | Follow-up commit |
 | Overscroll (rubber band) back on the files grid and day list | activity_calendar.xml | Follow-up commit |
+| Login start-up shows a shimmering form skeleton instead of a spinner; the spinner stays for button presses | FormSkeletonView.kt, SkeletonView.kt, LoginActivity.kt, activity_login.xml | Follow-up commit |
 | Picker sheet 300 ms | PickerSheet.kt | No change: it delays the blur, it is not an animation |
 
 ## Deliberately not done
 
 - Safe triangle (no hover submenus), anticipation outside onboarding, extra stagger, curved travel, stretch effects, a touch button for the command menu.
-- Login skeleton: the spinner only shows briefly at start-up or after a button press.
 - Preview of the screen behind on tab back swipes: needs a change in how tabs are handled.
 - Continuous corners in XML shapes: not possible in XML; glass surfaces already have them.
 - Overscroll stays off on the recent-files list (it does not scroll by itself) and the filter chips row.
@@ -38,7 +38,7 @@ New installs see onboarding, which then opens the login screen without the launc
 
 | # | Pattern | In code? | Note |
 | --- | --- | --- | --- |
-| 1 | Skeleton loaders | Partly | Category grid only; login uses a spinner |
+| 1 | Skeleton loaders | Mostly | Category grid and login start-up; button presses keep a spinner |
 | 2 | Optimistic updates | Yes | Trash changes the local list first |
 | 4 | Shortcut hints | Yes | Command menu and system shortcut panel |
 | 5 | Undo toasts | Yes | Trash; permanent deletes keep dialogs |
@@ -90,4 +90,5 @@ New installs see onboarding, which then opens the login screen without the launc
 4. File details grow from the tapped file in about 250 ms.
 5. Landscape with a notch: bar and headers clear of the cut-out.
 6. Calendar toggle looks right at 48 dp; files grid and day list stretch at the ends (Android 12+).
-7. Run `./gradlew testDebugUnitTest assembleDebug`.
+7. Login start-up (cold start, and after log out) shows the skeleton, then the form; a button press shows the spinner.
+8. Run `./gradlew testDebugUnitTest assembleDebug`.

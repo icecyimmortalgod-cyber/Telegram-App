@@ -286,7 +286,9 @@ class LoginActivity : AppCompatActivity() {
         val loadingState = state is AuthState.Initializing ||
             state is AuthState.LoggingOut ||
             state is AuthState.Closed
-        binding.loadingIndicator.visibility = if (busy || loadingState) View.VISIBLE else View.GONE
+        // Start-up shows the form's shape; the spinner is for a button press that is in flight.
+        binding.formSkeleton.visibility = if (loadingState) View.VISIBLE else View.GONE
+        binding.loadingIndicator.visibility = if (busy && !loadingState) View.VISIBLE else View.GONE
 
         val interactive = !busy
         binding.apiIdLayout.isEnabled = interactive

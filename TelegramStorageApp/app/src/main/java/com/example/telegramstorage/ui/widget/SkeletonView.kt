@@ -17,13 +17,13 @@ import android.view.animation.LinearInterpolator
  * sweeping across, instead of a spinner. It only animates while it is on screen, and it stands still when the
  * system "animator duration scale" is off.
  */
-class SkeletonView @JvmOverloads constructor(
+open class SkeletonView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
 ) : View(context, attrs, defStyleAttr) {
 
-    private val density = resources.displayMetrics.density
+    protected val density = resources.displayMetrics.density
     private val gap = 8f * density
     private val radius = 14f * density
     private val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1F8A8A8A }
@@ -37,24 +37,28 @@ class SkeletonView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         tiles.reset()
-        val inner = (w - paddingLeft - paddingRight).toFloat()
-        val side = (inner - gap * (COLUMNS - 1)) / COLUMNS
-        if (side > 0f) {
-            var top = paddingTop.toFloat()
-            while (top < h - paddingBottom) {
-                for (c in 0 until COLUMNS) {
-                    val left = paddingLeft + c * (side + gap)
-                    tiles.addRoundRect(left, top, left + side, top + side, radius, radius, Path.Direction.CW)
-                }
-                top += side + gap
-            }
-        }
+        buildShapes(tiles, w, h)
         val g = LinearGradient(
             0f, 0f, w * SHIMMER_WIDTH, 0f,
             intArrayOf(0x00FFFFFF, 0x40FFFFFF, 0x00FFFFFF), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP,
         )
         shader = g
         shimmerPaint.shader = g
+    }
+
+    /** Adds the placeholder shapes to [path]; the default is the 3-column tile grid. */
+    protected open fun buildShapes(path: Path, w: Int, h: Int) {
+        val inner = (w - paddingLeft - paddingRight).toFloat()
+        val side = (inner - gap * (COLUMNS - 1)) / COLUMNS
+        if (side <= 0f) return
+        var top = paddingTop.toFloat()
+        while (top < h - paddingBottom) {
+            for (c in 0 until COLUMNS) {
+                val left = paddingLeft + c * (side + gap)
+                path.addRoundRect(left, top, left + side, top + side, radius, radius, Path.Direction.CW)
+            }
+            top += side + gap
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
