@@ -30,6 +30,7 @@ class TelegramStorageApplication : Application() {
     @Inject lateinit var authService: Lazy<AuthService>
     @Inject lateinit var linkShareManager: Lazy<LinkShareManager>
     @Inject lateinit var appScope: CoroutineScope
+    @Inject lateinit var uploadQueue: Lazy<com.example.telegramstorage.upload.UploadQueue>
 
     override fun onCreate() {
         super.onCreate()
@@ -61,6 +62,8 @@ class TelegramStorageApplication : Application() {
         PhotoTextWorker.schedule(this) // finds words inside photos so they can be searched (Wi-Fi + battery ok)
         if (AutoBackup.isEnabled(this) && AutoBackup.hasPermission(this)) AutoBackup.schedule(this)
         sweepStaleUploadCopies()
+        // A queue that stopped for no Wi-Fi starts again as soon as uploads are allowed, not after a long backoff.
+        com.example.telegramstorage.upload.UploadResume.start(this, appScope, uploadQueue, authService)
     }
 
     /** After each sign-in, finds shared channels this phone does not know about and schedules their expiry. */

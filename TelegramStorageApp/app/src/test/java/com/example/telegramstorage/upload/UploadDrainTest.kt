@@ -41,6 +41,50 @@ class UploadDrainTest {
         )
     }
 
+    private fun pausingDrain(online: () -> Boolean, error: () -> Exception): UploadDrain {
+        val rule = UploadPauseRule(online)
+        return UploadDrain(
+            jobs = queue,
+            canUpload = { true },
+            upload = { item -> uploaded += item.displayName; throw error() },
+            backoffMs = { 0L },
+            shouldPause = { item, e -> rule.shouldPause(item.id, e) },
+        )
+    }
+
+    @Test
+    fun aConnectionErrorKeepsTheFileQueuedAndStopsTheRun() = runBlocking {
+        queue.add("a", "b")
+
+        val result = pausingDrain({ true }) { TdError(500, "Request aborted") }.run()
+
+        assertEquals(DrainResult.RetryLater, result)
+        assertEquals(FileStatus.QUEUED, queue.status("a"))
+        assertEquals(FileStatus.QUEUED, queue.status("b"))
+        assertTrue("b" !in uploaded)
+    }
+
+    @Test
+    fun anyErrorWhileOfflineKeepsTheFileQueued() = runBlocking {
+        queue.add("a")
+
+        val result = pausingDrain({ false }) { IOException("read failed") }.run()
+
+        assertEquals(DrainResult.RetryLater, result)
+        assertEquals(FileStatus.QUEUED, queue.status("a"))
+    }
+
+    @Test
+    fun aFileThatAlwaysDropsTheConnectionIsMarkedFailedAfterAFewPauses() = runBlocking {
+        queue.add("a")
+        val drain = pausingDrain({ true }) { TdError(500, "Request aborted") }
+
+        repeat(UploadPauseRule.MAX_PAUSES) { assertEquals(DrainResult.RetryLater, drain.run()) }
+
+        assertEquals(DrainResult.Finished(1), drain.run())
+        assertEquals(FileStatus.FAILED, queue.status("a"))
+    }
+
     @Test
     fun uploadsEveryQueuedFileInOrderAndRemovesThem() = runBlocking {
         queue.add("a", "b", "c")

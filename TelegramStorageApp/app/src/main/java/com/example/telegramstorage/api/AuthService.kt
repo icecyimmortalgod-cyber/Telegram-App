@@ -111,6 +111,25 @@ class AuthService internal constructor(
     private var consecutiveRestarts = 0
 
     /**
+     * Tells TDLib what the phone is connected to. After Wi-Fi drops and comes back TDLib otherwise waits on
+     * its own retry timer; this makes it reopen its connections at once. A failure is ignored: it only speeds things up.
+     */
+    suspend fun notifyNetworkType(connected: Boolean, wifi: Boolean) {
+        val type: TdApi.NetworkType = when {
+            !connected -> TdApi.NetworkTypeNone()
+            wifi -> TdApi.NetworkTypeWiFi()
+            else -> TdApi.NetworkTypeMobile()
+        }
+        try {
+            transport.sendRequest(TdApi.SetNetworkType(type))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Not fatal.
+        }
+    }
+
+    /**
      * Start listening to TDLib auth updates and fetch the current state. Runs on the singleton
      * [scope] so caller cancellation (e.g. ViewModel cleared while `GetAuthorizationState` is
      * pending) never tears down the singleton collector or writes a cancelled `Failed` state.
