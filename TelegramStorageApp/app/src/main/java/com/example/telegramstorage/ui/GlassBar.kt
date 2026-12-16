@@ -260,7 +260,7 @@ class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
     private companion object {
         /** Where the bubble was on the last screen; each tab is its own activity. */
         var lastDotX = -1f
-        const val SLIDE_MS = 420L
+        const val SLIDE_MS = 250L
     }
 
     @RequiresApi(31)

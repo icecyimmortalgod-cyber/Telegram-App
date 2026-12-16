@@ -38,7 +38,7 @@ class RollingNumberTextView @JvmOverloads constructor(
     var countdown: Boolean = false
 
     /** Length of one roll in milliseconds. */
-    var rollDurationMs: Long = 300L
+    var rollDurationMs: Long = 280L
 
     /** Changing this between two setText calls makes the second one switch instantly. */
     var rollKey: Any? = null
@@ -56,7 +56,7 @@ class RollingNumberTextView @JvmOverloads constructor(
     init {
         val a = context.obtainStyledAttributes(attrs, R.styleable.RollingNumberTextView)
         countdown = a.getBoolean(R.styleable.RollingNumberTextView_rollCountdown, false)
-        rollDurationMs = a.getInt(R.styleable.RollingNumberTextView_rollDuration, 300).toLong()
+        rollDurationMs = a.getInt(R.styleable.RollingNumberTextView_rollDuration, 280).toLong()
         a.recycle()
         fontFeatureSettings = "tnum"
         shown = text?.toString().orEmpty()

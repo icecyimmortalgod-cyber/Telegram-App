@@ -3,8 +3,9 @@ package com.example.telegramstorage.ui.main
 import android.app.Activity
 import android.content.Intent
 import android.view.View
+import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
-import androidx.activity.addCallback
+import androidx.activity.OnBackPressedCallback
 import com.example.telegramstorage.R
 import com.example.telegramstorage.databinding.BarV2Binding
 import com.example.telegramstorage.ui.calendar.CalendarActivity
@@ -25,9 +26,31 @@ fun ComponentActivity.setupBottomNav(bar: BarV2Binding, current: Tab, onReselect
     bar.navFiles.setOnClickListener { go(Tab.FILES) }
     bar.navStorage.setOnClickListener { go(Tab.STORAGE) }
     bar.navAccount.setOnClickListener { go(Tab.SETTINGS) }
-    onBackPressedDispatcher.addCallback(this) {
-        if (current == Tab.HOME) moveTaskToBack(true) else openTab(Tab.HOME)
-    }
+    // Android 14+: the screen follows the back swipe, then springs back if the swipe is cancelled.
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+        private val page: View get() = findViewById(android.R.id.content)
+
+        override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+            val scale = 1f - 0.08f * backEvent.progress
+            page.scaleX = scale
+            page.scaleY = scale
+        }
+
+        override fun handleOnBackCancelled() = settle()
+
+        override fun handleOnBackPressed() {
+            if (current == Tab.HOME) {
+                page.scaleX = 1f
+                page.scaleY = 1f
+                moveTaskToBack(true)
+            } else {
+                openTab(Tab.HOME)
+                settle() // this screen is kept, so it must not stay shrunk
+            }
+        }
+
+        private fun settle() = page.animate().scaleX(1f).scaleY(1f).setDuration(200L).start()
+    })
 }
 
 /** Cross-fades to [tab], reusing its screen if it is already open. */

@@ -10,11 +10,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.PointF
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.webkit.MimeTypeMap
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -22,6 +24,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.OneShotPreDrawListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -36,6 +39,7 @@ import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.data.messageLink
 import com.example.telegramstorage.databinding.ActivityFileDetailBinding
+import com.example.telegramstorage.ui.TouchFeedback
 import com.example.telegramstorage.ui.UiText
 import com.example.telegramstorage.ui.displayText
 import com.example.telegramstorage.ui.viewer.ViewerActivity
@@ -83,6 +87,8 @@ class FileDetailActivity : AppCompatActivity() {
         }
         binding.deleteButton.setOnClickListener { file?.let { trashWithUndo(it) } }
         binding.copyHashButton.setOnClickListener { copyHash() }
+
+        if (savedInstanceState == null) TouchFeedback.recentTouch()?.let { growFrom(it) }
 
         val fileId = intent.getLongExtra("file_id", -1L)
         if (fileId == -1L) {
@@ -133,6 +139,23 @@ class FileDetailActivity : AppCompatActivity() {
             } catch (_: ActivityNotFoundException) {
                 Toast.makeText(this, R.string.detail_cannot_open, Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    /** The screen fades in while it grows out of the spot that was tapped. */
+    private fun growFrom(touch: PointF) {
+        @Suppress("DEPRECATION")
+        overridePendingTransition(R.anim.tab_fade_in, R.anim.tab_hold)
+        val root = binding.root
+        OneShotPreDrawListener.add(root) {
+            val origin = IntArray(2)
+            root.getLocationOnScreen(origin)
+            root.pivotX = touch.x - origin[0]
+            root.pivotY = touch.y - origin[1]
+            root.scaleX = 0.9f
+            root.scaleY = 0.9f
+            root.animate().scaleX(1f).scaleY(1f).setDuration(250L)
+                .setInterpolator(DecelerateInterpolator(1.5f)).start()
         }
     }
 

@@ -1,6 +1,7 @@
 package com.example.telegramstorage.ui
 
 import android.app.Activity
+import android.graphics.PointF
 import android.os.SystemClock
 import android.view.*
 import android.view.animation.OvershootInterpolator
@@ -34,6 +35,8 @@ class TouchFeedback private constructor(
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x
                 downY = event.y
+                lastDown = PointF(event.rawX, event.rawY)
+                lastDownAt = event.eventTime
                 target = find(window.decorView, event.x.toInt(), event.y.toInt())
                 target?.postDelayed(squash, ViewConfiguration.getTapTimeout().toLong())
             }
@@ -67,6 +70,13 @@ class TouchFeedback private constructor(
     }
 
     companion object {
+        private var lastDown: PointF? = null
+        private var lastDownAt = 0L
+
+        /** Screen position of the latest finger-down, if recent; screens that grow out of a tap start there. */
+        fun recentTouch(maxAgeMs: Long = 1000L): PointF? =
+            lastDown?.takeIf { SystemClock.uptimeMillis() - lastDownAt <= maxAgeMs }
+
         fun install(activity: Activity) {
             val window = activity.window
             val current = window.callback ?: return
