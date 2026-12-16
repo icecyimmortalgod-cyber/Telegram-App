@@ -1,5 +1,6 @@
 package com.example.telegramstorage.ui.storage
 
+import androidx.annotation.RequiresApi
 import kotlinx.coroutines.isActive
 import com.example.telegramstorage.ui.main.Tab
 import com.example.telegramstorage.ui.main.selectTab
@@ -263,6 +264,7 @@ class StorageActivity : AppCompatActivity() {
     }
 
     /** Opens the system "move to bin" dialog for the next group of files; false when there is none or it cannot open. */
+    @RequiresApi(30)
     private fun launchNextTrash(): Boolean {
         val next = trashQueue.removeFirstOrNull() ?: return false
         return try {
