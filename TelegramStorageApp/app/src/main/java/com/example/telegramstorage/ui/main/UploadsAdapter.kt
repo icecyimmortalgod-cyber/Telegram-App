@@ -10,6 +10,8 @@ import com.example.telegramstorage.R
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.databinding.ItemUploadHeaderBinding
 import com.example.telegramstorage.databinding.ItemUploadRowBinding
+import com.example.telegramstorage.ui.haptics.Haptics
+import com.example.telegramstorage.ui.widget.LiquidPillView
 import com.example.telegramstorage.upload.UploadQueueModel
 
 /** The list in the upload queue sheet: section headers and one row per file. */
@@ -19,6 +21,28 @@ class UploadsAdapter(
 ) : ListAdapter<UploadsAdapter.Entry, RecyclerView.ViewHolder>(DIFF) {
 
     enum class Action { RETRY, CLEAR }
+
+    /** The last state each row was drawn in, so a change to done or failed gives one haptic. */
+    private val lastState = HashMap<Long, UploadQueueModel.State>()
+    private var lastBuzzMs = 0L
+
+    override fun submitList(list: List<Entry>?) {
+        val ids = list.orEmpty().mapNotNullTo(HashSet()) { (it as? Entry.FileRow)?.row?.id }
+        lastState.keys.retainAll(ids)
+        super.submitList(list)
+    }
+
+    /** Several files finishing together would buzz in a stack; one buzz per 400 ms is enough. */
+    private fun buzz(view: View, block: (View) -> Unit) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastBuzzMs < BUZZ_GAP_MS) return
+        lastBuzzMs = now
+        block(view)
+    }
+
+    private fun uploadingCount() = currentList.count {
+        it is Entry.FileRow && it.row.state == UploadQueueModel.State.UPLOADING
+    }
 
     sealed interface Entry {
         data class Header(val title: String, val actionLabel: String?, val action: Action?) : Entry
@@ -71,18 +95,26 @@ class UploadsAdapter(
             b.rowPercent.text = e.percentText
             b.rowDone.visibility = if (r.state == UploadQueueModel.State.DONE) View.VISIBLE else View.GONE
 
-            when (r.state) {
-                UploadQueueModel.State.UPLOADING -> {
-                    b.rowBar.visibility = View.VISIBLE
-                    b.rowBar.isIndeterminate = false
-                    b.rowBar.setProgressCompat(r.percent.coerceIn(0, 100), true)
-                }
-                UploadQueueModel.State.PREPARING, UploadQueueModel.State.STARTING -> {
-                    b.rowBar.visibility = View.VISIBLE
-                    b.rowBar.isIndeterminate = true
-                }
-                else -> b.rowBar.visibility = View.GONE
-            }
+            val pill = b.rowPill
+            // Light ticks at 25/50/75% only when one file is uploading, so a busy queue does not chatter.
+            pill.onMilestone = { _ -> if (uploadingCount() == 1) buzz(pill) { Haptics.select(it) } }
+            pill.bind(
+                r.id,
+                when (r.state) {
+                    UploadQueueModel.State.UPLOADING ->
+                        if (r.percent >= 0) LiquidPillView.Mode.PROGRESS else LiquidPillView.Mode.INDETERMINATE
+                    UploadQueueModel.State.PREPARING, UploadQueueModel.State.STARTING -> LiquidPillView.Mode.INDETERMINATE
+                    UploadQueueModel.State.WAITING -> LiquidPillView.Mode.EMPTY
+                    UploadQueueModel.State.DONE -> LiquidPillView.Mode.DONE
+                    UploadQueueModel.State.FAILED -> LiquidPillView.Mode.FAILED
+                },
+                r.percent,
+            )
+            val before = lastState.put(r.id, r.state)
+            val wasActive = before == UploadQueueModel.State.UPLOADING ||
+                before == UploadQueueModel.State.PREPARING || before == UploadQueueModel.State.STARTING
+            if (wasActive && r.state == UploadQueueModel.State.DONE) buzz(pill) { Haptics.success(it) }
+            if (wasActive && r.state == UploadQueueModel.State.FAILED) buzz(pill) { Haptics.error(it) }
             val cancellable = r.state != UploadQueueModel.State.FAILED && r.state != UploadQueueModel.State.DONE
             b.rowCancel.visibility = if (cancellable) View.VISIBLE else View.GONE
             b.rowCancel.setOnClickListener { onCancel(r.id) }
@@ -100,6 +132,7 @@ class UploadsAdapter(
     private companion object {
         const val TYPE_HEADER = 0
         const val TYPE_ROW = 1
+        const val BUZZ_GAP_MS = 400L
 
         val DIFF = object : DiffUtil.ItemCallback<Entry>() {
             override fun areItemsTheSame(a: Entry, b: Entry): Boolean = when {

@@ -62,16 +62,11 @@
                     android:textAppearance="@style/V2.Text.Meta" />
             </LinearLayout>
 
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/uploadsBar"
+            <com.example.telegramstorage.ui.widget.LiquidPillView
+                android:id="@+id/uploadsPill"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:max="100"
-                app:indicatorColor="@color/v2_accent"
-                app:trackColor="@color/v2_sunken"
-                app:trackCornerRadius="4dp"
-                app:trackThickness="8dp" />
+                android:layout_height="24dp"
+                android:layout_marginTop="8dp" />
 
             <LinearLayout
                 android:layout_width="match_parent"

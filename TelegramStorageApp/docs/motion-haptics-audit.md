@@ -22,6 +22,7 @@ Which of the 20 interaction patterns and the animation principles are in the cod
 | Overscroll (rubber band) back on the files grid and day list | activity_calendar.xml | Follow-up commit |
 | Dialogs grow out of the tapped spot (250 ms) instead of the screen centre; with no recent tap they keep the normal fade | DialogOrigin.kt, dialogs.xml, 12 screens | Follow-up commit |
 | Login start-up shows a shimmering form skeleton instead of a spinner; the spinner stays for button presses | FormSkeletonView.kt, SkeletonView.kt, LoginActivity.kt, activity_login.xml | Follow-up commit |
+| Upload queue rows and summary become liquid glass pills: fill glides to the percent (about 270 ms), ripple on the leading edge (linear loop), squash on finish, haptic ticks at 25/50/75% for a single upload, success and error buzz when a file finishes or fails, glass sheet with blur behind (Android 12+) | LiquidPillView.kt, LiquidPillMath.kt, item_upload_row.xml, sheet_uploads.xml, UploadsAdapter.kt, UploadProgressSheet.kt, bg_sheet_glass.xml | On branch, not built or run |
 | Picker sheet 300 ms | PickerSheet.kt | No change: it delays the blur, it is not an animation |
 
 ## Deliberately not done
