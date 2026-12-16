@@ -26,7 +26,7 @@ Which of the 20 interaction patterns and the animation principles are in the cod
 ## Deliberately not done
 
 - Safe triangle (no hover submenus), anticipation outside onboarding, extra stagger, curved travel, stretch effects, a touch button for the command menu.
-- Preview of the screen behind on tab back swipes: needs a change in how tabs are handled.
+- Preview of the screen behind on tab back swipes: each tab is its own screen, kept alive and reordered to the front, so the screen under the current tab can be any other tab, not Home. The system only previews the screen below when Back is a plain finish, which would send Back to the wrong place. Making it work means finishing the other tabs when one opens (dropping the kept scroll positions and state) or moving the tabs into one screen. Neither is a small change, so tabs keep the in-app shrink that follows the swipe.
 - Continuous corners in XML shapes: not possible in XML; glass surfaces already have them.
 - Overscroll stays off on the recent-files list (it does not scroll by itself) and the filter chips row.
 
