@@ -187,7 +187,9 @@ class SettingsActivity : AppCompatActivity() {
                         if (AutoBackup.startBackfill(this)) {
                             syncAutoBackupSwitch()
                             updatePartialAccessNotice()
-                            Toast.makeText(this, R.string.auto_backup_existing_started, Toast.LENGTH_LONG).show()
+                            val msg = if (NetworkPolicy.canUpload(this)) R.string.auto_backup_existing_started
+                            else R.string.auto_backup_existing_waiting
+                            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
                         }
                     }
                     .show()
