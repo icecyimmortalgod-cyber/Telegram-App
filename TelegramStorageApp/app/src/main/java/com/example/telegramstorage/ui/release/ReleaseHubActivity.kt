@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.telegramstorage.ui.showFromTap
 
 /** Combined Releases 3–5 tools: recovery/security, reliability, and daily library organization. */
 @AndroidEntryPoint
@@ -356,7 +357,7 @@ class ReleaseHubActivity : AppCompatActivity() {
                 metadata.setTags(file.id, tags.text.toString().split(',').map(String::trim))
                 metadata.setAlbum(file.id, album.text.toString())
                 renderFiles()
-            }.setNegativeButton("Cancel", null).show()
+            }.setNegativeButton("Cancel", null).showFromTap()
     }
 
     /** Optimistic: the row leaves the list first, then it is saved; a failure puts it back. Undo is a snackbar, not a dialog. */
@@ -442,10 +443,10 @@ class ReleaseHubActivity : AppCompatActivity() {
                                                 toast("Delete failed: ${e.message}")
                                             }
                                         }
-                                    }.show()
+                                    }.showFromTap()
                             }
-                        }.setNegativeButton("Cancel", null).show()
-                }.setNegativeButton("Close", null).show()
+                        }.setNegativeButton("Cancel", null).showFromTap()
+                }.setNegativeButton("Close", null).showFromTap()
         }
     }
 
@@ -471,7 +472,7 @@ class ReleaseHubActivity : AppCompatActivity() {
                 .setMessage("Duplicate verification downloads candidate files to compare hashes. Continue without unmetered Wi-Fi?")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Continue") { _, _ -> runDuplicateScan() }
-                .show()
+                .showFromTap()
             return
         }
         runDuplicateScan()
@@ -554,8 +555,8 @@ class ReleaseHubActivity : AppCompatActivity() {
                                     else "Moved $moved duplicate(s); $failed failed",
                                 )
                             }
-                        }.setNegativeButton("Keep all", null).show()
-                }.setNegativeButton("Close", null).show()
+                        }.setNegativeButton("Keep all", null).showFromTap()
+                }.setNegativeButton("Close", null).showFromTap()
         }
     }
 
@@ -572,18 +573,18 @@ class ReleaseHubActivity : AppCompatActivity() {
                         val names = albumFiles.map { it.fileName }.toTypedArray()
                         MaterialAlertDialogBuilder(this).setTitle(albums[which]).setItems(names) { _, ix ->
                             startActivity(Intent(this, FileDetailActivity::class.java).putExtra("file_id", albumFiles[ix].id))
-                        }.show()
-                    }.show()
+                        }.showFromTap()
+                    }.showFromTap()
                 } else {
                     toast("Create an album by assigning a name to a file.")
                 }
-            }.setNegativeButton("Close", null).show()
+            }.setNegativeButton("Close", null).showFromTap()
     }
 
     private fun verifyFiles() {
         MaterialAlertDialogBuilder(this).setTitle("Verify stored files")
             .setMessage("This may download many Telegram files and use significant data and time. Recompressed media photos and files without an original hash will be skipped.")
-            .setNegativeButton("Cancel", null).setPositiveButton("Start") { _, _ -> runVerification() }.show()
+            .setNegativeButton("Cancel", null).setPositiveButton("Start") { _, _ -> runVerification() }.showFromTap()
     }
 
     private fun runVerification() {
@@ -786,7 +787,7 @@ class ReleaseHubActivity : AppCompatActivity() {
             .setNegativeButton("Cancel", null)
             .create()
         dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        dialog.show()
+        dialog.showFromTap()
     }
 
     private fun showChangePassphraseDialog() {
@@ -843,7 +844,7 @@ class ReleaseHubActivity : AppCompatActivity() {
             .setNegativeButton("Cancel", null)
             .create()
         dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        dialog.show()
+        dialog.showFromTap()
     }
 
     private fun showRecoveryActions() {
@@ -851,7 +852,7 @@ class ReleaseHubActivity : AppCompatActivity() {
             .setMessage("On the old phone, export an encrypted recovery bundle or back up the encrypted Vault index to Telegram while Vault is unlocked. On the new phone, import it and enter both your Vault passphrase and recovery code.")
             .setPositiveButton("Import bundle file") { _, _ -> importLauncher.launch(arrayOf("application/octet-stream", "application/*", "*/*")) }
             .setNeutralButton("Export bundle") { _, _ -> confirmOfflineExport() }
-            .setNegativeButton("Close", null).show()
+            .setNegativeButton("Close", null).showFromTap()
     }
 
     private fun askRecoverySecrets(uri: Uri) {
@@ -921,7 +922,7 @@ class ReleaseHubActivity : AppCompatActivity() {
             }
             .create()
         dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        dialog.show()
+        dialog.showFromTap()
     }
 
     private fun pairRemoteLock() {
@@ -940,7 +941,7 @@ class ReleaseHubActivity : AppCompatActivity() {
                         .setMessage("Generating a new code will stop previously paired devices from locking this phone until they import the new code.")
                         .setNegativeButton("Cancel", null)
                         .setPositiveButton("Replace") { _, _ -> generateAndShowPairingCode() }
-                        .show()
+                        .showFromTap()
                 } else {
                     generateAndShowPairingCode()
                 }
@@ -955,7 +956,7 @@ class ReleaseHubActivity : AppCompatActivity() {
             .setNegativeButton("Cancel", null)
             .create()
         promptDialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        promptDialog.show()
+        promptDialog.showFromTap()
     }
 
     private fun generateAndShowPairingCode() {
@@ -968,7 +969,7 @@ class ReleaseHubActivity : AppCompatActivity() {
             .create()
         // Protect the dialog's own window from screenshots and screen recordings (P7-11).
         dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        dialog.show()
+        dialog.showFromTap()
     }
 
     private fun sendRemoteLock() {
@@ -990,7 +991,7 @@ class ReleaseHubActivity : AppCompatActivity() {
                         toast("Could not send command: ${e.message}")
                     }
                 }
-            }.show()
+            }.showFromTap()
     }
 
     private fun toggleGuestMode() {
@@ -1037,7 +1038,7 @@ class ReleaseHubActivity : AppCompatActivity() {
                 else append("\nWarnings:\n• ").append(warnings.joinToString("\n• "))
                 append("\n\nThese checks are best-effort; they cannot certify a device as malware-free or untampered.")
             }
-            MaterialAlertDialogBuilder(this@ReleaseHubActivity).setTitle("Security health check").setMessage(report).setPositiveButton("OK", null).show()
+            MaterialAlertDialogBuilder(this@ReleaseHubActivity).setTitle("Security health check").setMessage(report).setPositiveButton("OK", null).showFromTap()
         }
     }
 
@@ -1057,7 +1058,7 @@ class ReleaseHubActivity : AppCompatActivity() {
     private fun showSplitStatus() {
         MaterialAlertDialogBuilder(this).setTitle("Large-file splitting")
             .setMessage("A streaming split/reassembly helper is included and has a unit test. It is not yet connected to Telegram multipart upload/download manifests, so normal uploads still follow Telegram's existing per-file size limit.")
-            .setPositiveButton("OK", null).show()
+            .setPositiveButton("OK", null).showFromTap()
     }
 
     private fun readBoundedRecoveryFile(uri: Uri): ByteArray {

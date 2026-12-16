@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import javax.inject.Inject
+import com.example.telegramstorage.ui.showFromTap
 
 @AndroidEntryPoint
 class VaultBrowserActivity : AppCompatActivity() {
@@ -342,7 +343,7 @@ class VaultBrowserActivity : AppCompatActivity() {
                             }
                     }
                 }
-                .show()
+                .showFromTap()
             true
         }
     }

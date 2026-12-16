@@ -72,6 +72,7 @@ import javax.inject.Inject
 import kotlin.math.hypot
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import com.example.telegramstorage.ui.showFromTap
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -192,7 +193,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.dismiss_failed_confirm)
             .setPositiveButton(R.string.banner_dismiss) { _, _ -> homeCardViewModel.dismissFailed() }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showFromTap()
     }
 
     // ---- Upload button ----

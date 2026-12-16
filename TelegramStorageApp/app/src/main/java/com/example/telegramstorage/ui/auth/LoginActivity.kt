@@ -28,6 +28,7 @@ import com.example.telegramstorage.ui.onboarding.OnboardingActivity
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
+import com.example.telegramstorage.ui.showFromTap
 
 @AndroidEntryPoint
 class LoginActivity : AppCompatActivity() {
@@ -411,7 +412,7 @@ class LoginActivity : AppCompatActivity() {
             .setPositiveButton(R.string.reset_confirm) { _, _ -> viewModel.resetLocalData() }
             .setNegativeButton(android.R.string.cancel, null)
             .setOnDismissListener { resetDialog = null }
-            .show()
+            .showFromTap()
     }
 
     private companion object {

@@ -49,6 +49,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.launch
+import com.example.telegramstorage.ui.showFromTap
 
 /**
  * Calendar: a month grid where days with files are marked; tap a day to see that day's files below,
@@ -438,7 +439,7 @@ class CalendarActivity : AppCompatActivity() {
                 viewModel.setMonth(YearMonth.of(yearPicker.value, monthPicker.value + 1))
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showFromTap()
     }
 
     private companion object {

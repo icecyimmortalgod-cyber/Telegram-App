@@ -30,6 +30,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.telegramstorage.ui.showFromTap
 
 /**
  * Vault "Intruder photos": turn the feature on or off and look at the photos taken after a wrong
@@ -161,7 +162,7 @@ class IntruderPhotosActivity : AppCompatActivity() {
                 store.deleteAll()
                 showPhotos()
             }
-            .show()
+            .showFromTap()
     }
 
     private fun text(value: String, sizeSp: Float, color: Int, bold: Boolean = false) = TextView(this).apply {

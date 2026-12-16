@@ -20,6 +20,7 @@ Which of the 20 interaction patterns and the animation principles are in the cod
 | Native first-launch onboarding (shown once; skipped when API credentials already exist) | ui/onboarding/, LoginActivity.kt | On branch |
 | Calendar mode toggle 40 dp to 48 dp tall | activity_calendar.xml | Follow-up commit |
 | Overscroll (rubber band) back on the files grid and day list | activity_calendar.xml | Follow-up commit |
+| Dialogs grow out of the tapped spot (250 ms) instead of the screen centre; with no recent tap they keep the normal fade | DialogOrigin.kt, dialogs.xml, 12 screens | Follow-up commit |
 | Login start-up shows a shimmering form skeleton instead of a spinner; the spinner stays for button presses | FormSkeletonView.kt, SkeletonView.kt, LoginActivity.kt, activity_login.xml | Follow-up commit |
 | Picker sheet 300 ms | PickerSheet.kt | No change: it delays the blur, it is not an animation |
 
@@ -63,7 +64,7 @@ New installs see onboarding, which then opens the login screen without the launc
 | Principle | In code? | Note |
 | --- | --- | --- |
 | Exaggeration | Yes | Press squash, celebrating mascot |
-| Origin awareness | Partly | Upload fan and file details; dialogs no |
+| Origin awareness | Mostly | Upload fan, file details and dialogs; bottom sheets and popup menus keep the system motion |
 | Staggering | Partly | Upload fan only |
 | Squash and stretch | Partly | Shrinks on press; no stretch |
 | Rubber banding | Mostly | System default; off only on non-scrolling or chip lists |
@@ -91,4 +92,5 @@ New installs see onboarding, which then opens the login screen without the launc
 5. Landscape with a notch: bar and headers clear of the cut-out.
 6. Calendar toggle looks right at 48 dp; files grid and day list stretch at the ends (Android 12+).
 7. Login start-up (cold start, and after log out) shows the skeleton, then the form; a button press shows the spinner.
-8. Run `./gradlew testDebugUnitTest assembleDebug`.
+8. Tap a button that opens a dialog (e.g. Settings, Trash, Release hub): it grows from that spot. Open one from the command menu or a keyboard shortcut: normal fade, no glitch. Check no dialog flashes at full size first.
+9. Run `./gradlew testDebugUnitTest assembleDebug`.

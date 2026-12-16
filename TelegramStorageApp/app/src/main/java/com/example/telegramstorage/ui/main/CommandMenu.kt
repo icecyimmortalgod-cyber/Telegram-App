@@ -14,6 +14,7 @@ import android.widget.ListView
 import android.widget.TextView
 import androidx.core.widget.doAfterTextChanged
 import com.example.telegramstorage.R
+import com.example.telegramstorage.ui.showFromTap
 import com.example.telegramstorage.ui.haptics.Haptics
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -86,7 +87,7 @@ class CommandMenu(private val activity: Activity, private val commands: List<Com
             true
         }
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-        dialog.show()
+        dialog.showFromTap()
         Haptics.tap(box)
         input.requestFocus()
     }

@@ -26,6 +26,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
+import com.example.telegramstorage.ui.showFromTap
 
 /**
  * The upload queue: one summary (percent, speed, time left, files done) and a list of what is
@@ -65,7 +66,7 @@ class UploadProgressSheet : BottomSheetDialogFragment() {
                     viewModel.cancelUploads()
                     dismiss()
                 }
-                .show()
+                .showFromTap()
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setTextColor(requireContext().getColor(R.color.v2_error))
         }

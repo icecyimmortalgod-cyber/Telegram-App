@@ -44,6 +44,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.example.telegramstorage.ui.showFromTap
 
 @AndroidEntryPoint
 class SettingsActivity : AppCompatActivity() {
@@ -249,7 +250,7 @@ class SettingsActivity : AppCompatActivity() {
                     )
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .showFromTap()
         }
     }
 
@@ -292,7 +293,7 @@ class SettingsActivity : AppCompatActivity() {
                     dialog.dismiss()
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .showFromTap()
         }
     }
 
@@ -325,7 +326,7 @@ class SettingsActivity : AppCompatActivity() {
                     dialog.dismiss()
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .showFromTap()
         }
     }
 
@@ -368,7 +369,7 @@ class SettingsActivity : AppCompatActivity() {
                     dialog.dismiss()
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .showFromTap()
         }
         binding.hideRecentsSwitch.setOnCheckedChangeListener { _, checked ->
             if (lockSwitchBusy) return@setOnCheckedChangeListener
@@ -402,7 +403,7 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showFromTap()
     }
 
     /** Make the controls show the real state (also after the unlock prompt closed). */
@@ -449,7 +450,7 @@ class SettingsActivity : AppCompatActivity() {
                 settingsViewModel.useExistingChannel(category, choice)
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showFromTap()
     }
 
     override fun onResume() {

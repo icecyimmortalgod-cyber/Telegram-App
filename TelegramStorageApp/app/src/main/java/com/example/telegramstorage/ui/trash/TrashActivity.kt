@@ -24,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.telegramstorage.ui.showFromTap
 
 /**
  * The trash: files you deleted wait here for 30 days. Restore puts them back in the library;
@@ -142,7 +143,7 @@ class TrashActivity : AppCompatActivity() {
             .setMessage(getString(R.string.trash_forever_message, item.file.fileName))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.trash_delete_forever) { _, _ -> deleteForever(listOf(item)) }
-            .show()
+            .showFromTap()
     }
 
     private fun confirmEmpty(items: List<RecycleBinItem>) {
@@ -151,7 +152,7 @@ class TrashActivity : AppCompatActivity() {
             .setMessage(getString(R.string.trash_empty_message, resources.getQuantityString(R.plurals.trash_count_files, items.size, items.size)))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.trash_delete_forever) { _, _ -> deleteForever(items) }
-            .show()
+            .showFromTap()
     }
 
     private fun deleteForever(items: List<RecycleBinItem>) {

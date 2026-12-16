@@ -46,6 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.telegramstorage.ui.showFromTap
 
 /**
  * What is stored in Telegram, per category, how much cache the app keeps on this phone, and
@@ -206,7 +207,7 @@ class StorageActivity : AppCompatActivity() {
             .setMessage(message)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.free_up_confirm_action) { _, _ -> startRemoval(result) }
-            .show()
+            .showFromTap()
     }
 
     private fun startRemoval(result: FreeUpResult) {
