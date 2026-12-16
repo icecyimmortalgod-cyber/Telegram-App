@@ -14,7 +14,7 @@ import android.view.View
  * has haptics off. Newer phones get the richer constants (API 30 gestures/confirm/reject, API 34 toggles/ticks);
  * older ones fall back to the closest classic one.
  *
- * Plain taps never need a call here: [com.example.telegramstorage.ui.TouchFeedback] covers every tappable view.
+ * Plain taps never need a call here: [HapticTouchHost] adds [tap] / [toggle] to every real click automatically.
  * Call these for the moments a click does not cover: gestures, thresholds, results and warnings.
  */
 object Haptics {

@@ -4,18 +4,14 @@ import android.app.Activity
 import android.os.SystemClock
 import android.view.*
 import android.view.animation.OvershootInterpolator
-import android.widget.Checkable
 import android.widget.EditText
-import android.widget.RadioButton
-import com.example.telegramstorage.ui.haptics.Haptics
-import com.google.android.material.button.MaterialButton
 import com.example.telegramstorage.ui.main.TimelineRailView
 import com.example.telegramstorage.ui.main.UploadArc
 import kotlin.math.hypot
 
 /**
- * Press squash and a light haptic for every tappable view in an activity window.
- * The haptic fires on release, so sliding off a button cancels it silently.
+ * Press squash for every tappable view in an activity window. The haptic is not here: [com.example.telegramstorage.ui.haptics.HapticTouchHost]
+ * fires it when a click really happens.
  * Dialogs and sheets have their own windows and are not covered.
  */
 class TouchFeedback private constructor(
@@ -55,15 +51,6 @@ class TouchFeedback private constructor(
         val view = target ?: return
         target = null
         view.removeCallbacks(squash)
-        // Respects the system "touch feedback" setting.
-        // The click has not run yet, so a checkable view is about to flip (a radio button only turns on).
-        if (tapped) {
-            if (view is Checkable && (view !is MaterialButton || view.isCheckable)) {
-                Haptics.toggle(view, view is RadioButton || !view.isChecked)
-            } else {
-                view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            }
-        }
         view.animate().scaleX(1f).scaleY(1f).setDuration(220)
             .setInterpolator(OvershootInterpolator(2f)).start()
     }

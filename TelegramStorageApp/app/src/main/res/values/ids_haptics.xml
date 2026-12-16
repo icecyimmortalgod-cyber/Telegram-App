@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Put on a view (any value) whose taps already produce their own haptic: the automatic click haptic skips it and everything inside it. -->
+    <item name="haptics_handled" type="id" />
+</resources>
