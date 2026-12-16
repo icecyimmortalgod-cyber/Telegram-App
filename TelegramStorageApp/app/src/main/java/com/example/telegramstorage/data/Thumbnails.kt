@@ -28,7 +28,7 @@ class LocalThumb(val file: File, val width: Int, val height: Int)
 /** Builds the small preview sent along with an image/video. The original file is untouched. */
 object ThumbMaker {
     private const val MAX_SIDE = 320
-    private const val QUALITY = 75
+    private const val QUALITY = 85
 
     fun make(ctx: Context, uri: Uri, category: FileCategory, outDir: File): LocalThumb? = try {
         val bmp = when (category) {
@@ -187,7 +187,8 @@ class ThumbnailLoader @Inject constructor(
                     BitmapFactory.decodeFile(path, bounds)
                     var sample = 1
                     while (bounds.outWidth / (sample * 2) >= maxSidePx) sample *= 2
-                    BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+                    val decoded = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+                    decoded?.let { upright(it, path) }
                 }
             } else null
             if (bmp != null) {
@@ -204,6 +205,18 @@ class ThumbnailLoader @Inject constructor(
         } finally {
             inFlight.remove(file.id, mine)
         }
+    }
+
+    /** Originals used as previews can carry an EXIF rotation. */
+    private fun upright(src: Bitmap, path: String): Bitmap {
+        val degrees = try {
+            ExifInterface(path).rotationDegrees
+        } catch (_: Exception) {
+            0
+        }
+        if (degrees == 0) return src
+        val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
+        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, matrix, true)
     }
 
     private companion object {

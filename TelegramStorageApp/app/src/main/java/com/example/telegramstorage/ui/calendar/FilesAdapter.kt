@@ -127,7 +127,7 @@ internal class FilesAdapter(
                 return
             }
             b.photo.setImageBitmap(loader.mini(file))
-            if (file.thumbFileId == null) return
+            if (file.thumbFileId == null && file.category != FileCategory.IMAGES) return
             job = scope.launch {
                 val bitmap = loader.load(file, thumbPx)
                 if (bitmap != null && boundId == file.id) b.photo.setImageBitmap(bitmap)

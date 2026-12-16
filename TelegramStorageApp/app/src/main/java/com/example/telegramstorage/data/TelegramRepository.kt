@@ -874,6 +874,7 @@ class TelegramRepository @Inject constructor(
     suspend fun clearAccountState() = withContext(Dispatchers.IO) {
         discardPrefetched()
         thumbnailCache.evictAll()
+        sharpCache.evictAll()
         database.telegramFileDao().deleteAll()
         database.pendingUploadDao().deleteAll()
         prefs.edit().clear().commit()
@@ -1907,17 +1908,22 @@ class TelegramRepository @Inject constructor(
      * we store. Resolve it from the remote id, or from the message as fallback.
      */
     private suspend fun resolveTdFileId(file: TelegramFile): Int {
+        // The message first: it carries a current file reference, which a stored remote id may not.
+        try {
+            ensureChat(file.channelId)
+            val msg = transport.sendRequest(TdApi.GetMessage(file.channelId, file.messageId))
+            mainFileOf(msg.content)?.let { return it.id }
+        } catch (ignored: TdError) {
+            // fall through to the stored remote id
+        }
         file.fileId?.let { remoteId ->
             try {
                 return transport.sendRequest(TdApi.GetRemoteFile(remoteId, null)).id
             } catch (ignored: TdError) {
-                // fall through to the message lookup
+                // reported below
             }
         }
-        ensureChat(file.channelId)
-        val msg = transport.sendRequest(TdApi.GetMessage(file.channelId, file.messageId))
-        return mainFileOf(msg.content)?.id
-            ?: throw TdError(-1, "Could not find ${file.fileName} on Telegram", UiText.of(R.string.error_download_not_found, file.fileName))
+        throw TdError(-1, "Could not find ${file.fileName} on Telegram", UiText.of(R.string.error_download_not_found, file.fileName))
     }
 
     // ---- Previews ----------------------------------------------------------
@@ -1929,6 +1935,8 @@ class TelegramRepository @Inject constructor(
      * Works on mobile data too: thumbnails are tiny (a few KB each). Returns null if none exists.
      */
     suspend fun thumbnailPath(file: TelegramFile): String? {
+        // Photos: use a size sharp enough to read text, even for rows saved with the old 320 px preview.
+        if (file.category == FileCategory.IMAGES && file.messageId > 0) sharpPhotoPath(file)?.let { return it }
         val remoteId = file.thumbFileId ?: return null
         thumbnailCache.get(remoteId)?.let { cached ->
             if (File(cached).exists()) return cached else thumbnailCache.remove(remoteId)
@@ -1950,6 +1958,47 @@ class TelegramRepository @Inject constructor(
         } catch (_: TdError) {
             null
         }
+    }
+
+    private val sharpCache = LruCache<Long, String>(256)
+
+    /** Downloads the ~800 px size of a photo message (one extra lookup, then cached); null if it cannot. */
+    private suspend fun sharpPhotoPath(file: TelegramFile): String? {
+        sharpCache.get(file.id)?.let { cached ->
+            if (File(cached).exists()) return cached else sharpCache.remove(file.id)
+        }
+        return try {
+            ensureChat(file.channelId)
+            val msg = transport.sendRequest(TdApi.GetMessage(file.channelId, file.messageId))
+            val fileId = when (val content = msg.content) {
+                is TdApi.MessagePhoto -> {
+                    val sizes = photoSizes(content)
+                    (sizes.firstOrNull { maxOf(it.width, it.height) >= SHARP_PHOTO_PX } ?: sizes.lastOrNull())?.photo?.id
+                }
+                // Sent as a file: Telegram's own preview is at most 320 px, so use the original if it is small enough.
+                is TdApi.MessageDocument -> content.document?.document?.takeIf { canPreviewOriginal(file) }?.id
+                else -> null
+            } ?: return null
+            val res = transport.sendRequest(
+                TdApi.DownloadFile().also {
+                    it.fileId = fileId
+                    it.priority = 1
+                    it.offset = 0
+                    it.limit = 0
+                    it.synchronous = true
+                },
+            )
+            res.local?.takeIf { it.isDownloadingCompleted }?.path?.also { sharpCache.put(file.id, it) }
+        } catch (_: TdError) {
+            null
+        }
+    }
+
+    private fun canPreviewOriginal(file: TelegramFile): Boolean {
+        val heif = file.fileName.endsWith(".heic", true) || file.fileName.endsWith(".heif", true)
+        if (heif && android.os.Build.VERSION.SDK_INT < 28) return false
+        val limit = if (NetworkPolicy.isOnUnmeteredWifi(context)) WIFI_PREVIEW_BYTES else MOBILE_PREVIEW_BYTES
+        return file.fileSize in 1..limit
     }
 
     /** Files and bytes stored per category, from the local list (empty categories are not returned). */
@@ -2065,11 +2114,15 @@ class TelegramRepository @Inject constructor(
             },
         )
         thumbnailCache.evictAll()
+        sharpCache.evictAll()
         val after = tdlibCacheBytes()
         return if (before != null && after != null) (before - after).coerceAtLeast(0L) else null
     }
 
     companion object {
+        private const val SHARP_PHOTO_PX = 800
+        private const val WIFI_PREVIEW_BYTES = 20L * 1024 * 1024
+        private const val MOBILE_PREVIEW_BYTES = 3L * 1024 * 1024
         private const val VAULT_CIPHERTEXT_DOWNLOAD_DIR = "vault_ciphertext_downloads"
         private const val VAULT_BACKUP_UPLOAD_DIR = "vault_backup_upload"
         private const val VAULT_CHANNEL_KEY = "VAULT_CHANNEL"
