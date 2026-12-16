@@ -73,7 +73,7 @@
             android:padding="12dp"
             android:src="@drawable/ic_check"
             android:visibility="gone"
-            app:tint="@color/v2_accent" />
+            app:tint="@color/v2_secondary" />
 
         <ImageButton
             android:id="@+id/rowCancel"
