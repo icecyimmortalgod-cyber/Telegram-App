@@ -25,6 +25,8 @@ import com.example.telegramstorage.BuildConfig
 import com.example.telegramstorage.R
 import com.example.telegramstorage.api.AuthService
 import com.example.telegramstorage.api.AuthState
+import com.example.telegramstorage.backup.AutoBackup
+import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.PendingUpload
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.net.NetworkPolicy
@@ -45,6 +47,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -76,7 +79,8 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
     override suspend fun doWork(): Result {
         // Prevent overlapping runs (e.g. REPLACE overlap) from re-queuing each other's active items.
-        if (!workerRunning.compareAndSet(false, true)) {
+        // A just-cancelled run may need a moment to let go; waiting briefly beats a one-minute-plus backoff.
+        if (!acquireRun()) {
             return Result.retry()
         }
         var foregroundActive = false
@@ -121,6 +125,8 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
 
             val savedInRun = AtomicInteger(0)
+            val backupPhotosSaved = AtomicInteger(0)
+            val backupVideosSaved = AtomicInteger(0)
             // Every lane takes its own files from the queue; once one lane has to stop (no Wi-Fi, flood wait),
             // the others stop taking new files too.
             val stopTaking = AtomicBoolean(false)
@@ -133,6 +139,8 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 upload = { item ->
                     val run: suspend () -> Unit = {
                         cancellable(queue, item) {
+                            // "Back up existing": a file that is already in Telegram needs no upload (checked here, in parallel).
+                            if (AutoBackup.isAlreadyBackedUp(ctx, repo, item)) return@cancellable
                             repo.upload(
                                 Uri.parse(item.uri),
                                 item.category,
@@ -162,12 +170,19 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     if (succeeded) {
                         UploadTracker.saved(item.id)
                         savedInRun.incrementAndGet()
+                        if (item.source == PendingUpload.SOURCE_BACKUP) {
+                            AutoBackup.onBackupFileSaved(ctx)
+                            if (item.category == FileCategory.VIDEOS) backupVideosSaved.incrementAndGet() else backupPhotosSaved.incrementAndGet()
+                        }
                     } else {
                         UploadTracker.drop(item.id)
                     }
                     notifyOverall(ctx)
                 },
                 log = { message, error -> Log.w(TAG, "$message (${error?.javaClass?.simpleName ?: "info"})") },
+                shouldPause = { item, error ->
+                    pauseRule { NetworkPolicy.isOnline(ctx) && NetworkPolicy.canUpload(ctx) }.shouldPause(item.id, error)
+                },
             )
             val results = try {
                 coroutineScope {
@@ -192,6 +207,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
             val failures = results.sumOf { (it as? DrainResult.Finished)?.failures ?: 0 }
             if (failures > 0) notifyFailures(ctx, failures)
+            AutoBackup.onBackupRunFinished(ctx, queue, backupPhotosSaved.get(), backupVideosSaved.get())
 
             val hasRetry = results.any { it is DrainResult.RetryLater }
             return if (hasRetry) {
@@ -206,6 +222,14 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
             workerRunning.set(false)
         }
+    }
+
+    private suspend fun acquireRun(): Boolean {
+        repeat(RUN_WAIT_TRIES) {
+            if (workerRunning.compareAndSet(false, true)) return true
+            delay(RUN_WAIT_STEP_MS)
+        }
+        return false
     }
 
     /**
@@ -262,6 +286,19 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         private const val AUTH_WAIT_MS = 60_000L
 
         private val workerRunning = AtomicBoolean(false)
+
+        /** Kept for the life of the process, so the per-file pause count carries over between runs. */
+        @Volatile private var sharedPauseRule: UploadPauseRule? = null
+
+        private fun pauseRule(isOnline: () -> Boolean): UploadPauseRule =
+            sharedPauseRule ?: synchronized(this) {
+                sharedPauseRule ?: UploadPauseRule(isOnline).also { sharedPauseRule = it }
+            }
+        private const val RUN_WAIT_TRIES = 30
+        private const val RUN_WAIT_STEP_MS = 500L
+
+        /** True while a run is draining the queue right now. */
+        val isRunning: Boolean get() = workerRunning.get()
 
         /** How many files are sent at the same time. */
         const val PARALLEL_UPLOADS = 3

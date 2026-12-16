@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The floating glass pill, shared by Home and Calendar. The middle gap is for the upload button. -->
+<!-- The floating glass bar with its bubble, shared by the four tabs. The middle gap is for the upload button. -->
 <com.example.telegramstorage.ui.GlassBar xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/height_nav_pill"
+    android:layout_height="@dimen/height_nav_bar"
     android:baselineAligned="false"
     android:orientation="horizontal"
     android:paddingStart="8dp"
@@ -12,7 +12,8 @@
     <FrameLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:paddingTop="@dimen/nav_bubble_overhang">
 
         <ImageButton
             android:id="@+id/navHome"
@@ -28,7 +29,8 @@
     <FrameLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:paddingTop="@dimen/nav_bubble_overhang">
 
         <ImageButton
             android:id="@+id/navFiles"
@@ -44,7 +46,8 @@
     <FrameLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:paddingTop="@dimen/nav_bubble_overhang">
 
         <!-- Shown on Storage and Settings. Home and Files lay their own upload button (with its ring) over this slot. -->
         <ImageButton
@@ -62,7 +65,8 @@
     <FrameLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:paddingTop="@dimen/nav_bubble_overhang">
 
         <ImageButton
             android:id="@+id/navStorage"
@@ -78,7 +82,8 @@
     <FrameLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:paddingTop="@dimen/nav_bubble_overhang">
 
         <ImageButton
             android:id="@+id/navAccount"

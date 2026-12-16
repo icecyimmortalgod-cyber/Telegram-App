@@ -88,7 +88,7 @@ internal object RecentRow {
 
     fun bindPlaceholder(b: ItemRecentBinding) {
         b.recentName.text = ""
-        b.recentMeta.text = ""
+        b.recentMeta.setTextInstant("")
         b.recentProgress.visibility = View.GONE
         b.ageChip.visibility = View.GONE
         b.kebab.visibility = View.INVISIBLE
@@ -106,7 +106,7 @@ internal object RecentRow {
         val ctx = b.root.context
         tile(b, file.category)
         b.recentName.text = file.fileName
-        b.recentMeta.text = "${Formatter.formatShortFileSize(ctx, file.fileSize.coerceAtLeast(0L))} · ${dayLabel(ctx, file.displayDate)}"
+        b.recentMeta.setTextInstant("${Formatter.formatShortFileSize(ctx, file.fileSize.coerceAtLeast(0L))} · ${dayLabel(ctx, file.displayDate)}")
         b.recentProgress.visibility = View.GONE
 
         // Dust marker: how long the file has been untouched ("1y", "2y", "3y+"); never for kept files.
@@ -125,6 +125,7 @@ internal object RecentRow {
         val ctx = b.root.context
         tile(b, FileCategory.OTHER)
         b.recentName.text = item.name
+        b.recentMeta.rollKey = item.name // a recycled row switches instantly; the same upload rolls
         b.recentMeta.text = if (item.percent >= 0) ctx.getString(R.string.recent_uploading_percent, item.percent)
         else ctx.getString(R.string.recent_uploading_prepare)
         b.ageChip.visibility = View.GONE

@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.storage
 
+import androidx.annotation.RequiresApi
+import kotlinx.coroutines.isActive
 import com.example.telegramstorage.ui.main.Tab
 import com.example.telegramstorage.ui.main.selectTab
 import com.example.telegramstorage.ui.main.openTab
@@ -13,6 +15,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.text.format.Formatter
 import android.view.View
@@ -46,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.telegramstorage.ui.showFromTap
 
 /**
  * What is stored in Telegram, per category, how much cache the app keeps on this phone, and
@@ -62,6 +66,8 @@ class StorageActivity : AppCompatActivity() {
     /** Phone copies still waiting to be removed (Android 9/10 remove one by one). */
     private var pendingRemoval: List<LocalMedia> = emptyList()
     private var pendingBytes: Long = 0L
+    private val trashQueue = ArrayDeque<List<Uri>>()
+    private var lastScanAt = 0L
 
     private val mediaPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         scanFreeUp()
@@ -74,8 +80,17 @@ class StorageActivity : AppCompatActivity() {
     /** Android 11+: the system's "move to bin" dialog. Android 10: the per-file "allow" dialog. */
     private val systemRemoval = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         if (Build.VERSION.SDK_INT >= 30) {
-            if (result.resultCode == Activity.RESULT_OK) finishRemoval(removedAll = true) else toast(getString(R.string.free_up_cancelled))
-            scanFreeUp()
+            if (result.resultCode == Activity.RESULT_OK) {
+                // The system takes a limited number of files per request; ask for the next group.
+                if (!launchNextTrash()) {
+                    finishRemoval(removedAll = true)
+                    scanFreeUp(force = true)
+                }
+            } else {
+                trashQueue.clear()
+                toast(getString(R.string.free_up_cancelled))
+                scanFreeUp(force = true)
+            }
         } else if (result.resultCode == Activity.RESULT_OK) {
             removeOneByOne()
         } else {
@@ -141,13 +156,25 @@ class StorageActivity : AppCompatActivity() {
         scanFreeUp()
     }
 
+    private companion object {
+        /** Files per "move to bin" request: thousands in one request can exceed the system's size limit. */
+        const val TRASH_CHUNK = 1000
+        const val RESCAN_AFTER_MS = 60_000L
+    }
+
     // ---- Free up space ------------------------------------------------------
 
     private var freeUpScanned = false
 
-    private fun scanFreeUp() {
+    private fun scanFreeUp(force: Boolean = false) {
+        // Coming back to the tab must not throw away a scan that is running or finished a moment ago.
+        val recent = freeUpScanned && SystemClock.elapsedRealtime() - lastScanAt < RESCAN_AFTER_MS
+        if (!force && (freeUpJob?.isActive == true || recent) && AutoBackup.hasPermission(this)) return
         freeUpJob?.cancel()
-        // A rescan on coming back to the tab keeps the last result on screen until the new one is ready.
+        if (force) {
+            freeUp = FreeUpResult.EMPTY
+            freeUpScanned = false
+        }
         val first = !freeUpScanned
         if (first) binding.freeUpButton.setOnClickListener(null)
         if (!AutoBackup.hasPermission(this)) {
@@ -164,11 +191,17 @@ class StorageActivity : AppCompatActivity() {
         }
         freeUpJob = lifecycleScope.launch {
             try {
-                val result = FreeUpSpace(applicationContext, repository).scan { done, total ->
-                    if (first && total > 0) {
-                        runOnUiThread { binding.freeUpText.text = getString(R.string.free_up_checking_progress, done, total) }
-                    }
-                }
+                val result = FreeUpSpace(applicationContext, repository).scan(
+                    onProgress = { done, total ->
+                        if (freeUp.isEmpty && total > 0) {
+                            runOnUiThread { binding.freeUpText.text = getString(R.string.free_up_checking_progress, done, total) }
+                        }
+                    },
+                    // Show what is already safe to remove while the rest is still being checked.
+                    // A rescan must not shrink a fuller earlier result while it is still running.
+                    onPartial = { partial -> runOnUiThread { if (isActive && partial.bytes >= freeUp.bytes) showFreeUp(partial) } },
+                )
+                lastScanAt = SystemClock.elapsedRealtime()
                 showFreeUp(result)
             } catch (e: CancellationException) {
                 throw e
@@ -206,25 +239,43 @@ class StorageActivity : AppCompatActivity() {
             .setMessage(message)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.free_up_confirm_action) { _, _ -> startRemoval(result) }
-            .show()
+            .showFromTap()
     }
 
     private fun startRemoval(result: FreeUpResult) {
         pendingRemoval = result.items
         pendingBytes = result.bytes
         binding.freeUpButton.isEnabled = false
+        freeUpJob?.cancel()
         val uris: List<Uri> = result.items.map { it.uri }
         when {
-            // Android 11+: one system dialog moves everything to the phone's bin (restorable for ~30 days).
+            // Android 11+: the system dialog moves files to the phone's bin (restorable for ~30 days).
             Build.VERSION.SDK_INT >= 30 -> {
-                val request = MediaStore.createTrashRequest(contentResolver, uris, true)
-                systemRemoval.launch(IntentSenderRequest.Builder(request.intentSender).build())
+                trashQueue.clear()
+                uris.chunked(TRASH_CHUNK).forEach { trashQueue.addLast(it) }
+                if (!launchNextTrash()) finishRemoval(removedAll = false)
             }
             // Android 9 and older need the storage permission to delete gallery files.
             Build.VERSION.SDK_INT < 29 &&
                 ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED ->
                 legacyWritePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             else -> removeOneByOne()
+        }
+    }
+
+    /** Opens the system "move to bin" dialog for the next group of files; false when there is none or it cannot open. */
+    @RequiresApi(30)
+    private fun launchNextTrash(): Boolean {
+        val next = trashQueue.removeFirstOrNull() ?: return false
+        return try {
+            val request = MediaStore.createTrashRequest(contentResolver, next, true)
+            systemRemoval.launch(IntentSenderRequest.Builder(request.intentSender).build())
+            true
+        } catch (e: Exception) {
+            trashQueue.clear()
+            toast(getString(R.string.free_up_failed))
+            scanFreeUp(force = true)
+            true
         }
     }
 
@@ -260,7 +311,7 @@ class StorageActivity : AppCompatActivity() {
         } else {
             toast(getString(R.string.free_up_failed))
         }
-        if (Build.VERSION.SDK_INT < 30) scanFreeUp()
+        if (Build.VERSION.SDK_INT < 30) scanFreeUp(force = true)
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()

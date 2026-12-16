@@ -6,13 +6,18 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 
 /** A photo or video on this phone. */
-data class LocalMedia(val uri: Uri, val name: String, val size: Long)
+data class LocalMedia(val uri: Uri, val name: String, val size: Long, val modified: Long = 0L)
 
 /** Phone copies that are safely in Telegram and can be removed, plus the space they take. */
 data class FreeUpResult(val items: List<LocalMedia>, val bytes: Long) {
@@ -39,29 +44,69 @@ class FreeUpSpace(
     private val repository: TelegramRepository,
 ) {
 
-    /** [onProgress] gets (checked, total) while phone files are being compared. */
-    suspend fun scan(onProgress: (Int, Int) -> Unit = { _, _ -> }): FreeUpResult = withContext(Dispatchers.IO) {
+    private val hashPrefs by lazy { context.getSharedPreferences(HASH_PREFS, Context.MODE_PRIVATE) }
+
+    /**
+     * [onProgress] gets (checked, total) while phone files are being compared.
+     * [onPartial] gets everything found safe so far after every batch, so the screen can show
+     * results and enable the button without waiting for the whole scan.
+     */
+    suspend fun scan(
+        onProgress: (Int, Int) -> Unit = { _, _ -> },
+        onPartial: (FreeUpResult) -> Unit = {},
+    ): FreeUpResult = withContext(Dispatchers.IO) {
         val uploadedNames = repository.uploadedNamesWithHash()
         if (uploadedNames.isEmpty()) return@withContext FreeUpResult.EMPTY
         val candidates = FreeUpSpaceLogic.candidates(queryLocalMedia(), uploadedNames, { it.name }, { it.size })
             .distinctBy { it.uri }
         if (candidates.isEmpty()) return@withContext FreeUpResult.EMPTY
 
-        val byHash = HashMap<String, MutableList<LocalMedia>>()
-        candidates.forEachIndexed { index, media ->
-            currentCoroutineContext().ensureActive()
-            onProgress(index, candidates.size)
-            sha256(media.uri)?.let { byHash.getOrPut(it) { ArrayList() } += media }
+        val found = ArrayList<LocalMedia>()
+        var checked = 0
+        for (batch in candidates.chunked(BATCH)) {
+            val byHash = HashMap<String, MutableList<LocalMedia>>()
+            val fresh = HashMap<String, String>()
+            // Several files are read at once; files already hashed before come straight from the cache.
+            val gate = Semaphore(PARALLEL)
+            val hashed = coroutineScope {
+                batch.map { media ->
+                    async {
+                        val key = cacheKey(media)
+                        val cached = hashPrefs.getString(key, null)
+                        val hash = cached ?: gate.withPermit { sha256(media.uri) }
+                        Triple(media, key, hash to (cached == null))
+                    }
+                }.awaitAll()
+            }
+            for ((media, key, result) in hashed) {
+                onProgress(checked, candidates.size)
+                checked++
+                val (hash, isNew) = result
+                if (hash == null) continue
+                if (isNew) fresh[key] = hash
+                byHash.getOrPut(hash) { ArrayList() } += media
+            }
+            if (fresh.isNotEmpty()) {
+                hashPrefs.edit().also { e -> fresh.forEach { (k, v) -> e.putString(k, v) } }.apply()
+            }
+            if (byHash.isEmpty()) continue
+
+            val rows = repository.uploadedByHashes(byHash.keys)
+            val confirmedIds = repository.confirmedOnTelegram(rows)
+            val safeHashes = rows.filter { it.id in confirmedIds }.mapNotNull { it.contentHash }.toHashSet()
+            found += FreeUpSpaceLogic.safeItems(byHash, safeHashes)
+            if (found.isNotEmpty()) {
+                val items = found.distinctBy { it.uri }
+                onPartial(FreeUpResult(items, items.sumOf { it.size.coerceAtLeast(0L) }))
+            }
         }
         onProgress(candidates.size, candidates.size)
-        if (byHash.isEmpty()) return@withContext FreeUpResult.EMPTY
-
-        val rows = repository.uploadedByHashes(byHash.keys)
-        val confirmedIds = repository.confirmedOnTelegram(rows)
-        val safeHashes = rows.filter { it.id in confirmedIds }.mapNotNull { it.contentHash }.toHashSet()
-        val items = FreeUpSpaceLogic.safeItems(byHash, safeHashes).distinctBy { it.uri }
+        val items = found.distinctBy { it.uri }
         FreeUpResult(items, items.sumOf { it.size.coerceAtLeast(0L) })
     }
+
+    /** Same phone file (same id, size and modified time) always has the same bytes, so its hash is remembered. */
+    private fun cacheKey(m: LocalMedia) = "${m.uri}|${m.size}|${m.modified}"
 
     private fun queryLocalMedia(): List<LocalMedia> {
         val out = ArrayList<LocalMedia>()
@@ -73,6 +118,7 @@ class FreeUpSpace(
             MediaStore.MediaColumns._ID,
             MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_MODIFIED,
         )
         // Files still being written (e.g. a video recording) are never offered.
         val selection = if (Build.VERSION.SDK_INT >= 29) "${MediaStore.MediaColumns.IS_PENDING} = 0" else null
@@ -82,9 +128,10 @@ class FreeUpSpace(
                     val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
                     val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
                     val sizeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+                    val modCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
                     while (c.moveToNext()) {
                         val name = c.getString(nameCol) ?: continue
-                        out += LocalMedia(ContentUris.withAppendedId(base, c.getLong(idCol)), name, c.getLong(sizeCol))
+                        out += LocalMedia(ContentUris.withAppendedId(base, c.getLong(idCol)), name, c.getLong(sizeCol), c.getLong(modCol))
                     }
                 }
             }
@@ -107,7 +154,10 @@ class FreeUpSpace(
     }.getOrNull()
 
     private companion object {
-        const val BUFFER_BYTES = 256 * 1024
+        const val BUFFER_BYTES = 1024 * 1024
+        const val PARALLEL = 4
+        const val BATCH = 40
+        const val HASH_PREFS = "free_up_hash_cache"
     }
 }
 

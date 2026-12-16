@@ -11,7 +11,8 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textAppearance="@style/V2.Text.Section" />
+        android:textAppearance="@style/V2.Text.Section"
+        android:breakStrategy="balanced" />
 
     <TextView
         android:id="@+id/headerAction"
@@ -24,5 +25,6 @@
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
         android:textAppearance="@style/V2.Text.Section"
+        android:breakStrategy="balanced"
         android:textColor="@color/v2_accent" />
 </LinearLayout>

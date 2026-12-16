@@ -23,6 +23,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.telegramstorage.R
 import com.example.telegramstorage.backup.AutoBackup
 import com.example.telegramstorage.data.DustPolicy
+import com.example.telegramstorage.data.PendingUpload
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.data.ThumbnailLoader
@@ -37,13 +38,17 @@ import com.example.telegramstorage.ui.auth.AuthViewModel
 import com.example.telegramstorage.ui.displayText
 import com.example.telegramstorage.ui.main.UploadHand
 import com.example.telegramstorage.ui.release.ReleaseHubActivity
+import com.example.telegramstorage.upload.UploadQueue
+import com.example.telegramstorage.upload.UploadTracker
 import com.example.telegramstorage.upload.UploadWorker
 import com.example.telegramstorage.vault.VaultRoutes
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.example.telegramstorage.ui.showFromTap
 
 @AndroidEntryPoint
 class SettingsActivity : AppCompatActivity() {
@@ -51,6 +56,10 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
     @Inject lateinit var repository: TelegramRepository
     @Inject lateinit var thumbnailLoader: ThumbnailLoader
+    @Inject lateinit var uploadQueue: UploadQueue
+
+    /** Backup files that failed and sit in the upload queue's failed list (Retry button lives there). */
+    private var backupFailedInQueue = 0
     private val viewModel: AuthViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
 
@@ -150,6 +159,7 @@ class SettingsActivity : AppCompatActivity() {
 
         updatePartialAccessNotice()
         syncAutoBackupSwitch()
+        setUpBackupStatus()
         binding.autoBackupSwitch.setOnCheckedChangeListener { _, checked ->
             if (autoBackupSwitchBusy) return@setOnCheckedChangeListener
             if (checked) {
@@ -169,6 +179,29 @@ class SettingsActivity : AppCompatActivity() {
             } else {
                 AutoBackup.disable(this)
                 Toast.makeText(this, R.string.auto_backup_off, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        binding.backupExistingButton.setOnClickListener {
+            if (!AutoBackup.hasFullAccess(this)) {
+                Toast.makeText(this, R.string.auto_backup_existing_needs_access, Toast.LENGTH_LONG).show()
+                AppLock.expectReturn()
+                permissionLauncher.launch(AutoBackup.requiredPermissions())
+            } else {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.auto_backup_existing)
+                    .setMessage(R.string.auto_backup_existing_confirm)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.auto_backup_existing_start) { _, _ ->
+                        if (AutoBackup.startBackfill(this)) {
+                            syncAutoBackupSwitch()
+                            updatePartialAccessNotice()
+                            val msg = if (NetworkPolicy.canUpload(this)) R.string.auto_backup_existing_started
+                            else R.string.auto_backup_existing_waiting
+                            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .show()
             }
         }
 
@@ -249,7 +282,7 @@ class SettingsActivity : AppCompatActivity() {
                     )
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .showFromTap()
         }
     }
 
@@ -292,7 +325,7 @@ class SettingsActivity : AppCompatActivity() {
                     dialog.dismiss()
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .showFromTap()
         }
     }
 
@@ -325,7 +358,7 @@ class SettingsActivity : AppCompatActivity() {
                     dialog.dismiss()
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .showFromTap()
         }
     }
 
@@ -368,7 +401,7 @@ class SettingsActivity : AppCompatActivity() {
                     dialog.dismiss()
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .showFromTap()
         }
         binding.hideRecentsSwitch.setOnCheckedChangeListener { _, checked ->
             if (lockSwitchBusy) return@setOnCheckedChangeListener
@@ -402,7 +435,7 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showFromTap()
     }
 
     /** Make the controls show the real state (also after the unlock prompt closed). */
@@ -449,7 +482,108 @@ class SettingsActivity : AppCompatActivity() {
                 settingsViewModel.useExistingChannel(category, choice)
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showFromTap()
+    }
+
+    private val notifyPermissionLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+
+    private val backupPrefsListener =
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> updateBackupStatus() }
+
+    private fun setUpBackupStatus() {
+        binding.backupNotifySwitch.isChecked = AutoBackup.notifyEnabled(this)
+        binding.backupNotifySwitch.setOnCheckedChangeListener { _, checked ->
+            AutoBackup.setNotifyEnabled(this, checked)
+            if (checked && android.os.Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                AppLock.expectReturn()
+                notifyPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        // Wi-Fi coming and going changes why backup is waiting, so refresh the card on every change.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { NetworkPolicy.wifiFlow(this@SettingsActivity).collect { updateBackupStatus() } }
+                // Which file is uploading right now, and how far along it is.
+                launch {
+                    UploadTracker.items.collect {
+                        updateBackupStatus()
+                        delay(400) // the flow keeps only the latest value meanwhile, so this is a refresh limit
+                    }
+                }
+                launch {
+                    uploadQueue.failedItems.collect { failed ->
+                        backupFailedInQueue = failed.count { it.source == PendingUpload.SOURCE_BACKUP }
+                        updateBackupStatus()
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AutoBackup.registerListener(this, backupPrefsListener)
+        updateBackupStatus()
+    }
+
+    override fun onStop() {
+        AutoBackup.unregisterListener(this, backupPrefsListener)
+        super.onStop()
+    }
+
+    /** Progress, last backup, failures, and (when it is not moving) the plain reason why. */
+    private fun updateBackupStatus() {
+        val p = AutoBackup.progress(this)
+        binding.backupStatusBlock.visibility = if (p.enabled) View.VISIBLE else View.GONE
+        if (!p.enabled) return
+        binding.backupStatusTitle.setText(if (p.backfillActive) R.string.backup_status_existing else R.string.backup_status_on)
+        val showBar = p.backfillActive && p.total > 0
+        binding.backupProgress.visibility = if (showBar) View.VISIBLE else View.GONE
+        if (showBar) {
+            binding.backupProgress.max = p.total
+            binding.backupProgress.progress = p.done
+        }
+        val lines = ArrayList<String>()
+        if (p.backfillActive) lines += getString(R.string.backup_status_progress, p.done, p.total)
+        val live = UploadTracker.items.value.filter { it.fromBackup && it.step != UploadTracker.Step.SAVED }
+        if (live.isNotEmpty()) {
+            val lead = live.firstOrNull { it.step == UploadTracker.Step.SENDING } ?: live.first()
+            lines += if (lead.step == UploadTracker.Step.SENDING && lead.percent >= 0) {
+                getString(R.string.backup_status_now, lead.name, lead.percent)
+            } else {
+                getString(R.string.backup_status_now_preparing, lead.name)
+            }
+            if (live.size > 1) lines += getString(R.string.backup_status_more, live.size - 1)
+            val speed = live.sumOf { it.speedBps }
+            if (speed > 0L) lines += getString(R.string.backup_status_speed, android.text.format.Formatter.formatFileSize(this, speed))
+        }
+        if (p.lastFileAt > 0L) {
+            val ago = android.text.format.DateUtils.getRelativeTimeSpanString(
+                p.lastFileAt, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS,
+            )
+            lines += getString(R.string.backup_status_last, ago)
+        } else {
+            lines += getString(R.string.backup_status_none_yet)
+        }
+        val failedCount = maxOf(p.failed, backupFailedInQueue)
+        if (failedCount > 0) lines += getString(R.string.backup_status_failed, failedCount)
+        binding.backupStatusDetail.text = lines.joinToString("\n")
+        val reason = when (p.reason) {
+            com.example.telegramstorage.backup.WaitReason.NONE -> null
+            com.example.telegramstorage.backup.WaitReason.NEEDS_WIFI -> R.string.backup_wait_wifi
+            com.example.telegramstorage.backup.WaitReason.METERED_WIFI -> R.string.backup_wait_metered
+            com.example.telegramstorage.backup.WaitReason.NEEDS_CHARGING -> R.string.backup_wait_charging
+            com.example.telegramstorage.backup.WaitReason.SIGN_IN -> R.string.backup_wait_sign_in
+            com.example.telegramstorage.backup.WaitReason.RATE_LIMITED -> R.string.backup_wait_rate_limited
+            com.example.telegramstorage.backup.WaitReason.NETWORK -> R.string.backup_wait_network
+            com.example.telegramstorage.backup.WaitReason.PERMISSION -> R.string.backup_wait_permission
+            com.example.telegramstorage.backup.WaitReason.PARTIAL -> R.string.backup_wait_partial
+        }
+        binding.backupStatusReason.visibility = if (reason == null) View.GONE else View.VISIBLE
+        if (reason != null) binding.backupStatusReason.setText(reason)
     }
 
     override fun onResume() {

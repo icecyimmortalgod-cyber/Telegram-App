@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.example.telegramstorage.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.example.telegramstorage.ui.showFromTap
 
 /**
  * Reusable in-app panic button. Tapping it asks "Use panic mode?"; only the confirm button runs
@@ -85,7 +86,7 @@ class VaultPanicButton @JvmOverloads constructor(
             .setMessage(message)
             .setNegativeButton(R.string.vault_g_confirm_no, null)
             .setPositiveButton(R.string.vault_g_confirm_yes) { _, _ -> onPanicConfirmed?.invoke() }
-            .show()
+            .showFromTap()
     }
 
     override fun onDetachedFromWindow() {

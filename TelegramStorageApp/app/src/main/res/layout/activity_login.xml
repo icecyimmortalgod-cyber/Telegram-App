@@ -39,6 +39,7 @@
             android:accessibilityHeading="true"
             android:text="@string/auth_title"
             android:textAppearance="@style/V2.Text.ScreenTitle"
+            android:breakStrategy="balanced"
             android:textSize="26sp"
             tools:targetApi="p" />
 
@@ -60,6 +61,15 @@
             android:layout_marginBottom="16dp"
             android:indeterminate="true"
             android:visibility="visible" />
+
+        <!-- Shown instead of the spinner while the sign-in state is still loading. -->
+        <com.example.telegramstorage.ui.widget.FormSkeletonView
+            android:id="@+id/formSkeleton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:contentDescription="@string/skeleton_loading"
+            android:visibility="gone" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/statusText"
@@ -184,6 +194,8 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/passwordInput"
+                    android:autofillHints="password"
+                    android:importantForAutofill="yes"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textPassword" />
@@ -320,6 +332,7 @@
             android:accessibilityHeading="true"
             android:text="@string/welcome_title"
             android:textAppearance="@style/V2.Text.ScreenTitle"
+            android:breakStrategy="balanced"
             android:textSize="40sp"
             tools:targetApi="p" />
 

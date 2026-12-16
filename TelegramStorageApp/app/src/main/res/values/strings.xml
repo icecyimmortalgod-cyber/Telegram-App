@@ -153,6 +153,12 @@
     <string name="auto_backup_title">Auto backup</string>
     <string name="auto_backup_desc">Automatically upload new photos and videos to your Telegram channels. Only files added after you turn this on are backed up.</string>
     <string name="auto_backup_switch">Back up new photos &amp; videos</string>
+    <string name="auto_backup_existing">Back up existing photos &amp; videos</string>
+    <string name="auto_backup_existing_confirm">Uploads every photo and video already on this phone, oldest first. Files already in your Telegram are skipped. New photos wait until this finishes. It can take a long time and use a lot of battery.</string>
+    <string name="auto_backup_existing_start">Start</string>
+    <string name="auto_backup_existing_started">Backing up existing photos and videos</string>
+    <string name="auto_backup_existing_waiting">Waiting for Wi-Fi (or charging). Backup starts automatically.</string>
+    <string name="auto_backup_existing_needs_access">Allow access to all photos and videos, then tap again</string>
     <string name="auto_backup_on">Auto backup is on</string>
     <string name="auto_backup_off">Auto backup is off</string>
     <string name="auto_backup_permission_needed">Allow access to photos and videos to use auto backup</string>

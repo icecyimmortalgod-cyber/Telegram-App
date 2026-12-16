@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.main
 
+import com.example.telegramstorage.ui.Undo
+import com.example.telegramstorage.ui.haptics.Haptics
 import com.example.telegramstorage.ui.categoryItem
 import com.example.telegramstorage.ui.showPickerSheet
 import com.example.telegramstorage.ui.shareFile
@@ -70,6 +72,7 @@ import javax.inject.Inject
 import kotlin.math.hypot
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import com.example.telegramstorage.ui.showFromTap
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -190,7 +193,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.dismiss_failed_confirm)
             .setPositiveButton(R.string.banner_dismiss) { _, _ -> homeCardViewModel.dismissFailed() }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showFromTap()
     }
 
     // ---- Upload button ----
@@ -457,6 +460,52 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Everything the command menu (Ctrl+K) can do; a row's shortcut is Ctrl (or Meta) + its key. */
+    private val commands: List<CommandMenu.Command> by lazy {
+        fun go(tab: Tab) = { launchNavActivity(tab) }
+        listOf(
+            CommandMenu.Command(getString(R.string.command_search), "Ctrl+F", android.view.KeyEvent.KEYCODE_F) {
+                binding.searchInput.requestFocus()
+                (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                    .showSoftInput(binding.searchInput, 0)
+            },
+            CommandMenu.Command(getString(R.string.command_upload), "Ctrl+U", android.view.KeyEvent.KEYCODE_U) { binding.uploadFab.performClick() },
+            CommandMenu.Command(getString(R.string.command_storage), "Ctrl+1", android.view.KeyEvent.KEYCODE_1, go(Tab.STORAGE)),
+            CommandMenu.Command(getString(R.string.files_title), "Ctrl+2", android.view.KeyEvent.KEYCODE_2, go(Tab.FILES)),
+            CommandMenu.Command(getString(R.string.command_trash), null, null) {
+                startActivity(Intent(this, com.example.telegramstorage.ui.trash.TrashActivity::class.java))
+            },
+            CommandMenu.Command(getString(R.string.command_settings), "Ctrl+,", android.view.KeyEvent.KEYCODE_COMMA, go(Tab.SETTINGS)),
+        )
+    }
+
+    /** Keyboard shortcuts for a hardware keyboard: Ctrl+K opens the command menu, the others run a command directly. */
+    @android.annotation.SuppressLint("RestrictedApi") // a public Activity method that androidx marks as internal
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0 && (event.isCtrlPressed || event.isMetaPressed)) {
+            if (event.keyCode == android.view.KeyEvent.KEYCODE_K) {
+                CommandMenu(this, commands).show()
+                return true
+            }
+            commands.firstOrNull { it.keyCode == event.keyCode }?.let {
+                it.run()
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    /** Lists the shortcuts in the system's "keyboard shortcuts" panel (Meta + /). */
+    @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.N)
+    override fun onProvideKeyboardShortcuts(data: MutableList<android.view.KeyboardShortcutGroup>, menu: android.view.Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        val infos = mutableListOf(android.view.KeyboardShortcutInfo(getString(R.string.command_menu_title), android.view.KeyEvent.KEYCODE_K, android.view.KeyEvent.META_CTRL_ON))
+        commands.forEach { c ->
+            c.keyCode?.let { infos += android.view.KeyboardShortcutInfo(c.title, it, android.view.KeyEvent.META_CTRL_ON) }
+        }
+        data += android.view.KeyboardShortcutGroup(getString(R.string.command_menu_title), infos)
+    }
+
     private fun launchNavActivity(tab: Tab) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastNavLaunchAt < NAV_DEBOUNCE_MS) return
@@ -540,6 +589,10 @@ class MainActivity : AppCompatActivity() {
 
         if (binding.searchInput.text.isNullOrEmpty() && search.query.value.isNotEmpty()) {
             binding.searchInput.setText(search.query.value)
+        }
+        // With a hardware keyboard, say so: the search hint also shows how to reach every command.
+        if (resources.configuration.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS) {
+            binding.searchInput.hint = "${binding.searchInput.hint} · Ctrl+K"
         }
         binding.searchInput.doAfterTextChanged { search.query.value = it?.toString().orEmpty() }
         binding.searchInput.setOnEditorActionListener { v, actionId, _ ->
@@ -751,7 +804,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_download -> downloadFile(file)
                 R.id.action_share_file -> shareFile(file)
                 R.id.action_keep -> viewModel.toggleKeepForever(listOf(file))
-                R.id.action_delete -> confirmDelete(file)
+                R.id.action_delete -> trashWithUndo(file)
                 else -> return@setOnMenuItemClickListener false
             }
             true
@@ -764,12 +817,11 @@ class MainActivity : AppCompatActivity() {
         viewModel.downloadFile(file)
     }
 
-    private fun confirmDelete(file: TelegramFile) {
-        MaterialAlertDialogBuilder(this)
-            .setMessage(getString(R.string.detail_delete_confirm, file.fileName))
-            .setPositiveButton(R.string.detail_delete) { _, _ -> viewModel.deleteFiles(listOf(file)) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+    /** Moving to the 30-day trash needs no "Are you sure?": it happens now and the snackbar offers the way back. */
+    private fun trashWithUndo(file: TelegramFile) {
+        Haptics.warning(binding.root)
+        viewModel.deleteFiles(listOf(file), announce = false)
+        Undo.show(this, getString(R.string.undo_moved_one, file.fileName)) { viewModel.undoDelete(listOf(file)) }
     }
 
     companion object {

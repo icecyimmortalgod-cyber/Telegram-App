@@ -1,5 +1,6 @@
 package com.example.telegramstorage.ui.vault.unlock
 
+import com.example.telegramstorage.ui.haptics.Haptics
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -95,15 +96,19 @@ class VaultUnlockActivity : AppCompatActivity() {
 
     private fun handle(result: UnlockResult) {
         when (result) {
-            UnlockResult.Success -> { setResult(RESULT_OK); finish() }
+            UnlockResult.Success -> { Haptics.success(binding.root); setResult(RESULT_OK); finish() }
             UnlockResult.WrongPassphrase -> {
+                Haptics.error(binding.root)
                 binding.vaultDStatus.text = getString(R.string.vault_d_wrong_passphrase)
                 maybeTakeIntruderPhoto()
             }
             UnlockResult.Cancelled -> binding.vaultDStatus.text = getString(R.string.vault_d_biometric_cancelled)
             UnlockResult.BiometricUnavailable -> binding.vaultDStatus.text = getString(R.string.vault_d_biometric_unavailable)
             UnlockResult.NotSetUp -> binding.vaultDStatus.text = getString(R.string.vault_d_not_setup)
-            is UnlockResult.Throttled -> binding.vaultDStatus.text = getString(R.string.vault_d_wait, (result.waitMs / 1000L).coerceAtLeast(1L))
+            is UnlockResult.Throttled -> {
+                Haptics.error(binding.root)
+                binding.vaultDStatus.text = getString(R.string.vault_d_wait, (result.waitMs / 1000L).coerceAtLeast(1L))
+            }
             is UnlockResult.Failure -> binding.vaultDStatus.text = result.message
         }
     }

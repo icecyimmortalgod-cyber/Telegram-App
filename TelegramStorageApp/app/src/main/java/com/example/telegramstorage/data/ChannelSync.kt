@@ -245,8 +245,8 @@ internal fun previewOf(content: TdApi.MessageContent?): Pair<String?, String?> =
         content.video.let { thumbRemoteId(it?.thumbnail) to miniThumbOf(it?.minithumbnail) }
     is TdApi.MessagePhoto -> {
         val sizes = photoSizes(content)
-        // Smallest size that is still at least 320 px, else the largest one.
-        val pick = sizes.firstOrNull { maxOf(it.width, it.height) >= 320 } ?: sizes.lastOrNull()
+        // Smallest size that is still at least 800 px (sharp enough to read text in a grid cell), else the largest one.
+        val pick = sizes.firstOrNull { maxOf(it.width, it.height) >= 800 } ?: sizes.lastOrNull()
         pick?.photo?.remote?.id to miniThumbOf(content.photo?.minithumbnail)
     }
     else -> null to null

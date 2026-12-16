@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="RollingNumberTextView">
+        <!-- Always roll the digits downward, like a countdown, whatever the numbers do. -->
+        <attr name="rollCountdown" format="boolean" />
+        <!-- Length of one roll, in milliseconds. -->
+        <attr name="rollDuration" format="integer" />
+    </declare-styleable>
+</resources>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The onboarding is always dark, in both system themes. -->
+    <color name="onboarding_bg">#0A1610</color>
+    <color name="onboarding_accent">#FDA769</color>
+    <color name="onboarding_text">#D3DFDA</color>
+
+    <style name="OnboardingTheme" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">@color/onboarding_accent</item>
+        <item name="colorSecondary">@color/onboarding_accent</item>
+        <item name="android:windowBackground">@color/onboarding_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Onboarding.PageText" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:maxWidth">387dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">64dp</item>
+        <item name="android:layout_gravity">top|center_horizontal</item>
+        <item name="android:paddingStart">32dp</item>
+        <item name="android:paddingEnd">32dp</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:textColor">@color/onboarding_text</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:lineSpacingMultiplier">1.2</item>
+        <item name="android:breakStrategy" tools:targetApi="m">balanced</item>
+        <item name="android:fontFamily">@font/onboarding_inter_regular</item>
+    </style>
+
+    <string name="onboarding_text_one">Your files, kept in your own Telegram. One private channel for each file type.</string>
+    <string name="onboarding_text_two">New photos and videos upload by themselves.</string>
+    <string name="onboarding_text_three">Vault files are encrypted on your phone.</string>
+    <string name="onboarding_art_one">All your files in one place</string>
+    <string name="onboarding_art_two">Backed up by itself</string>
+    <string name="onboarding_art_three">Safe and locked</string>
+    <string name="onboarding_arrow" translatable="false">→</string>
+    <string name="onboarding_get_started">Get started →</string>
+    <string name="onboarding_get_started_label">Get started</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_mute">Mute sound</string>
+    <string name="onboarding_unmute">Unmute sound</string>
+    <string name="onboarding_page_one">Page 1</string>
+    <string name="onboarding_page_two">Page 2</string>
+    <string name="onboarding_page_three">Page 3</string>
+</resources>

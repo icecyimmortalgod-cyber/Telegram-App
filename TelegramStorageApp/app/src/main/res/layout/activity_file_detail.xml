@@ -149,6 +149,7 @@
                 android:ellipsize="middle"
                 android:maxLines="2"
                 android:textAppearance="@style/Text.Section"
+                android:breakStrategy="balanced"
                 android:textColor="@color/detail_text"
                 tools:text="IMG_20251112_1843.jpg" />
 
@@ -160,7 +161,7 @@
                 android:layout_marginTop="8dp"
                 android:orientation="horizontal" />
 
-                <TextView
+                <com.example.telegramstorage.ui.widget.RollingNumberTextView
                     android:id="@+id/downloadStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -255,6 +256,7 @@
                     android:layout_marginBottom="4dp"
                     android:text="@string/detail_info_title"
                     android:textAppearance="@style/Text.Section"
+                    android:breakStrategy="balanced"
                     android:textColor="@color/detail_text" />
 
                 <!-- Full name (the title above can be cut short) -->

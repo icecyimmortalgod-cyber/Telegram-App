@@ -36,6 +36,7 @@
                 android:maxLines="1"
                 android:text="@string/files_title"
                 android:textAppearance="@style/V2.Text.ScreenTitle"
+                android:breakStrategy="balanced"
                 tools:targetApi="p" />
         </LinearLayout>
 
@@ -50,7 +51,7 @@
             <TextView
                 android:id="@+id/modeFolders"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
+                android:layout_height="@dimen/size_touch"
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
@@ -61,7 +62,7 @@
             <TextView
                 android:id="@+id/modeByDay"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
+                android:layout_height="@dimen/size_touch"
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
@@ -76,7 +77,6 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:overScrollMode="never"
             android:visibility="gone" />
 
         <LinearLayout
@@ -181,6 +181,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textAppearance="@style/V2.Text.Section"
+                    android:breakStrategy="balanced"
                     tools:text="12 Nov" />
 
                 <TextView
@@ -219,7 +220,6 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:clipToPadding="false"
-                    android:overScrollMode="never"
                     android:paddingBottom="44dp" />
 
                 <TextView
@@ -240,7 +240,7 @@
         android:id="@+id/bottomBar"
         layout="@layout/bar_v2"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/height_nav_pill"
+        android:layout_height="@dimen/height_nav_bar"
         android:layout_gravity="bottom"
         android:layout_margin="@dimen/nav_pill_margin" />
 

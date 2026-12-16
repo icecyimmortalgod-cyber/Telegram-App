@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.main
 
+import com.example.telegramstorage.ui.Undo
+import com.example.telegramstorage.ui.haptics.Haptics
 import com.example.telegramstorage.ui.categoryItem
 import com.example.telegramstorage.ui.showPickerSheet
 import android.os.Bundle
@@ -107,7 +109,10 @@ class CategoryFragment : Fragment() {
         binding.swipeRefresh.setOnChildScrollUpCallback { _, _ -> binding.fileRecycler.canScrollVertically(-1) }
         binding.swipeRefresh.setColorSchemeResources(R.color.v2_accent)
         binding.swipeRefresh.setProgressBackgroundColorSchemeResource(R.color.v2_card)
-        binding.swipeRefresh.setOnRefreshListener { viewModel.refresh(category) }
+        binding.swipeRefresh.setOnRefreshListener {
+            Haptics.snap(binding.swipeRefresh)
+            viewModel.refresh(category)
+        }
 
         observeFiles()
     }
@@ -138,7 +143,7 @@ class CategoryFragment : Fragment() {
 
         override fun onActionItemClicked(mode: ActionMode, item: android.view.MenuItem): Boolean {
             when (item.itemId) {
-                R.id.action_delete -> confirmDeleteSelected()
+                R.id.action_delete -> trashSelectedWithUndo()
                 R.id.action_keep -> {
                     viewModel.toggleKeepForever(adapter.selectedFiles())
                     mode.finish()
@@ -181,23 +186,16 @@ class CategoryFragment : Fragment() {
         }
     }
 
-    private fun confirmDeleteSelected() {
+    /** Moves the selection to the 30-day trash at once; the snackbar offers Undo instead of an "Are you sure?" dialog. */
+    private fun trashSelectedWithUndo() {
         val files = adapter.selectedFiles()
         if (files.isEmpty()) return
-        val totalBytes = files.sumOf { it.fileSize.coerceAtLeast(0L) }
-        MaterialAlertDialogBuilder(requireContext())
-            .setMessage(
-                resources.getQuantityString(
-                    R.plurals.selection_delete_confirm_size, files.size, files.size,
-                    android.text.format.Formatter.formatShortFileSize(requireContext(), totalBytes),
-                ),
-            )
-            .setPositiveButton(R.string.detail_delete) { _, _ ->
-                viewModel.deleteFiles(files)
-                actionMode?.finish()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        Haptics.warning(requireView())
+        viewModel.deleteFiles(files, announce = false)
+        actionMode?.finish()
+        Undo.show(requireActivity(), resources.getQuantityString(R.plurals.selection_deleted, files.size, files.size)) {
+            viewModel.undoDelete(files)
+        }
     }
 
     override fun onStop() {
@@ -592,7 +590,7 @@ internal class FileAdapter(
             }
             // Instant tiny preview, then the real thumbnail.
             image.setImageBitmap(loader.mini(file))
-            if (file.thumbFileId == null) return
+            if (file.thumbFileId == null && file.category != FileCategory.IMAGES) return
             job = scope.launch {
                 val bmp = loader.load(file, thumbPx)
                 if (bmp != null && boundId == file.id) image.setImageBitmap(bmp)

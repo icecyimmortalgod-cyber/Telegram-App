@@ -19,7 +19,7 @@ fun applySystemBarInsets(
     val initialRight = view.paddingRight
     val initialBottom = view.paddingBottom
     ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
         v.updatePadding(
             left = initialLeft + bars.left,
             top = initialTop + if (applyTop) bars.top else 0,

@@ -30,6 +30,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
+        android:scrollbars="none"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:paddingBottom="108dp">
@@ -421,7 +422,7 @@
         android:id="@+id/bottomBar"
         layout="@layout/bar_v2"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/height_nav_pill"
+        android:layout_height="@dimen/height_nav_bar"
         android:layout_gravity="bottom"
         android:layout_margin="@dimen/nav_pill_margin" />
 </FrameLayout>

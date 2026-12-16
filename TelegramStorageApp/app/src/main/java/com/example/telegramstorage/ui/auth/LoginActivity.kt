@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.auth
 
+import com.example.telegramstorage.ui.SingleClick
+import com.example.telegramstorage.ui.haptics.Haptics
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.os.Bundle
@@ -18,14 +20,20 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.telegramstorage.R
 import com.example.telegramstorage.api.AuthState
+import com.example.telegramstorage.api.CredentialStore
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.databinding.ActivityLoginBinding
 import com.example.telegramstorage.ui.main.MainActivity
+import com.example.telegramstorage.ui.onboarding.OnboardingActivity
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.launch
+import com.example.telegramstorage.ui.showFromTap
 
 @AndroidEntryPoint
 class LoginActivity : AppCompatActivity() {
+
+    @Inject lateinit var credentialStore: CredentialStore
 
     private lateinit var binding: ActivityLoginBinding
     private val viewModel: AuthViewModel by viewModels()
@@ -34,6 +42,7 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (openOnboardingIfNew()) return
         // Protect API hash, verification code, and 2FA password from screenshots and recents snapshots.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
@@ -85,6 +94,7 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.authActionButton.setOnClickListener {
+            if (SingleClick.isRepeat(it)) return@setOnClickListener
             when (viewModel.authState.value) {
                 is AuthState.WaitPhone -> {
                     val phone = AuthInputValidation.phone(binding.phoneInput.text?.toString().orEmpty())
@@ -117,12 +127,24 @@ class LoginActivity : AppCompatActivity() {
             }
         }
 
-        binding.resendCodeButton.setOnClickListener { viewModel.resendCode() }
+        binding.resendCodeButton.setOnClickListener { if (!SingleClick.isRepeat(it)) viewModel.resendCode() }
         binding.changePhoneButton.setOnClickListener { viewModel.changePhoneNumber() }
         binding.changeCredentialsButton.setOnClickListener { viewModel.changeApiCredentials() }
         binding.retryButton.setOnClickListener { viewModel.retry() }
         binding.resetButton.setOnClickListener { confirmReset() }
         binding.logoutButton.setOnClickListener { viewModel.logOut() }
+    }
+
+    /** New installs see the intro once. Phones that already saved API credentials skip it. */
+    private fun openOnboardingIfNew(): Boolean {
+        if (OnboardingActivity.wasSeen(this)) return false
+        if (credentialStore.load() != null) {
+            OnboardingActivity.markSeen(this)
+            return false
+        }
+        startActivity(Intent(this, OnboardingActivity::class.java))
+        finish()
+        return true
     }
 
     override fun onDestroy() {
@@ -206,6 +228,7 @@ class LoginActivity : AppCompatActivity() {
 
     /** Shows the error under the current step's field; a toast only when no field is on screen. */
     private fun showInlineOrToastError(msg: String) {
+        Haptics.error(binding.root)
         // Set on each view by its own type: the code boxes are not a TextInputLayout.
         when (viewModel.authState.value) {
             is AuthState.WaitPhone -> binding.phoneLayout.error = msg
@@ -264,7 +287,9 @@ class LoginActivity : AppCompatActivity() {
         val loadingState = state is AuthState.Initializing ||
             state is AuthState.LoggingOut ||
             state is AuthState.Closed
-        binding.loadingIndicator.visibility = if (busy || loadingState) View.VISIBLE else View.GONE
+        // Start-up shows the form's shape; the spinner is for a button press that is in flight.
+        binding.formSkeleton.visibility = if (loadingState) View.VISIBLE else View.GONE
+        binding.loadingIndicator.visibility = if (busy && !loadingState) View.VISIBLE else View.GONE
 
         val interactive = !busy
         binding.apiIdLayout.isEnabled = interactive
@@ -387,7 +412,7 @@ class LoginActivity : AppCompatActivity() {
             .setPositiveButton(R.string.reset_confirm) { _, _ -> viewModel.resetLocalData() }
             .setNegativeButton(android.R.string.cancel, null)
             .setOnDismissListener { resetDialog = null }
-            .show()
+            .showFromTap()
     }
 
     private companion object {

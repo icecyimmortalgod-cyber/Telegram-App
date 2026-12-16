@@ -30,10 +30,22 @@ class TelegramStorageApplication : Application() {
     @Inject lateinit var authService: Lazy<AuthService>
     @Inject lateinit var linkShareManager: Lazy<LinkShareManager>
     @Inject lateinit var appScope: CoroutineScope
+    @Inject lateinit var uploadQueue: Lazy<com.example.telegramstorage.upload.UploadQueue>
 
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+            override fun onActivityResumed(a: android.app.Activity) = com.example.telegramstorage.ui.TouchFeedback.install(a)
+            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) = Unit
+            override fun onActivityStarted(a: android.app.Activity) = Unit
+            override fun onActivityPaused(a: android.app.Activity) = Unit
+            override fun onActivityStopped(a: android.app.Activity) = Unit
+            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) = Unit
+            override fun onActivityDestroyed(a: android.app.Activity) = Unit
+        })
         registerActivityLifecycleCallbacks(com.example.telegramstorage.ui.LiquidBackground.Theme)
+        com.example.telegramstorage.ui.haptics.HapticTouchHost.install(this) // a haptic on every real click
+        com.example.telegramstorage.ui.Undo.install(this) // shows a pending "Undo" snackbar on the next screen
         // Initialize locks before starting any background observers (08-10).
         AppLock.init(this)
         VaultAutoLock.init(this)
@@ -50,6 +62,8 @@ class TelegramStorageApplication : Application() {
         PhotoTextWorker.schedule(this) // finds words inside photos so they can be searched (Wi-Fi + battery ok)
         if (AutoBackup.isEnabled(this) && AutoBackup.hasPermission(this)) AutoBackup.schedule(this)
         sweepStaleUploadCopies()
+        // A queue that stopped for no Wi-Fi starts again as soon as uploads are allowed, not after a long backoff.
+        com.example.telegramstorage.upload.UploadResume.start(this, appScope, uploadQueue, authService)
     }
 
     /** After each sign-in, finds shared channels this phone does not know about and schedules their expiry. */

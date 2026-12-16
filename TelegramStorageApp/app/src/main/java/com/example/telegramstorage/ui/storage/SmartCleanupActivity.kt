@@ -34,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.telegramstorage.ui.showFromTap
 
 /**
  * "Smart cleanup": suggests duplicates, screenshots, blurry photos and big videos on this phone.
@@ -183,7 +184,7 @@ class SmartCleanupActivity : AppCompatActivity() {
             .setMessage(message)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.cleanup_confirm_action) { _, _ -> startRemoval(items, bytes) }
-            .show()
+            .showFromTap()
     }
 
     private fun startRemoval(items: List<CleanupMedia>, bytes: Long) {

@@ -1,5 +1,7 @@
 package com.example.telegramstorage.ui.detail
 
+import com.example.telegramstorage.ui.Undo
+import com.example.telegramstorage.ui.haptics.Haptics
 import com.example.telegramstorage.ui.categoryItem
 import com.example.telegramstorage.ui.showPickerSheet
 import com.example.telegramstorage.ui.shareFile
@@ -8,11 +10,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.PointF
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.webkit.MimeTypeMap
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -20,6 +24,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.OneShotPreDrawListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -34,11 +39,11 @@ import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.data.messageLink
 import com.example.telegramstorage.databinding.ActivityFileDetailBinding
+import com.example.telegramstorage.ui.TouchFeedback
 import com.example.telegramstorage.ui.UiText
 import com.example.telegramstorage.ui.displayText
 import com.example.telegramstorage.ui.viewer.ViewerActivity
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.DateFormat
 import javax.inject.Inject
@@ -80,8 +85,10 @@ class FileDetailActivity : AppCompatActivity() {
                 renderFavourite(f)
             }
         }
-        binding.deleteButton.setOnClickListener { file?.let { confirmDelete(it) } }
+        binding.deleteButton.setOnClickListener { file?.let { trashWithUndo(it) } }
         binding.copyHashButton.setOnClickListener { copyHash() }
+
+        if (savedInstanceState == null) TouchFeedback.recentTouch()?.let { growFrom(it) }
 
         val fileId = intent.getLongExtra("file_id", -1L)
         if (fileId == -1L) {
@@ -135,6 +142,23 @@ class FileDetailActivity : AppCompatActivity() {
         }
     }
 
+    /** The screen fades in while it grows out of the spot that was tapped. */
+    private fun growFrom(touch: PointF) {
+        @Suppress("DEPRECATION")
+        overridePendingTransition(R.anim.tab_fade_in, R.anim.tab_hold)
+        val root = binding.root
+        OneShotPreDrawListener.add(root) {
+            val origin = IntArray(2)
+            root.getLocationOnScreen(origin)
+            root.pivotX = touch.x - origin[0]
+            root.pivotY = touch.y - origin[1]
+            root.scaleX = 0.9f
+            root.scaleY = 0.9f
+            root.animate().scaleX(1f).scaleY(1f).setDuration(250L)
+                .setInterpolator(DecelerateInterpolator(1.5f)).start()
+        }
+    }
+
     /**
      * Edge-to-edge on the dark screen: the header clears the status bar, the graphite panel is a bottom sheet that peeks
      * above the navigation bar and is dragged up (all details) or down (just the title and the actions).
@@ -158,6 +182,7 @@ class FileDetailActivity : AppCompatActivity() {
         binding.detailRoot.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
             if (bottom - top != oldBottom - oldTop) fillWithPreview()
         }
+        com.example.telegramstorage.ui.widget.TouchTargets.expand(binding.panelHandle) // a 4dp grip, a 48dp target
         binding.panelHandle.setOnClickListener {
             sheet.state = if (sheet.state == BottomSheetBehavior.STATE_EXPANDED) {
                 BottomSheetBehavior.STATE_COLLAPSED
@@ -175,6 +200,7 @@ class FileDetailActivity : AppCompatActivity() {
         sheet.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
             override fun onStateChanged(bottomSheet: View, newState: Int) {
                 closeSheet.isEnabled = newState == BottomSheetBehavior.STATE_EXPANDED
+                if (newState == BottomSheetBehavior.STATE_EXPANDED || newState == BottomSheetBehavior.STATE_COLLAPSED) Haptics.snap(bottomSheet)
             }
 
             override fun onSlide(bottomSheet: View, slideOffset: Float) = Unit
@@ -207,7 +233,7 @@ class FileDetailActivity : AppCompatActivity() {
                 R.id.action_download -> download(openAfter = false)
                 R.id.action_share_file -> shareFile(f)
                 R.id.action_keep -> toggleKeep(f)
-                R.id.action_delete -> confirmDelete(f)
+                R.id.action_delete -> trashWithUndo(f)
                 else -> return@setOnMenuItemClickListener false
             }
             true
@@ -224,12 +250,10 @@ class FileDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun confirmDelete(f: TelegramFile) {
-        MaterialAlertDialogBuilder(this)
-            .setMessage(getString(R.string.detail_delete_confirm, f.fileName))
-            .setPositiveButton(R.string.detail_delete) { _, _ -> delete(f) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+    /** No "Are you sure?": the file goes to the 30-day trash now and the screen behind offers Undo. */
+    private fun trashWithUndo(f: TelegramFile) {
+        Haptics.warning(binding.root)
+        delete(f)
     }
 
     /** The Channel row's pencil: pick another category and move the file to that channel. */
@@ -279,7 +303,7 @@ class FileDetailActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 repository.moveToTrash(listOf(f))
-                Toast.makeText(this@FileDetailActivity, R.string.detail_deleted, Toast.LENGTH_SHORT).show()
+                Undo.showNext(getString(R.string.undo_moved_one, f.fileName)) { repository.undoTrash(listOf(f)) }
                 finish() // the list updates itself: Room invalidates the paged query
             } catch (e: CancellationException) {
                 throw e
