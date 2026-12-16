@@ -565,8 +565,21 @@ class TelegramRepository @Inject constructor(
      */
     suspend fun fetchForViewing(file: TelegramFile, onProgress: ((Int) -> Unit)? = null): String {
         file.localPath?.takeIf { isAvailable(it) }?.let { return it } // already saved to Downloads
-        val tdFileId = resolveTdFileId(file)
-        return withTdFileRef(tdFileId) {
+        // Try each way of finding the file in turn: a download TDLib refuses ("Can't download or
+        // generate the file") with one id may still work with the other.
+        val candidates = resolveTdFileCandidates(file)
+        for (tdFileId in candidates.dropLast(1)) {
+            try {
+                return downloadForViewing(file, tdFileId, onProgress)
+            } catch (_: TdError) {
+                // try the next id
+            }
+        }
+        return downloadForViewing(file, candidates.last(), onProgress)
+    }
+
+    private suspend fun downloadForViewing(file: TelegramFile, tdFileId: Int, onProgress: ((Int) -> Unit)?): String =
+        withTdFileRef(tdFileId) {
             val result = transport.downloadAndAwait(tdFileId, file.fileSize, onProgress)
             val path = result.local?.path
             if (result.local?.isDownloadingCompleted != true || path.isNullOrEmpty()) {
@@ -574,7 +587,6 @@ class TelegramRepository @Inject constructor(
             }
             path
         }
-    }
 
     /**
      * Upload an already-encrypted Vault payload EXCLUSIVELY as a TDLib `InputMessageDocument`
@@ -1924,6 +1936,32 @@ class TelegramRepository @Inject constructor(
             }
         }
         throw TdError(-1, "Could not find ${file.fileName} on Telegram", UiText.of(R.string.error_download_not_found, file.fileName))
+    }
+
+    /**
+     * Every TDLib file id that can reach [file]: the one from its message (current file reference)
+     * and the one from the stored remote id, without duplicates. Throws if neither can be found.
+     */
+    private suspend fun resolveTdFileCandidates(file: TelegramFile): List<Int> {
+        val ids = LinkedHashSet<Int>()
+        try {
+            ensureChat(file.channelId)
+            val msg = transport.sendRequest(TdApi.GetMessage(file.channelId, file.messageId))
+            mainFileOf(msg.content)?.let { ids.add(it.id) }
+        } catch (ignored: TdError) {
+            // use the stored remote id below
+        }
+        file.fileId?.let { remoteId ->
+            try {
+                ids.add(transport.sendRequest(TdApi.GetRemoteFile(remoteId, null)).id)
+            } catch (ignored: TdError) {
+                // reported below if nothing else was found
+            }
+        }
+        if (ids.isEmpty()) {
+            throw TdError(-1, "Could not find ${file.fileName} on Telegram", UiText.of(R.string.error_download_not_found, file.fileName))
+        }
+        return ids.toList()
     }
 
     // ---- Previews ----------------------------------------------------------
