@@ -40,7 +40,6 @@ import com.example.telegramstorage.ui.UiText
 import com.example.telegramstorage.ui.displayText
 import com.example.telegramstorage.ui.viewer.ViewerActivity
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.DateFormat
 import javax.inject.Inject
@@ -228,12 +227,10 @@ class FileDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun confirmDelete(f: TelegramFile) {
-        MaterialAlertDialogBuilder(this)
-            .setMessage(getString(R.string.detail_delete_confirm, f.fileName))
-            .setPositiveButton(R.string.detail_delete) { _, _ -> delete(f) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+    /** No "Are you sure?": the file goes to the 30-day trash now and the screen behind offers Undo. */
+    private fun trashWithUndo(f: TelegramFile) {
+        Haptics.warning(binding.root)
+        delete(f)
     }
 
     /** The Channel row's pencil: pick another category and move the file to that channel. */
