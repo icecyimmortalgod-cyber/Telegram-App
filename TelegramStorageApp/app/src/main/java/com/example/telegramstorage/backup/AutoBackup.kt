@@ -3,6 +3,10 @@ package com.example.telegramstorage.backup
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.SharedPreferences
+import androidx.core.app.NotificationManagerCompat
 import android.content.ContentUris
 import android.content.Context
 import com.example.telegramstorage.widget.BackupWidget
@@ -78,6 +82,14 @@ object AutoBackup {
     private const val KEY_BACKFILL_VIDEO = "backfill_video_id"
     private const val KEY_NEEDS_SYNC = "needs_sync"
     private const val KEY_GENERATION = "generation"
+    private const val KEY_BF_ACTIVE = "bf_active"
+    private const val KEY_BF_TOTAL = "bf_total"
+    private const val KEY_BF_DONE = "bf_done"
+    private const val KEY_LAST_FILE_AT = "last_file_at"
+    private const val KEY_FAILED_COUNT = "failed_count"
+    private const val KEY_NOTIFY = "notify_results"
+    private const val RESULT_CHANNEL = "backup_results"
+    private const val RESULT_NOTIFICATION_ID = 2003
 
     const val KEY_TRIGGER = "trigger"
     private const val PERIODIC_WORK = "auto_backup_periodic"
@@ -177,6 +189,7 @@ object AutoBackup {
             .remove(KEY_BACKFILL_IMAGE)
             .remove(KEY_BACKFILL_VIDEO)
             .remove(KEY_NEEDS_SYNC)
+            .putBoolean(KEY_BF_ACTIVE, false)
             .putInt(KEY_GENERATION, prefs(app).getInt(KEY_GENERATION, 0) + 1)
             .putString(KEY_LAST_STATUS, "enabled")
             .apply()
@@ -193,12 +206,20 @@ object AutoBackup {
         val app = ctx.applicationContext
         if (!hasFullAccess(app) || !enable(app)) return false
         val p = prefs(app)
+        val imageMark = p.getLong(KEY_LAST_IMAGE, 0L) // everything up to here already existed
+        val videoMark = p.getLong(KEY_LAST_VIDEO, 0L)
+        val total = countUpTo(app, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imageMark) +
+            countUpTo(app, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, videoMark)
         p.edit()
-            .putLong(KEY_BACKFILL_IMAGE, p.getLong(KEY_LAST_IMAGE, 0L)) // everything up to here already existed
-            .putLong(KEY_BACKFILL_VIDEO, p.getLong(KEY_LAST_VIDEO, 0L))
+            .putLong(KEY_BACKFILL_IMAGE, imageMark)
+            .putLong(KEY_BACKFILL_VIDEO, videoMark)
             .putLong(KEY_LAST_IMAGE, 0L)
             .putLong(KEY_LAST_VIDEO, 0L)
             .putBoolean(KEY_NEEDS_SYNC, true)
+            .putBoolean(KEY_BF_ACTIVE, true)
+            .putInt(KEY_BF_TOTAL, total)
+            .putInt(KEY_BF_DONE, 0)
+            .putInt(KEY_FAILED_COUNT, 0)
             .apply()
         scheduleFollowUp(app)
         return true
@@ -318,15 +339,18 @@ object AutoBackup {
         val requireOriginal = Build.VERSION.SDK_INT >= 29 && granted(ctx, Manifest.permission.ACCESS_MEDIA_LOCATION)
         var more = false
         var failed = false
+        var newPhotos = 0
+        var newVideos = 0
         for (src in sources) {
             val items = queryNew(ctx, src.base, p.getLong(src.key, 0L), BATCH, requireOriginal)
             if (items.size >= BATCH) more = true
             for (item in items) {
                 if (!isEnabled(ctx) || p.getInt(KEY_GENERATION, 0) != generation) return@withLock false
+                var uploaded = false
                 try {
                     val existed = item.id <= p.getLong(src.backfillKey, 0L)
                     if (!existed || !repo.isAlreadyStored(item.uri, item.plainUri)) {
-                        repo.upload(item.uri, src.category) // already-uploaded files are skipped inside
+                        uploaded = !repo.upload(item.uri, src.category).alreadyUploaded // already-uploaded files are skipped inside
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -360,11 +384,17 @@ object AutoBackup {
                             deps.uploadQueue().recordFailure(
                                 item.uri, src.category, BackupPolicy.describe(e), PendingUpload.SOURCE_BACKUP,
                             )
-                            p.edit().remove(KEY_FAIL_ID).remove(KEY_FAIL_COUNT).apply()
+                            p.edit().remove(KEY_FAIL_ID).remove(KEY_FAIL_COUNT).putInt(KEY_FAILED_COUNT, p.getInt(KEY_FAILED_COUNT, 0) + 1).apply()
                         }
                     }
                 }
                 if (p.getInt(KEY_GENERATION, 0) != generation) return@withLock true // run again from the new position
+                if (uploaded) p.edit().putLong(KEY_LAST_FILE_AT, System.currentTimeMillis()).apply()
+                if (item.id <= p.getLong(src.backfillKey, 0L)) {
+                    p.edit().putInt(KEY_BF_DONE, p.getInt(KEY_BF_DONE, 0) + 1).apply()
+                } else if (uploaded) {
+                    if (src.category == FileCategory.VIDEOS) newVideos++ else newPhotos++
+                }
                 p.edit().putLong(src.key, item.id).apply()
             }
         }
@@ -375,8 +405,105 @@ object AutoBackup {
                 .apply()
             BackupWidget.refresh(ctx)
         }
+        if (!more && !failed && p.getBoolean(KEY_BF_ACTIVE, false) &&
+            (p.getInt(KEY_BF_DONE, 0) > 0 || p.getInt(KEY_BF_TOTAL, 0) == 0)
+        ) {
+            val total = p.getInt(KEY_BF_TOTAL, 0)
+            p.edit().putBoolean(KEY_BF_ACTIVE, false).putInt(KEY_BF_DONE, total).apply()
+            notifyResult(ctx, ctx.getString(R.string.backup_notify_existing_done), ctx.getString(R.string.backup_notify_existing_done_text, total))
+        }
+        if (newPhotos + newVideos > 0) {
+            val res = ctx.resources
+            val parts = listOfNotNull(
+                if (newPhotos > 0) res.getQuantityString(R.plurals.backup_notify_photos, newPhotos, newPhotos) else null,
+                if (newVideos > 0) res.getQuantityString(R.plurals.backup_notify_videos, newVideos, newVideos) else null,
+            )
+            notifyResult(ctx, res.getQuantityString(R.plurals.backup_notify_new, newPhotos + newVideos, newPhotos + newVideos), parts.joinToString(", "))
+        }
         // A file that failed is retried straight away (max 3 tries), not after the next 15-min run.
         more || failed
+    }
+
+    /** Number of photos/videos in [base] with an id up to [maxId] (what "back up existing" has to go through). */
+    private fun countUpTo(ctx: Context, base: Uri, maxId: Long): Int = try {
+        ctx.contentResolver.query(
+            base, arrayOf(MediaStore.MediaColumns._ID), "${MediaStore.MediaColumns._ID} <= ?", arrayOf(maxId.toString()), null,
+        )?.use { it.count } ?: 0
+    } catch (e: Exception) {
+        0
+    }
+
+    fun notifyEnabled(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_NOTIFY, true)
+
+    fun setNotifyEnabled(ctx: Context, value: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_NOTIFY, value).apply()
+    }
+
+    fun registerListener(ctx: Context, l: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs(ctx).registerOnSharedPreferenceChangeListener(l)
+
+    fun unregisterListener(ctx: Context, l: SharedPreferences.OnSharedPreferenceChangeListener) =
+        prefs(ctx).unregisterOnSharedPreferenceChangeListener(l)
+
+    /** What the Settings status card shows: progress, last backup, failures and why nothing is moving. */
+    fun progress(ctx: Context): BackupProgress {
+        val p = prefs(ctx)
+        val total = p.getInt(KEY_BF_TOTAL, 0)
+        return BackupProgress(
+            enabled = isEnabled(ctx),
+            backfillActive = p.getBoolean(KEY_BF_ACTIVE, false),
+            total = total,
+            done = p.getInt(KEY_BF_DONE, 0).coerceIn(0, maxOf(total, 0)),
+            lastFileAt = p.getLong(KEY_LAST_FILE_AT, 0L),
+            failed = p.getInt(KEY_FAILED_COUNT, 0),
+            reason = waitReason(ctx),
+        )
+    }
+
+    /** Why backup is not moving right now, worked out live from the current settings and network. */
+    fun waitReason(ctx: Context): WaitReason {
+        if (!isEnabled(ctx)) return WaitReason.NONE
+        if (!hasPermission(ctx)) return WaitReason.PERMISSION
+        if (!NetworkPolicy.canUpload(ctx)) {
+            return when {
+                NetworkPolicy.isWifiOnly(ctx) && !NetworkPolicy.isOnUnmeteredWifi(ctx) ->
+                    if (NetworkPolicy.isOnMeteredWifi(ctx)) WaitReason.METERED_WIFI else WaitReason.NEEDS_WIFI
+                else -> WaitReason.NEEDS_CHARGING
+            }
+        }
+        return when (lastStatus(ctx)) {
+            "auth_unavailable" -> WaitReason.SIGN_IN
+            "rate_limited" -> WaitReason.RATE_LIMITED
+            "waiting_network" -> WaitReason.NETWORK
+            "partial_access" -> WaitReason.PARTIAL
+            else -> WaitReason.NONE
+        }
+    }
+
+    /** One quiet notification per finished batch ("Backed up 12 new files"); the same one is replaced, never stacked. */
+    private fun notifyResult(ctx: Context, title: String, text: String) {
+        if (!notifyEnabled(ctx)) return
+        runCatching {
+            val nm = NotificationManagerCompat.from(ctx)
+            if (!nm.areNotificationsEnabled()) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val sys = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                sys.createNotificationChannel(
+                    NotificationChannel(RESULT_CHANNEL, ctx.getString(R.string.backup_notify_channel), NotificationManager.IMPORTANCE_LOW),
+                )
+            }
+            val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
+                PendingIntent.getActivity(ctx, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            }
+            val n = NotificationCompat.Builder(ctx, RESULT_CHANNEL)
+                .setSmallIcon(R.drawable.ic_launcher)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setAutoCancel(true)
+                .setContentIntent(open)
+                .build()
+            nm.notify(RESULT_NOTIFICATION_ID, n)
+        }
     }
 
     private fun maxId(ctx: Context, base: Uri): Long = try {
@@ -516,3 +643,15 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         const val NOTIFICATION_ID = 2002
     }
 }
+
+enum class WaitReason { NONE, NEEDS_WIFI, METERED_WIFI, NEEDS_CHARGING, SIGN_IN, RATE_LIMITED, NETWORK, PERMISSION, PARTIAL }
+
+data class BackupProgress(
+    val enabled: Boolean,
+    val backfillActive: Boolean,
+    val total: Int,
+    val done: Int,
+    val lastFileAt: Long,
+    val failed: Int,
+    val reason: WaitReason,
+)

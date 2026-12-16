@@ -35,6 +35,17 @@ object NetworkPolicy {
         return isWifiCaps(caps)
     }
 
+    /** True when connected to Wi-Fi / Ethernet that Android treats as metered (a phone hotspot, or marked metered by the user). */
+    fun isOnMeteredWifi(ctx: Context): Boolean {
+        val cm = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+        val wifiLike = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        return wifiLike && !caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) &&
+            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }
+
     /** Whether an upload may start right now under the user's Wi-Fi and charging settings. */
     fun canUpload(ctx: Context): Boolean =
         (!isWifiOnly(ctx) || isOnUnmeteredWifi(ctx)) && com.example.telegramstorage.release.UploadPolicy.canUpload(ctx)

@@ -151,6 +151,7 @@ class SettingsActivity : AppCompatActivity() {
 
         updatePartialAccessNotice()
         syncAutoBackupSwitch()
+        setUpBackupStatus()
         binding.autoBackupSwitch.setOnCheckedChangeListener { _, checked ->
             if (autoBackupSwitchBusy) return@setOnCheckedChangeListener
             if (checked) {
@@ -474,6 +475,81 @@ class SettingsActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .showFromTap()
+    }
+
+    private val notifyPermissionLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+
+    private val backupPrefsListener =
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> updateBackupStatus() }
+
+    private fun setUpBackupStatus() {
+        binding.backupNotifySwitch.isChecked = AutoBackup.notifyEnabled(this)
+        binding.backupNotifySwitch.setOnCheckedChangeListener { _, checked ->
+            AutoBackup.setNotifyEnabled(this, checked)
+            if (checked && android.os.Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                AppLock.expectReturn()
+                notifyPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        // Wi-Fi coming and going changes why backup is waiting, so refresh the card on every change.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                NetworkPolicy.wifiFlow(this@SettingsActivity).collect { updateBackupStatus() }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AutoBackup.registerListener(this, backupPrefsListener)
+        updateBackupStatus()
+    }
+
+    override fun onStop() {
+        AutoBackup.unregisterListener(this, backupPrefsListener)
+        super.onStop()
+    }
+
+    /** Progress, last backup, failures, and (when it is not moving) the plain reason why. */
+    private fun updateBackupStatus() {
+        val p = AutoBackup.progress(this)
+        binding.backupStatusBlock.visibility = if (p.enabled) View.VISIBLE else View.GONE
+        if (!p.enabled) return
+        binding.backupStatusTitle.setText(if (p.backfillActive) R.string.backup_status_existing else R.string.backup_status_on)
+        val showBar = p.backfillActive && p.total > 0
+        binding.backupProgress.visibility = if (showBar) View.VISIBLE else View.GONE
+        if (showBar) {
+            binding.backupProgress.max = p.total
+            binding.backupProgress.progress = p.done
+        }
+        val lines = ArrayList<String>()
+        if (p.backfillActive) lines += getString(R.string.backup_status_progress, p.done, p.total)
+        if (p.lastFileAt > 0L) {
+            val ago = android.text.format.DateUtils.getRelativeTimeSpanString(
+                p.lastFileAt, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS,
+            )
+            lines += getString(R.string.backup_status_last, ago)
+        } else {
+            lines += getString(R.string.backup_status_none_yet)
+        }
+        if (p.failed > 0) lines += getString(R.string.backup_status_failed, p.failed)
+        binding.backupStatusDetail.text = lines.joinToString("\n")
+        val reason = when (p.reason) {
+            com.example.telegramstorage.backup.WaitReason.NONE -> null
+            com.example.telegramstorage.backup.WaitReason.NEEDS_WIFI -> R.string.backup_wait_wifi
+            com.example.telegramstorage.backup.WaitReason.METERED_WIFI -> R.string.backup_wait_metered
+            com.example.telegramstorage.backup.WaitReason.NEEDS_CHARGING -> R.string.backup_wait_charging
+            com.example.telegramstorage.backup.WaitReason.SIGN_IN -> R.string.backup_wait_sign_in
+            com.example.telegramstorage.backup.WaitReason.RATE_LIMITED -> R.string.backup_wait_rate_limited
+            com.example.telegramstorage.backup.WaitReason.NETWORK -> R.string.backup_wait_network
+            com.example.telegramstorage.backup.WaitReason.PERMISSION -> R.string.backup_wait_permission
+            com.example.telegramstorage.backup.WaitReason.PARTIAL -> R.string.backup_wait_partial
+        }
+        binding.backupStatusReason.visibility = if (reason == null) View.GONE else View.VISIBLE
+        if (reason != null) binding.backupStatusReason.setText(reason)
     }
 
     override fun onResume() {
