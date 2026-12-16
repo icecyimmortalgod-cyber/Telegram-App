@@ -33,7 +33,9 @@
     <dimen name="radius_glass_card">22dp</dimen>
     <dimen name="radius_glass_row">18dp</dimen>
     <dimen name="radius_glass_tile">18dp</dimen>
-    <dimen name="fab_host_bottom_margin">28dp</dimen>
+    <dimen name="fab_host_bottom_margin">14dp</dimen>
+    <dimen name="height_nav_pill">68dp</dimen>
+    <dimen name="nav_pill_margin">16dp</dimen>
     <dimen name="home_scroll_bottom_padding">124dp</dimen>
     <dimen name="upload_chip_bottom_margin">108dp</dimen>
     <dimen name="search_results_bottom_margin">104dp</dimen>

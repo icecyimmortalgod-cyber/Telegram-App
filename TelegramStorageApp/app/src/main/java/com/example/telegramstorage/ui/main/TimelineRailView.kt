@@ -58,6 +58,7 @@ class TimelineRailView @JvmOverloads constructor(
     private val fade = Runnable { fadeTo(0f) }
 
     init {
+        setTag(R.id.haptics_handled, true) // it vibrates for itself while you scrub; no extra click haptic
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 

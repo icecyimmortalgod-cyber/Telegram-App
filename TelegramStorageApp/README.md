@@ -170,6 +170,7 @@ app/src/main/
 │   ├── di/
 │   │   └── AppModule.kt                (Hilt modules)
 │   └── ui/
+│       ├── onboarding/                 (first-launch intro, shown once; see docs/motion-haptics-audit.md)
 │       ├── auth/                       (LoginActivity, AuthViewModel)
 │       ├── main/                       (MainActivity, CategoryViewModel, SearchViewModel, CategoryFragment + FileAdapter)
 │       ├── upload/                     (UploadActivity: picker and Share-sheet target)

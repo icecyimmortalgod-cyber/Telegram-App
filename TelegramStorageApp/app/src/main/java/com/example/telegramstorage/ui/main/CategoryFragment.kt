@@ -1,5 +1,9 @@
 package com.example.telegramstorage.ui.main
 
+import com.example.telegramstorage.ui.Undo
+import com.example.telegramstorage.ui.haptics.Haptics
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -105,7 +109,10 @@ class CategoryFragment : Fragment() {
         binding.swipeRefresh.setOnChildScrollUpCallback { _, _ -> binding.fileRecycler.canScrollVertically(-1) }
         binding.swipeRefresh.setColorSchemeResources(R.color.v2_accent)
         binding.swipeRefresh.setProgressBackgroundColorSchemeResource(R.color.v2_card)
-        binding.swipeRefresh.setOnRefreshListener { viewModel.refresh(category) }
+        binding.swipeRefresh.setOnRefreshListener {
+            Haptics.snap(binding.swipeRefresh)
+            viewModel.refresh(category)
+        }
 
         observeFiles()
     }
@@ -136,7 +143,7 @@ class CategoryFragment : Fragment() {
 
         override fun onActionItemClicked(mode: ActionMode, item: android.view.MenuItem): Boolean {
             when (item.itemId) {
-                R.id.action_delete -> confirmDeleteSelected()
+                R.id.action_delete -> trashSelectedWithUndo()
                 R.id.action_keep -> {
                     viewModel.toggleKeepForever(adapter.selectedFiles())
                     mode.finish()
@@ -169,33 +176,26 @@ class CategoryFragment : Fragment() {
         val files = adapter.selectedFiles()
         if (files.isEmpty()) return
         val targets = FileCategory.values().filter { it != category }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.move_dialog_title)
-            .setItems(targets.map { it.label(resources) }.toTypedArray()) { _, which ->
-                viewModel.moveFiles(files, targets[which])
-                actionMode?.finish()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        requireContext().showPickerSheet(
+            getString(R.string.move_dialog_title),
+            getString(R.string.move_dialog_message),
+            targets.map { requireContext().categoryItem(it) },
+        ) {
+            viewModel.moveFiles(files, targets[it])
+            actionMode?.finish()
+        }
     }
 
-    private fun confirmDeleteSelected() {
+    /** Moves the selection to the 30-day trash at once; the snackbar offers Undo instead of an "Are you sure?" dialog. */
+    private fun trashSelectedWithUndo() {
         val files = adapter.selectedFiles()
         if (files.isEmpty()) return
-        val totalBytes = files.sumOf { it.fileSize.coerceAtLeast(0L) }
-        MaterialAlertDialogBuilder(requireContext())
-            .setMessage(
-                resources.getQuantityString(
-                    R.plurals.selection_delete_confirm_size, files.size, files.size,
-                    android.text.format.Formatter.formatShortFileSize(requireContext(), totalBytes),
-                ),
-            )
-            .setPositiveButton(R.string.detail_delete) { _, _ ->
-                viewModel.deleteFiles(files)
-                actionMode?.finish()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        Haptics.warning(requireView())
+        viewModel.deleteFiles(files, announce = false)
+        actionMode?.finish()
+        Undo.show(requireActivity(), resources.getQuantityString(R.plurals.selection_deleted, files.size, files.size)) {
+            viewModel.undoDelete(files)
+        }
     }
 
     override fun onStop() {
@@ -350,7 +350,18 @@ class CategoryFragment : Fragment() {
         // The timeline only means something in date order.
         val months = if (spec.biggestFirst) emptyList() else viewModel.monthBuckets(spec)
         buckets = months
+        renderDustCard(spec.dustyOnly, months.sumOf { it.dusty }, counted = !spec.biggestFirst)
         _binding?.timelineRail?.setMonths(months.map { monthLabel(it.ym) }, IntArray(months.size) { months[it].dusty })
+    }
+
+    /** The summary above the dusty list; the empty state takes over when there is nothing dusty. */
+    private fun renderDustCard(dustyOnly: Boolean, count: Int, counted: Boolean) {
+        val b = _binding ?: return
+        b.dustCard.visibility = if (dustyOnly && (!counted || count > 0)) View.VISIBLE else View.GONE
+        b.dustTitle.text =
+            if (counted) resources.getQuantityString(R.plurals.dust_card_count, count, count)
+            else getString(R.string.dust_card_title)
+        b.dustHint.text = getString(R.string.dust_card_hint, DustPolicy.months(requireContext()))
     }
 
     private fun monthLabel(ym: String): String = try {

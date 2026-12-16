@@ -36,6 +36,49 @@
                 android:text="@string/chip_biggest" />
         </LinearLayout>
 
+        <!-- What "dusty" means here, shown while that filter is on. -->
+        <LinearLayout
+            android:id="@+id/dustCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_glass"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_line_sparkle"
+                app:tint="@color/dust_icon" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/dustTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/V2.Text.Section" />
+
+                <TextView
+                    android:id="@+id/dustHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textAppearance="@style/V2.Text.Meta" />
+            </LinearLayout>
+        </LinearLayout>
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -69,7 +112,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/empty_title"
-                    android:textAppearance="@style/V2.Text.Section" />
+                    android:textAppearance="@style/V2.Text.Section"
+                    android:breakStrategy="balanced" />
 
                 <TextView
                     android:id="@+id/emptyHint"
@@ -87,14 +131,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
+            <!-- Skeleton tiles instead of a spinner while the first page loads (same id as before). -->
+            <com.example.telegramstorage.ui.widget.SkeletonView
                 android:id="@+id/progress"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:indeterminate="true"
-                android:visibility="gone"
-                app:indicatorColor="@color/v2_accent" />
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/skeleton_loading"
+                android:padding="12dp"
+                android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>
 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

@@ -46,6 +46,7 @@
     </queries>
 
     <application
+        android:enableOnBackInvokedCallback="true"
         android:name=".TelegramStorageApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -74,6 +75,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- First-launch intro; LoginActivity opens it once on a new install. -->
+        <activity
+            android:name=".ui.onboarding.OnboardingActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/OnboardingTheme" />
 
         <activity
             android:name=".ui.main.MainActivity"
@@ -173,8 +181,13 @@
         <activity
             android:name=".ui.storage.StorageActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
+            android:theme="@style/AppTheme.Edge"
             android:parentActivityName=".ui.main.MainActivity" />
+
+        <activity
+            android:name=".ui.favourites.FavouritesActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
 
         <activity
             android:name=".ui.trash.TrashActivity"
@@ -209,7 +222,7 @@
         <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme.Edge" />
 
         <activity
             android:name=".ui.detail.FileDetailActivity"

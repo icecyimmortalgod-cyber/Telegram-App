@@ -1,5 +1,23 @@
 package com.example.telegramstorage.ui.main
 
+import com.example.telegramstorage.ui.Undo
+import com.example.telegramstorage.ui.haptics.Haptics
+import com.example.telegramstorage.ui.categoryItem
+import com.example.telegramstorage.ui.showPickerSheet
+import com.example.telegramstorage.ui.shareFile
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import androidx.core.widget.NestedScrollView
+import android.view.WindowManager
+import android.view.Gravity
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.widget.Space
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import androidx.core.widget.TextViewCompat
+import kotlin.math.roundToInt
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -19,7 +37,6 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.widget.PopupMenu
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -41,15 +58,11 @@ import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
-import com.example.telegramstorage.data.messageLink
 import com.example.telegramstorage.databinding.ActivityMainBinding
-import com.example.telegramstorage.databinding.ItemCategoryTileBinding
 import com.example.telegramstorage.net.NetworkPolicy
 import com.example.telegramstorage.security.AppLock
-import com.example.telegramstorage.ui.calendar.CalendarActivity
 import com.example.telegramstorage.ui.detail.FileDetailActivity
 import com.example.telegramstorage.ui.settings.SettingsActivity
-import com.example.telegramstorage.ui.storage.StorageActivity
 import com.example.telegramstorage.upload.UploadTracker
 import com.example.telegramstorage.vault.VaultRoutes
 import com.example.telegramstorage.vault.keys.VaultAutoLock
@@ -59,6 +72,7 @@ import javax.inject.Inject
 import kotlin.math.hypot
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import com.example.telegramstorage.ui.showFromTap
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -118,6 +132,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        setupBottomBar() // before the arc, so Back closes an open arc first
+
         // Thumb arc: tap or long-press + drag thumb to any file type or Private Vault.
         arc = UploadArc(
             activity = this,
@@ -129,7 +145,6 @@ class MainActivity : AppCompatActivity() {
             onPickPrivate = { startActivity(VaultRoutes.browser(this, pickPrivate = true)) },
         )
         setupUploadFabGesture()
-        setupBottomBar()
         openUploadIfAsked(intent)
 
         // Progress ring + chip around the plus, for every upload source.
@@ -178,7 +193,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.dismiss_failed_confirm)
             .setPositiveButton(R.string.banner_dismiss) { _, _ -> homeCardViewModel.dismissFailed() }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showFromTap()
     }
 
     // ---- Upload button ----
@@ -193,7 +208,7 @@ class MainActivity : AppCompatActivity() {
     private fun openUploadIfAsked(from: Intent) {
         if (!from.getBooleanExtra(EXTRA_OPEN_UPLOAD, false)) return
         from.removeExtra(EXTRA_OPEN_UPLOAD) // a rotation must not open it again
-        binding.uploadHost.post { if (!arc.isOpen) arc.open(UploadHand.CENTER) }
+        binding.uploadHost.post { showTypeList() }
     }
 
     private lateinit var arc: UploadArc
@@ -336,25 +351,71 @@ class MainActivity : AppCompatActivity() {
         binding.uploadFab.setOnClickListener {
             when {
                 arc.isOpen -> arc.close()
-                touchExplorationOn() -> showTypeList() // TalkBack: a plain list instead of the fan
-                else -> arc.open(UploadHand.CENTER) // the button is centred on the bottom bar
+                else -> showTypeList() // a tap opens the folder sheet; press and drag still fans the thumb arc
             }
         }
     }
 
+    /** The "Upload to" sheet: one glass folder per file type, then the Private Vault. */
     private fun showTypeList() {
-        val labels = (categories.map { it.label(resources) } + "Private (Vault)").toTypedArray()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.upload_menu_title)
-            .setItems(labels) { _, which ->
-                if (which < categories.size) {
-                    startPick(categories[which])
+        val d = resources.displayMetrics.density
+        fun px(dp: Int) = (dp * d).toInt()
+        val sheet = BottomSheetDialog(this)
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(20), px(20), px(20), px(24))
+        }
+        column.addView(TextView(this).apply {
+            TextViewCompat.setTextAppearance(this, R.style.Text_Section)
+            setText(R.string.upload_sheet_title)
+            setPadding(0, 0, 0, px(12))
+        })
+        // Five file types, then the Private Vault as a folder of its own (null stands for the vault).
+        (categories.map<FileCategory, FileCategory?> { it } + null).chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEach { category ->
+                val folder = GlassFolderView(this)
+                folder.isClickable = true
+                folder.isFocusable = true
+                if (category == null) {
+                    folder.vault = true
+                    folder.title = getString(R.string.upload_sheet_vault_title)
+                    folder.subtitle = getString(R.string.upload_sheet_vault_sub)
+                    folder.setOnClickListener {
+                        sheet.dismiss()
+                        startActivity(VaultRoutes.browser(this@MainActivity, pickPrivate = true))
+                    }
                 } else {
-                    startActivity(VaultRoutes.browser(this, pickPrivate = true))
+                    folder.category = category
+                    folder.title = category.label(resources)
+                    folder.subtitle = getString(R.string.upload_sheet_own_channel)
+                    folder.setOnClickListener {
+                        sheet.dismiss()
+                        startPick(category)
+                    }
                 }
+                row.addView(folder, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setMargins(px(4), px(4), px(4), px(4))
+                })
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+            if (pair.size == 1) row.addView(Space(this), LinearLayout.LayoutParams(0, 0, 1f))
+            column.addView(row)
+        }
+        sheet.setContentView(NestedScrollView(this).apply {
+            background = getDrawable(R.drawable.bg_detail_panel)
+            addView(column)
+        })
+        // The panel drawable draws the rounded top; the sheet's own white box must not show behind it.
+        sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            sheet.window?.let { window ->
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                window.attributes = window.attributes.also { it.blurBehindRadius = px(24) }
+            }
+        }
+        sheet.show()
     }
 
     /**
@@ -373,7 +434,12 @@ class MainActivity : AppCompatActivity() {
                 left = padStart + bars.left, top = bars.top, right = padStart + bars.right,
                 bottom = if (keyboard) ime else 0,
             )
-            binding.bottomBar.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom)
+            val pill = resources.getDimensionPixelSize(R.dimen.nav_pill_margin)
+            binding.bottomBar.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                leftMargin = pill + bars.left
+                rightMargin = pill + bars.right
+                bottomMargin = pill + bars.bottom
+            }
             val res = resources
             binding.uploadHost.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = res.getDimensionPixelSize(R.dimen.fab_host_bottom_margin) + bars.bottom
@@ -388,39 +454,79 @@ class MainActivity : AppCompatActivity() {
             }
             // The bar sits behind the keyboard; hide it (and the raised button) while typing so nothing floats over the keys.
             val bottomUi = if (keyboard) View.GONE else View.VISIBLE
-            binding.bottomBar.visibility = bottomUi
+            binding.bottomBar.root.visibility = bottomUi
             binding.uploadHost.visibility = bottomUi
             insets
         }
     }
 
-    private fun launchNavActivity(cls: Class<*>) {
+    /** Everything the command menu (Ctrl+K) can do; a row's shortcut is Ctrl (or Meta) + its key. */
+    private val commands: List<CommandMenu.Command> by lazy {
+        fun go(tab: Tab) = { launchNavActivity(tab) }
+        listOf(
+            CommandMenu.Command(getString(R.string.command_search), "Ctrl+F", android.view.KeyEvent.KEYCODE_F) {
+                binding.searchInput.requestFocus()
+                (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                    .showSoftInput(binding.searchInput, 0)
+            },
+            CommandMenu.Command(getString(R.string.command_upload), "Ctrl+U", android.view.KeyEvent.KEYCODE_U) { binding.uploadFab.performClick() },
+            CommandMenu.Command(getString(R.string.command_storage), "Ctrl+1", android.view.KeyEvent.KEYCODE_1, go(Tab.STORAGE)),
+            CommandMenu.Command(getString(R.string.files_title), "Ctrl+2", android.view.KeyEvent.KEYCODE_2, go(Tab.FILES)),
+            CommandMenu.Command(getString(R.string.command_trash), null, null) {
+                startActivity(Intent(this, com.example.telegramstorage.ui.trash.TrashActivity::class.java))
+            },
+            CommandMenu.Command(getString(R.string.command_settings), "Ctrl+,", android.view.KeyEvent.KEYCODE_COMMA, go(Tab.SETTINGS)),
+        )
+    }
+
+    /** Keyboard shortcuts for a hardware keyboard: Ctrl+K opens the command menu, the others run a command directly. */
+    @android.annotation.SuppressLint("RestrictedApi") // a public Activity method that androidx marks as internal
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0 && (event.isCtrlPressed || event.isMetaPressed)) {
+            if (event.keyCode == android.view.KeyEvent.KEYCODE_K) {
+                CommandMenu(this, commands).show()
+                return true
+            }
+            commands.firstOrNull { it.keyCode == event.keyCode }?.let {
+                it.run()
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    /** Lists the shortcuts in the system's "keyboard shortcuts" panel (Meta + /). */
+    @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.N)
+    override fun onProvideKeyboardShortcuts(data: MutableList<android.view.KeyboardShortcutGroup>, menu: android.view.Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        val infos = mutableListOf(android.view.KeyboardShortcutInfo(getString(R.string.command_menu_title), android.view.KeyEvent.KEYCODE_K, android.view.KeyEvent.META_CTRL_ON))
+        commands.forEach { c ->
+            c.keyCode?.let { infos += android.view.KeyboardShortcutInfo(c.title, it, android.view.KeyEvent.META_CTRL_ON) }
+        }
+        data += android.view.KeyboardShortcutGroup(getString(R.string.command_menu_title), infos)
+    }
+
+    private fun launchNavActivity(tab: Tab) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastNavLaunchAt < NAV_DEBOUNCE_MS) return
         lastNavLaunchAt = now
-        startActivity(Intent(this, cls).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        openTab(tab)
     }
 
-    /** Bottom bar: Home (this screen), Cloud (Storage), Calendar and Settings. Dust stays one tap away on the header's sparkle button and the home card. */
+    /** Bottom bar: Home (this screen), Cloud (Storage), Calendar and Settings. Dust stays one tap away on the home card. */
     private fun setupBottomBar() {
-        binding.navHome.setOnClickListener {
+        binding.bottomBar.root.source = binding.blurSource
+        setupBottomNav(binding.bottomBar, Tab.HOME) {
             binding.searchInput.setText("")
             binding.homeScroll.smoothScrollTo(0, 0)
         }
-        binding.navStorage.setOnClickListener { launchNavActivity(StorageActivity::class.java) }
-        binding.navCalendar.setOnClickListener { launchNavActivity(CalendarActivity::class.java) }
-        binding.navAccount.setOnClickListener { launchNavActivity(SettingsActivity::class.java) }
     }
 
     /** The "See all" next to Categories: pick a category (the folder list the old Folders button opened). */
     private fun showFolders() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.cd_nav_folders)
-            .setItems(categories.map { it.label(resources) }.toTypedArray()) { _, which ->
-                startActivity(CategoryActivity.intent(this, categories[which]))
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        showPickerSheet(getString(R.string.cd_nav_folders), items = categories.map { categoryItem(it) }) {
+            startActivity(CategoryActivity.intent(this, categories[it]))
+        }
     }
 
     /** Ring fill, the chip colours (info colours while waiting for Wi-Fi), and the chip text. */
@@ -444,13 +550,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        selectTab(binding.bottomBar, Tab.HOME)
         search.dustMonths.value = DustPolicy.months(this) // ... and so may the dust time
         renderUploadUi()
         homeCardViewModel.refresh() // Wi-Fi only, the dust time and the date may have changed
         home.refresh() // the dust time may have changed, so the dust numbers are rebuilt
     }
 
-    /** The dust button and the card's Review button: that category's file list with the Dusty filter on, on the category with the most dust. */
+    /** The card's Review button: that category's file list with the Dusty filter on, on the category with the most dust. */
     private fun reviewDust() {
         lifecycleScope.launch {
             val category = homeCardViewModel.review()
@@ -464,19 +571,28 @@ class MainActivity : AppCompatActivity() {
 
     // ---- Home content ----
 
-    private val tileCounts = mutableMapOf<FileCategory, TextView>()
+    private val folders = mutableMapOf<FileCategory, GlassFolderView>()
 
     private fun setupHeaderAndSearch() {
-        Glass.apply(binding.dustButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
+        Glass.apply(binding.favouritesButton, 12f, insetHorizontalDp = 6f, insetVerticalDp = 4f)
         Glass.apply(binding.searchBar, 23f) // a full pill (46dp tall)
         Glass.apply(binding.storageCard, 22f)
         binding.storageCard.clipToOutline = true
+        Glass.apply(binding.dustCard, 22f)
+        binding.dustCard.clipToOutline = true
+        binding.dustCard.setOnClickListener { reviewDust() }
         binding.categoriesSeeAll.setOnClickListener { showFolders() }
-        binding.dustButton.setOnClickListener { reviewDust() }
-        binding.storageCard.setOnClickListener { launchNavActivity(StorageActivity::class.java) }
+        binding.favouritesButton.setOnClickListener {
+            startActivity(Intent(this, com.example.telegramstorage.ui.favourites.FavouritesActivity::class.java))
+        }
+        binding.storageCard.setOnClickListener { launchNavActivity(Tab.STORAGE) }
 
         if (binding.searchInput.text.isNullOrEmpty() && search.query.value.isNotEmpty()) {
             binding.searchInput.setText(search.query.value)
+        }
+        // With a hardware keyboard, say so: the search hint also shows how to reach every command.
+        if (resources.configuration.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS) {
+            binding.searchInput.hint = "${binding.searchInput.hint} · Ctrl+K"
         }
         binding.searchInput.doAfterTextChanged { search.query.value = it?.toString().orEmpty() }
         binding.searchInput.setOnEditorActionListener { v, actionId, _ ->
@@ -493,35 +609,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildTiles() {
         val gap = resources.getDimensionPixelSize(R.dimen.space_gap)
+        val width = (141 * resources.displayMetrics.density).toInt()
         categories.forEachIndexed { index, category ->
-            val tile = ItemCategoryTileBinding.inflate(layoutInflater, binding.tileRow, false)
-            (tile.root.layoutParams as LinearLayout.LayoutParams).marginStart = if (index == 0) 0 else gap
-            Glass.apply(tile.root, 18f)
-            tile.root.clipToOutline = true
-            tile.tileIcon.setImageResource(
-                when (category) {
-                    FileCategory.IMAGES -> R.drawable.ic_line_image
-                    FileCategory.VIDEOS -> R.drawable.ic_line_video
-                    FileCategory.PDFS -> R.drawable.ic_line_pdf
-                    FileCategory.DOCUMENTS -> R.drawable.ic_line_doc
-                    FileCategory.OTHER -> R.drawable.ic_line_folder
-                },
-            )
-            tile.tileIcon.imageTintList = ColorStateList.valueOf(
-                getColor(
-                    when (category) {
-                        FileCategory.IMAGES -> R.color.tile_images_icon
-                        FileCategory.VIDEOS -> R.color.tile_videos_icon
-                        FileCategory.PDFS -> R.color.tile_pdfs_icon
-                        FileCategory.DOCUMENTS -> R.color.tile_docs_icon
-                        FileCategory.OTHER -> R.color.tile_other_icon
-                    },
-                ),
-            )
-            tile.tileLabel.text = category.label(resources)
-            tile.root.setOnClickListener { startActivity(CategoryActivity.intent(this, category)) }
-            tileCounts[category] = tile.tileCount
-            binding.tileRow.addView(tile.root)
+            val folder = GlassFolderView(this)
+            folder.category = category
+            folder.title = category.label(resources)
+            folder.subtitle = resources.getQuantityString(R.plurals.storage_files, 0, 0)
+            folder.setOnClickListener { startActivity(CategoryActivity.intent(this, category)) }
+            val params = LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.WRAP_CONTENT)
+            params.marginStart = if (index == 0) 0 else gap
+            folders[category] = folder
+            binding.tileRow.addView(folder, params)
         }
     }
 
@@ -535,7 +633,7 @@ class MainActivity : AppCompatActivity() {
         )
         binding.totalSize.text = totalText
         binding.storageSub.text = subText
-        binding.dotGauge.fraction = state.dustFraction
+        renderDesignCards(state, totalText)
         binding.storageCard.contentDescription = listOf(
             getString(R.string.home_storage_used),
             totalText,
@@ -543,9 +641,67 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.cd_dust_gauge, (state.dustFraction * 100).toInt()),
             getString(R.string.cd_storage_card),
         ).joinToString(". ")
-        for ((category, countView) in tileCounts) countView.text = (state.counts[category] ?: 0).toString()
+        for ((category, folder) in folders) {
+            val count = state.counts[category] ?: 0
+            folder.subtitle = resources.getQuantityString(R.plurals.storage_files, count, count)
+        }
         lastState = state
         renderRecent()
+    }
+
+    private fun renderDesignCards(state: HomeState, totalText: String) {
+        val months = DustPolicy.months(this)
+        binding.storageTape.show(
+            categories.map { it to (state.bytes[it] ?: 0L) },
+            categories.map { it.label(resources) },
+        )
+        binding.dustCard.visibility = if (state.totalBytes > 0L) View.VISIBLE else View.GONE
+        binding.dustTitle.text = getString(R.string.home_dust_title, months)
+        binding.dustBar.fraction = state.dustFraction
+        binding.dustBytes.text = Formatter.formatShortFileSize(this, state.dustBytes.coerceAtLeast(0L))
+        binding.dustTotal.text = totalText
+        binding.statsRow.removeAllViews()
+        categories.take(3).forEachIndexed { index, category ->
+            binding.statsRow.addView(statTile(category, state, index))
+        }
+    }
+
+    private fun statTile(category: FileCategory, state: HomeState, index: Int): View {
+        val d = resources.displayMetrics.density
+        val percent = (HomeState.gaugeFraction(state.bytes[category] ?: 0L, state.totalBytes) * 100).roundToInt()
+        val name = TextView(this).apply {
+            TextViewCompat.setTextAppearance(this, R.style.Text_Body)
+            text = category.label(resources)
+            setTextColor(getColor(R.color.peach_pale))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val value = TextView(this).apply {
+            TextViewCompat.setTextAppearance(this, R.style.Text_StorageTotal)
+            text = getString(R.string.home_percent, percent)
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt())
+            minimumHeight = (96 * d).toInt()
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(ColorUtils.setAlphaComponent(category.designColor(context), 56), 0x05FFFFFF),
+            ).apply {
+                cornerRadius = 20 * d
+                setStroke(d.toInt().coerceAtLeast(1), getColor(R.color.glass_edge))
+            }
+            addView(name)
+            addView(Space(context), LinearLayout.LayoutParams(0, 0, 1f))
+            addView(value)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                if (index > 0) marginStart = (8 * d).toInt()
+            }
+            contentDescription = "${name.text}, ${value.text}"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { startActivity(CategoryActivity.intent(context, category)) }
+        }
     }
 
     // ---- Recent activity, search results, row actions ----
@@ -639,12 +795,16 @@ class MainActivity : AppCompatActivity() {
         val popup = PopupMenu(this, anchor)
         popup.menuInflater.inflate(R.menu.recent_item_menu, popup.menu)
         popup.menu.findItem(R.id.action_keep).setTitle(if (file.keepForever) R.string.recent_unkeep else R.string.selection_keep)
+        if (com.example.telegramstorage.data.Favourites.contains(this, file)) {
+            popup.menu.findItem(R.id.action_favourite).setTitle(R.string.favourite_remove)
+        }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_favourite -> com.example.telegramstorage.data.Favourites.toggle(this, file)
                 R.id.action_download -> downloadFile(file)
-                R.id.action_share_link -> shareLink(file)
+                R.id.action_share_file -> shareFile(file)
                 R.id.action_keep -> viewModel.toggleKeepForever(listOf(file))
-                R.id.action_delete -> confirmDelete(file)
+                R.id.action_delete -> trashWithUndo(file)
                 else -> return@setOnMenuItemClickListener false
             }
             true
@@ -657,24 +817,11 @@ class MainActivity : AppCompatActivity() {
         viewModel.downloadFile(file)
     }
 
-    private fun shareLink(file: TelegramFile) {
-        val url = messageLink(file.channelId, file.messageId)
-        if (url == null) {
-            Toast.makeText(this, R.string.detail_cannot_open, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val send = Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, url)
-        startActivity(Intent.createChooser(send, getString(R.string.recent_share_link)))
-    }
-
-    private fun confirmDelete(file: TelegramFile) {
-        MaterialAlertDialogBuilder(this)
-            .setMessage(getString(R.string.detail_delete_confirm, file.fileName))
-            .setPositiveButton(R.string.detail_delete) { _, _ -> viewModel.deleteFiles(listOf(file)) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+    /** Moving to the 30-day trash needs no "Are you sure?": it happens now and the snackbar offers the way back. */
+    private fun trashWithUndo(file: TelegramFile) {
+        Haptics.warning(binding.root)
+        viewModel.deleteFiles(listOf(file), announce = false)
+        Undo.show(this, getString(R.string.undo_moved_one, file.fileName)) { viewModel.undoDelete(listOf(file)) }
     }
 
     companion object {

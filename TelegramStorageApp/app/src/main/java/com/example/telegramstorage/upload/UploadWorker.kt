@@ -45,6 +45,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -76,7 +77,8 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
     override suspend fun doWork(): Result {
         // Prevent overlapping runs (e.g. REPLACE overlap) from re-queuing each other's active items.
-        if (!workerRunning.compareAndSet(false, true)) {
+        // A just-cancelled run may need a moment to let go; waiting briefly beats a one-minute-plus backoff.
+        if (!acquireRun()) {
             return Result.retry()
         }
         var foregroundActive = false
@@ -168,6 +170,9 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     notifyOverall(ctx)
                 },
                 log = { message, error -> Log.w(TAG, "$message (${error?.javaClass?.simpleName ?: "info"})") },
+                shouldPause = { item, error ->
+                    pauseRule { NetworkPolicy.isOnline(ctx) && NetworkPolicy.canUpload(ctx) }.shouldPause(item.id, error)
+                },
             )
             val results = try {
                 coroutineScope {
@@ -206,6 +211,14 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
             workerRunning.set(false)
         }
+    }
+
+    private suspend fun acquireRun(): Boolean {
+        repeat(RUN_WAIT_TRIES) {
+            if (workerRunning.compareAndSet(false, true)) return true
+            delay(RUN_WAIT_STEP_MS)
+        }
+        return false
     }
 
     /**
@@ -262,6 +275,19 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         private const val AUTH_WAIT_MS = 60_000L
 
         private val workerRunning = AtomicBoolean(false)
+
+        /** Kept for the life of the process, so the per-file pause count carries over between runs. */
+        @Volatile private var sharedPauseRule: UploadPauseRule? = null
+
+        private fun pauseRule(isOnline: () -> Boolean): UploadPauseRule =
+            sharedPauseRule ?: synchronized(this) {
+                sharedPauseRule ?: UploadPauseRule(isOnline).also { sharedPauseRule = it }
+            }
+        private const val RUN_WAIT_TRIES = 30
+        private const val RUN_WAIT_STEP_MS = 500L
+
+        /** True while a run is draining the queue right now. */
+        val isRunning: Boolean get() = workerRunning.get()
 
         /** How many files are sent at the same time. */
         const val PARALLEL_UPLOADS = 3

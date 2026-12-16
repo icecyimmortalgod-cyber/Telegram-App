@@ -4,7 +4,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/v2_bg"
     android:orientation="vertical"
     tools:context=".ui.upload.UploadActivity">
 
@@ -144,7 +143,8 @@
                 android:ellipsize="middle"
                 android:maxLines="1"
                 android:text="@string/upload_no_file"
-                android:textAppearance="@style/V2.Text.Section" />
+                android:textAppearance="@style/V2.Text.Section"
+                android:breakStrategy="balanced" />
 
             <TextView
                 android:id="@+id/categoryText"

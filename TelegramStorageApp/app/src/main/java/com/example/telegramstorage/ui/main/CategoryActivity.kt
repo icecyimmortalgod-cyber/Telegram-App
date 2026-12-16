@@ -3,15 +3,18 @@ package com.example.telegramstorage.ui.main
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import com.example.telegramstorage.R
 import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.databinding.ActivityCategoryBinding
+import com.google.android.material.chip.Chip
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
@@ -45,15 +48,37 @@ class CategoryActivity : AppCompatActivity() {
 
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.title = category.label(resources)
+        setUpTypeChips(category)
 
         search.dustMonths.value = DustPolicy.months(this)
         if (savedInstanceState == null) {
             // Only on first open; a rotation keeps whatever the user has since chosen.
             search.dusty.value = intent.getBooleanExtra(EXTRA_DUSTY, false)
-            supportFragmentManager.beginTransaction()
-                .replace(binding.categoryContainer.id, CategoryFragment.create(category))
-                .commit()
+            show(category)
+        }
+    }
+
+    private fun show(category: FileCategory) {
+        supportFragmentManager.beginTransaction()
+            .replace(binding.categoryContainer.id, CategoryFragment.create(category))
+            .commit()
+    }
+
+    /** One chip per file type; the dusty filter stays as it is when switching. */
+    private fun setUpTypeChips(current: FileCategory) {
+        supportActionBar?.title = current.label(resources)
+        FileCategory.values().forEach { category ->
+            val chip = layoutInflater.inflate(R.layout.item_type_chip, binding.typeChips, false) as Chip
+            chip.id = View.generateViewId()
+            chip.text = category.label(resources)
+            binding.typeChips.addView(chip)
+            if (category == current) chip.isChecked = true
+            chip.setOnClickListener {
+                if (intent.getStringExtra(EXTRA_CATEGORY) == category.name) return@setOnClickListener
+                intent.putExtra(EXTRA_CATEGORY, category.name) // a rotation comes back to this type
+                supportActionBar?.title = category.label(resources)
+                show(category)
+            }
         }
     }
 

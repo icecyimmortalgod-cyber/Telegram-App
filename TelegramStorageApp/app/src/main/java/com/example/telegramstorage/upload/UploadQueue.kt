@@ -1,5 +1,6 @@
 package com.example.telegramstorage.upload
 
+import android.os.SystemClock
 import android.content.Context
 import com.example.telegramstorage.widget.BackupWidget
 import android.content.Intent
@@ -39,6 +40,8 @@ class UploadQueue @Inject constructor(
 ) : UploadJobs {
     private val dao = database.pendingUploadDao()
 
+    private val recentEnqueues = IdempotencyGuard(windowMs = 2_000L)
+
     val failedCount: Flow<Int> = dao.failedCount()
     val activeCount: Flow<Int> = dao.activeCount()
 
@@ -59,6 +62,8 @@ class UploadQueue @Inject constructor(
         source: String = PendingUpload.SOURCE_MANUAL,
         copyIfGrantIsTemporary: Boolean = false,
     ) = withContext(Dispatchers.IO) {
+        // Idempotent: the same file queued twice within 2 s (double tap, share sheet firing twice) is queued once.
+        if (!recentEnqueues.tryAcquire(uri.toString(), SystemClock.elapsedRealtime())) return@withContext
         requireAllowedUploadUri(uri, context.packageName)
         var queued = uri
         var tookGrant = false

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- File information: dark screen. Header, round preview, name, chips and two stat cards scroll behind a graphite bottom
-     sheet. The sheet (title, actions, details) is dragged up and down; it peeks with the title and the actions. -->
+<!-- File details: a large preview with floating glass buttons, and a glass sheet that is pulled up for the details. -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -9,240 +8,160 @@
     android:layout_height="match_parent"
     tools:context=".ui.detail.FileDetailActivity">
 
-    <androidx.core.widget.NestedScrollView
+    <!-- Not a scroll view: one would ignore the preview height and shrink it to the thumbnail's size. -->
+    <FrameLayout
         android:id="@+id/detailScroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipToPadding="false">
+
+        <!-- Preview (tap a photo or video to view it) -->
+        <!-- Height is set in code: everything above the peeking sheet. -->
+        <FrameLayout
+            android:id="@+id/detailPreview"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/detail_preview_height">
+
+            <!-- The same picture, cropped and dimmed, fills what the whole picture leaves empty. -->
+            <ImageView
+                android:id="@+id/detailBackdrop"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0.35"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop" />
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/fileThumbnail"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter" />
+
+            <ImageView
+                android:id="@+id/detailPlay"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_play_badge"
+                android:visibility="gone" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- Back and more, floating over the preview -->
+    <LinearLayout
+        android:id="@+id/detailHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <ImageButton
+            android:id="@+id/backButton"
+            android:layout_width="@dimen/size_touch"
+            android:layout_height="@dimen/size_touch"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_detail_btn"
+            android:contentDescription="@string/cd_back"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_line_back"
+            app:tint="@color/detail_text" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/favouriteButton"
+            android:layout_width="@dimen/size_touch"
+            android:layout_height="@dimen/size_touch"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_detail_btn"
+            android:contentDescription="@string/favourite_add"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_line_star"
+            app:tint="@color/detail_text" />
+
+        <ImageButton
+            android:id="@+id/shareButton"
+            android:layout_width="@dimen/size_touch"
+            android:layout_height="@dimen/size_touch"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_detail_btn"
+            android:contentDescription="@string/detail_row_share"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_line_send"
+            app:tint="@color/detail_text" />
+
+        <ImageButton
+            android:id="@+id/moreButton"
+            android:layout_width="@dimen/size_touch"
+            android:layout_height="@dimen/size_touch"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_detail_btn"
+            android:contentDescription="@string/cd_kebab"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_line_more"
+            app:tint="@color/detail_text" />
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/detailPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_detail_panel"
         android:clipToPadding="false"
-        android:overScrollMode="never">
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="12dp"
+        app:behavior_fitToContents="true"
+        app:behavior_hideable="false"
+        app:behavior_peekHeight="@dimen/detail_peek"
+        app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Header: back, title, more -->
-            <LinearLayout
-                android:id="@+id/detailHeader"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp">
-
-                <ImageButton
-                    android:id="@+id/backButton"
-                    android:layout_width="@dimen/size_touch"
-                    android:layout_height="@dimen/size_touch"
-                    android:background="@drawable/bg_detail_btn"
-                    android:contentDescription="@string/cd_back"
-                    android:padding="16dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_line_back"
-                    app:tint="@color/detail_text" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="@dimen/height_header"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:text="@string/detail_title"
-                    android:textAppearance="@style/Text.Section"
-                    android:textColor="@color/detail_text" />
-
-                <ImageButton
-                    android:id="@+id/moreButton"
-                    android:layout_width="@dimen/size_touch"
-                    android:layout_height="@dimen/size_touch"
-                    android:background="@drawable/bg_detail_btn"
-                    android:contentDescription="@string/cd_kebab"
-                    android:padding="16dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_line_more"
-                    app:tint="@color/detail_text" />
-            </LinearLayout>
-
-            <!-- Round preview (tap a photo or video to view it) -->
-            <FrameLayout
-                android:layout_width="@dimen/detail_preview_size"
-                android:layout_height="@dimen/detail_preview_size"
+            <View
+                android:id="@+id/panelHandle"
+                android:layout_width="36dp"
+                android:layout_height="4dp"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="@dimen/space_item"
-                android:background="@drawable/bg_detail_circle">
-
-                <com.google.android.material.imageview.ShapeableImageView
-                    android:id="@+id/fileThumbnail"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@null"
-                    android:padding="3dp"
-                    android:scaleType="centerCrop"
-                    app:shapeAppearanceOverlay="@style/App.Shape.Circle"
-                    app:strokeColor="@color/detail_text"
-                    app:strokeWidth="3dp" />
-
-                <ImageView
-                    android:id="@+id/detailPlay"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_play_badge"
-                    android:visibility="gone" />
-            </FrameLayout>
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_detail_handle" />
 
             <TextView
                 android:id="@+id/detailName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_screen"
-                android:layout_marginTop="14dp"
-                android:layout_marginEnd="@dimen/space_screen"
                 android:ellipsize="middle"
-                android:gravity="center"
                 android:maxLines="2"
                 android:textAppearance="@style/Text.Section"
+                android:breakStrategy="balanced"
                 android:textColor="@color/detail_text"
-                android:textSize="16sp"
                 tools:text="IMG_20251112_1843.jpg" />
-
-            <TextView
-                android:id="@+id/detailKind"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_screen"
-                android:layout_marginTop="2dp"
-                android:layout_marginEnd="@dimen/space_screen"
-                android:gravity="center"
-                android:textAppearance="@style/Text.Body"
-                android:textColor="@color/detail_meta"
-                tools:text="Image, in the Images channel" />
 
             <!-- Chips: extension, size, backed up (filled in code) -->
             <LinearLayout
                 android:id="@+id/chipRow"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="8dp"
                 android:orientation="horizontal" />
 
-            <!-- Stat cards -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_screen"
-                android:layout_marginTop="14dp"
-                android:layout_marginEnd="@dimen/space_screen"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_detail_card_light"
-                    android:minHeight="@dimen/detail_card_min"
-                    android:orientation="vertical"
-                    android:padding="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/detail_stat_size"
-                        android:textAppearance="@style/Text.Meta"
-                        android:textColor="@color/detail_on_light_meta" />
-
-                    <TextView
-                        android:id="@+id/statSizeValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textAppearance="@style/Text.Section"
-                        android:textColor="@color/detail_on_light"
-                        android:textSize="16sp"
-                        tools:text="4.2 MB" />
-
-                    <com.example.telegramstorage.ui.detail.RulerView
-                        android:id="@+id/sizeRuler"
-                        android:layout_width="match_parent"
-                        android:layout_height="12dp"
-                        android:layout_marginTop="8dp"
-                        android:importantForAccessibility="no" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_item"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_detail_card_dark"
-                    android:minHeight="@dimen/detail_card_min"
-                    android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:id="@+id/statSecondLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/detail_stat_resolution"
-                        android:textAppearance="@style/Text.Meta"
-                        android:textColor="@color/detail_meta" />
-
-                    <TextView
-                        android:id="@+id/statSecondValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:textAppearance="@style/Text.Section"
-                        android:textColor="@color/detail_text"
-                        android:textSize="16sp"
-                        tools:text="4032 x 3024" />
-
-                    <com.example.telegramstorage.ui.detail.RulerView
-                        android:id="@+id/secondRuler"
-                        android:layout_width="match_parent"
-                        android:layout_height="12dp"
-                        android:layout_marginTop="8dp"
-                        android:importantForAccessibility="no" />
-                </LinearLayout>
-            </LinearLayout>
-
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
-
-            <LinearLayout
-                android:id="@+id/detailPanel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:behavior_fitToContents="true"
-                app:behavior_hideable="false"
-                app:behavior_peekHeight="@dimen/detail_peek"
-                app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
-                android:background="@drawable/bg_detail_panel"
-                android:orientation="vertical"
-                android:paddingStart="@dimen/space_screen"
-                android:paddingTop="8dp"
-                android:paddingEnd="@dimen/space_screen"
-                android:paddingBottom="12dp">
-
-                <View
-                    android:id="@+id/panelHandle"
-                    android:layout_width="36dp"
-                    android:layout_height="4dp"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginBottom="12dp"
-                    android:background="@drawable/bg_detail_handle" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/detail_info_title"
-                    android:textAppearance="@style/Text.Section"
-                    android:textColor="@color/detail_text" />
-
-                <TextView
+                <com.example.telegramstorage.ui.widget.RollingNumberTextView
                     android:id="@+id/downloadStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -330,11 +249,102 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="4dp"
+                    android:text="@string/detail_info_title"
+                    android:textAppearance="@style/Text.Section"
+                    android:breakStrategy="balanced"
+                    android:textColor="@color/detail_text" />
+
+                <!-- Full name (the title above can be cut short) -->
+                <LinearLayout
+                    android:id="@+id/rowFullName"
+                    style="@style/Detail.Row">
+
+                    <FrameLayout style="@style/Detail.RowIcon">
+                        <ImageView
+                            style="@style/Detail.RowIconImage"
+                            android:src="@drawable/ic_line_doc" />
+                    </FrameLayout>
+
+                    <LinearLayout style="@style/Detail.RowText">
+                        <TextView
+                            style="@style/Detail.RowLabel"
+                            android:text="@string/detail_row_full_name" />
+                        <TextView
+                            android:id="@+id/detailFullName"
+                            style="@style/Detail.RowValue"
+                            android:textIsSelectable="true"
+                            tools:text="IMG_20261212_091642.jpg" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Detail.Row">
+
+                    <FrameLayout style="@style/Detail.RowIcon">
+                        <ImageView
+                            style="@style/Detail.RowIconImage"
+                            android:src="@drawable/ic_line_doc" />
+                    </FrameLayout>
+
+                    <LinearLayout style="@style/Detail.RowText">
+                        <TextView
+                            style="@style/Detail.RowLabel"
+                            android:text="@string/detail_label_type" />
+                        <TextView
+                            android:id="@+id/detailKind"
+                            style="@style/Detail.RowValue" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Detail.Row">
+
+                    <FrameLayout style="@style/Detail.RowIcon">
+                        <ImageView
+                            style="@style/Detail.RowIconImage"
+                            android:src="@drawable/ic_line_download" />
+                    </FrameLayout>
+
+                    <LinearLayout style="@style/Detail.RowText">
+                        <TextView
+                            style="@style/Detail.RowLabel"
+                            android:text="@string/detail_stat_size" />
+                        <TextView
+                            android:id="@+id/statSizeValue"
+                            style="@style/Detail.RowValue" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Detail.Row">
+
+                    <FrameLayout style="@style/Detail.RowIcon">
+                        <ImageView
+                            style="@style/Detail.RowIconImage"
+                            android:src="@drawable/ic_line_image" />
+                    </FrameLayout>
+
+                    <LinearLayout style="@style/Detail.RowText">
+                        <TextView
+                            style="@style/Detail.RowLabel"
+                            android:id="@+id/statSecondLabel"
+                            android:text="@string/detail_stat_resolution" />
+                        <TextView
+                            android:id="@+id/statSecondValue"
+                            style="@style/Detail.RowValue" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <!-- Uploaded -->
                 <LinearLayout
                     android:id="@+id/rowUploaded"
                     style="@style/Detail.Row"
-                    android:layout_marginTop="@dimen/space_item">
+                    android:layout_marginTop="0dp">
 
                     <FrameLayout style="@style/Detail.RowIcon">
                         <ImageView
@@ -357,7 +367,7 @@
                 <LinearLayout
                     android:id="@+id/rowTaken"
                     style="@style/Detail.Row"
-                    android:layout_marginTop="@dimen/space_gap"
+                    android:layout_marginTop="0dp"
                     android:visibility="gone">
 
                     <FrameLayout style="@style/Detail.RowIcon">
@@ -377,11 +387,45 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- Channel: the pencil moves the file to another category channel -->
+                <LinearLayout
+                    android:id="@+id/rowChannel"
+                    style="@style/Detail.Row"
+                    android:layout_marginTop="0dp">
+
+                    <FrameLayout style="@style/Detail.RowIcon">
+                        <ImageView
+                            style="@style/Detail.RowIconImage"
+                            android:src="@drawable/ic_line_folder" />
+                    </FrameLayout>
+
+                    <LinearLayout style="@style/Detail.RowText">
+                        <TextView
+                            style="@style/Detail.RowLabel"
+                            android:text="@string/detail_row_channel" />
+                        <TextView
+                            android:id="@+id/detailChannel"
+                            style="@style/Detail.RowValue"
+                            tools:text="Photos" />
+                    </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/editChannelButton"
+                        android:layout_width="@dimen/size_touch"
+                        android:layout_height="@dimen/size_touch"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/detail_row_edit_channel"
+                        android:padding="14dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_line_edit"
+                        app:tint="@color/detail_text" />
+                </LinearLayout>
+
                 <!-- SHA-256 (only for files uploaded by this app, which stores it) -->
                 <LinearLayout
                     android:id="@+id/rowHash"
                     style="@style/Detail.Row"
-                    android:layout_marginTop="@dimen/space_gap"
+                    android:layout_marginTop="0dp"
                     android:visibility="gone">
 
                     <FrameLayout style="@style/Detail.RowIcon">
@@ -411,6 +455,7 @@
                         android:src="@drawable/ic_line_copy"
                         app:tint="@color/detail_text" />
                 </LinearLayout>
-            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

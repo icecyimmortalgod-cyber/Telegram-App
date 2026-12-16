@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_title">Everything in one place</string>
+    <string name="welcome_body">Your files, kept in your own Telegram. One private channel for each file type.</string>
+    <string name="welcome_open">Open My Space</string>
+</resources>

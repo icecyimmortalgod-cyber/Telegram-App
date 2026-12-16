@@ -9,6 +9,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.telegramstorage.R
+import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.databinding.VaultDActivitySetupBinding
 import com.example.telegramstorage.ui.applySystemBarInsets
 import com.example.telegramstorage.vault.hardenPassphraseInput
@@ -33,6 +34,10 @@ class VaultSetupActivity : AppCompatActivity() {
         binding = VaultDActivitySetupBinding.inflate(layoutInflater)
         setContentView(binding.root)
         applySystemBarInsets(binding.root)
+        binding.vaultDArt.category = FileCategory.PDFS
+        binding.vaultDArt.locked = true
+        binding.vaultDArt.isClickable = false // the view makes itself clickable; here it is only art
+        binding.vaultDArt.isFocusable = false
         binding.vaultDPassphrase.hardenPassphraseInput()
         binding.vaultDConfirm.hardenPassphraseInput()
         onBackPressedDispatcher.addCallback(this, blockBackUntilSaved)

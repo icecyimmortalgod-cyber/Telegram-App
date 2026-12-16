@@ -1,5 +1,10 @@
 package com.example.telegramstorage.ui.storage
 
+import com.example.telegramstorage.ui.main.Tab
+import com.example.telegramstorage.ui.main.selectTab
+import com.example.telegramstorage.ui.main.openTab
+import com.example.telegramstorage.ui.main.setupBottomNav
+import com.example.telegramstorage.ui.main.showNavUpload
 import android.Manifest
 import android.app.Activity
 import android.app.RecoverableSecurityException
@@ -11,7 +16,8 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.text.format.Formatter
 import android.view.View
-import android.widget.TextView
+import android.widget.LinearLayout
+import android.widget.Space
 import android.widget.Toast
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,6 +36,8 @@ import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.databinding.ActivityStorageBinding
 import com.example.telegramstorage.ui.applySystemBarPadding
 import com.example.telegramstorage.ui.displayText
+import com.example.telegramstorage.ui.main.CategoryActivity
+import com.example.telegramstorage.ui.main.GlassFolderView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -38,6 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.telegramstorage.ui.showFromTap
 
 /**
  * What is stored in Telegram, per category, how much cache the app keeps on this phone, and
@@ -90,7 +99,9 @@ class StorageActivity : AppCompatActivity() {
         binding.root.applySystemBarPadding()
 
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        binding.bottomBar.root.source = binding.blurSource
+        setupBottomNav(binding.bottomBar, Tab.STORAGE)
+        showNavUpload(binding.bottomBar)
 
         binding.backupHealthButton.setOnClickListener {
             startActivity(Intent(this, BackupHealthActivity::class.java))
@@ -126,15 +137,20 @@ class StorageActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        selectTab(binding.bottomBar, Tab.STORAGE)
         load()
         scanFreeUp()
     }
 
     // ---- Free up space ------------------------------------------------------
 
+    private var freeUpScanned = false
+
     private fun scanFreeUp() {
         freeUpJob?.cancel()
-        binding.freeUpButton.setOnClickListener(null)
+        // A rescan on coming back to the tab keeps the last result on screen until the new one is ready.
+        val first = !freeUpScanned
+        if (first) binding.freeUpButton.setOnClickListener(null)
         if (!AutoBackup.hasPermission(this)) {
             binding.freeUpText.setText(R.string.free_up_need_permission)
             binding.freeUpButton.setText(R.string.free_up_button_permission)
@@ -142,13 +158,15 @@ class StorageActivity : AppCompatActivity() {
             binding.freeUpButton.setOnClickListener { mediaPermission.launch(AutoBackup.requiredPermissions()) }
             return
         }
-        binding.freeUpText.setText(R.string.free_up_checking)
-        binding.freeUpButton.setText(R.string.free_up_button_idle)
-        binding.freeUpButton.isEnabled = false
+        if (first) {
+            binding.freeUpText.setText(R.string.free_up_checking)
+            binding.freeUpButton.setText(R.string.free_up_button_idle)
+            binding.freeUpButton.isEnabled = false
+        }
         freeUpJob = lifecycleScope.launch {
             try {
                 val result = FreeUpSpace(applicationContext, repository).scan { done, total ->
-                    if (total > 0) {
+                    if (first && total > 0) {
                         runOnUiThread { binding.freeUpText.text = getString(R.string.free_up_checking_progress, done, total) }
                     }
                 }
@@ -163,6 +181,7 @@ class StorageActivity : AppCompatActivity() {
 
     private fun showFreeUp(result: FreeUpResult) {
         freeUp = result
+        freeUpScanned = true
         if (result.isEmpty) {
             binding.freeUpText.setText(R.string.free_up_nothing)
             binding.freeUpButton.setText(R.string.free_up_button_idle)
@@ -188,7 +207,7 @@ class StorageActivity : AppCompatActivity() {
             .setMessage(message)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.free_up_confirm_action) { _, _ -> startRemoval(result) }
-            .show()
+            .showFromTap()
     }
 
     private fun startRemoval(result: FreeUpResult) {
@@ -255,22 +274,9 @@ class StorageActivity : AppCompatActivity() {
                 val rows = FileCategory.values().mapNotNull { usage[it] }
                 val totalFiles = rows.sumOf { it.fileCount }
                 val totalBytes = rows.sumOf { it.bytes.coerceAtLeast(0L) }
-                val padV = (8 * resources.displayMetrics.density).toInt()
-                binding.categoryList.removeAllViews()
-                for (u in rows) {
-                    val row = TextView(this@StorageActivity).apply {
-                        textSize = 15f
-                        setTextColor(getColor(R.color.on_surface))
-                        setPadding(0, padV, 0, padV)
-                        text = getString(
-                            R.string.storage_row,
-                            u.category.label(resources),
-                            resources.getQuantityString(R.plurals.storage_files, u.fileCount, u.fileCount),
-                            Formatter.formatShortFileSize(this@StorageActivity, u.bytes.coerceAtLeast(0L)),
-                        )
-                    }
-                    binding.categoryList.addView(row)
-                }
+                showFolders(rows.map { Triple(it.category, it.fileCount, it.bytes.coerceAtLeast(0L)) })
+                binding.donut.show(rows.map { it.category to it.bytes })
+                binding.donutTotal.text = Formatter.formatShortFileSize(this@StorageActivity, totalBytes)
                 binding.totalText.text = getString(
                     R.string.storage_total,
                     Formatter.formatShortFileSize(this@StorageActivity, totalBytes),
@@ -291,8 +297,36 @@ class StorageActivity : AppCompatActivity() {
         }
     }
 
+    /** "By type" as glass folders, two to a row. Tapping one opens that category's files. */
+    private fun showFolders(rows: List<Triple<FileCategory, Int, Long>>) {
+        val half = (6 * resources.displayMetrics.density).toInt()
+        binding.categoryList.removeAllViews()
+        rows.chunked(2).forEach { pair ->
+            val line = LinearLayout(this)
+            pair.forEach { (category, count, bytes) ->
+                val folder = GlassFolderView(this)
+                folder.category = category
+                folder.title = category.label(resources)
+                folder.subtitle = Formatter.formatShortFileSize(this, bytes)
+                folder.contentDescription = getString(
+                    R.string.storage_row,
+                    folder.title,
+                    resources.getQuantityString(R.plurals.storage_files, count, count),
+                    folder.subtitle,
+                )
+                folder.setOnClickListener { startActivity(CategoryActivity.intent(this, category)) }
+                val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                params.setMargins(half, half, half, half)
+                line.addView(folder, params)
+            }
+            // An odd last folder keeps the same width as the others.
+            if (pair.size == 1) line.addView(Space(this), LinearLayout.LayoutParams(0, 1, 1f).apply { setMargins(half, 0, half, 0) })
+            binding.categoryList.addView(line)
+        }
+    }
+
     override fun onSupportNavigateUp(): Boolean {
-        finish()
+        openTab(Tab.HOME)
         return true
     }
 }

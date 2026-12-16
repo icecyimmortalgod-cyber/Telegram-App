@@ -13,6 +13,7 @@ import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.databinding.ItemCalendarFileBinding
 import com.example.telegramstorage.databinding.ItemCalendarThumbBinding
+import com.example.telegramstorage.ui.main.designColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -88,18 +89,13 @@ internal class DayFilesAdapter(
         fun bind(file: TelegramFile) {
             val ctx = b.root.context
             b.fileName.text = file.fileName
+            b.fileKind.text = ctx.getString(R.string.calendar_file_kind, file.category.label(ctx.resources))
+            b.fileKind.setTextColor(file.category.designColor(ctx))
+            b.fileTime.text = android.text.format.DateFormat.getTimeFormat(ctx).format(file.uploadedAt)
             b.fileSize.text = Formatter.formatShortFileSize(ctx, file.fileSize)
-            b.fileIcon.setImageResource(iconFor(file.category))
+            b.root.background = NotchedCardDrawable(file.category.designColor(ctx), ctx.resources.displayMetrics.density)
             b.root.setOnClickListener { onTap(file) }
         }
-    }
-
-    private fun iconFor(c: FileCategory) = when (c) {
-        FileCategory.IMAGES -> R.drawable.ic_line_image
-        FileCategory.VIDEOS -> R.drawable.ic_line_video
-        FileCategory.PDFS -> R.drawable.ic_line_pdf
-        FileCategory.DOCUMENTS -> R.drawable.ic_line_doc
-        FileCategory.OTHER -> R.drawable.ic_line_folder
     }
 
     companion object {

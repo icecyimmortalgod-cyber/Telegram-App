@@ -1,10 +1,12 @@
 package com.example.telegramstorage.ui.main
 
+import android.os.Build
 import android.os.Bundle
 import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -26,6 +28,8 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
+import com.example.telegramstorage.ui.showFromTap
+import com.example.telegramstorage.ui.widget.LiquidPillView
 
 /**
  * The upload queue: one summary (percent, speed, time left, files done) and a list of what is
@@ -65,7 +69,7 @@ class UploadProgressSheet : BottomSheetDialogFragment() {
                     viewModel.cancelUploads()
                     dismiss()
                 }
-                .show()
+                .showFromTap()
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setTextColor(requireContext().getColor(R.color.v2_error))
         }
@@ -74,12 +78,25 @@ class UploadProgressSheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        // Open fully: this is the place to watch the whole queue. It wears the flat v2 surface.
+        // Open fully: this is the place to watch the whole queue. It wears the glass panel, and on Android 12+
+        // the screen behind blurs once the sheet has arrived (blurring while it moves drops frames).
         (dialog as? BottomSheetDialog)?.let { d ->
             d.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-                ?.setBackgroundResource(R.drawable.bg_sheet_v2)
+                ?.setBackgroundResource(R.drawable.bg_sheet_glass)
             d.behavior.state = BottomSheetBehavior.STATE_EXPANDED
             d.behavior.skipCollapsed = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                d.window?.let { window ->
+                    window.decorView.postDelayed({
+                        if (d.isShowing) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                            window.attributes = window.attributes.also {
+                                it.blurBehindRadius = (24 * resources.displayMetrics.density).toInt()
+                            }
+                        }
+                    }, SHEET_ENTER_MS)
+                }
+            }
         }
     }
 
@@ -112,8 +129,15 @@ class UploadProgressSheet : BottomSheetDialogFragment() {
 
         b.uploadsPercent.text = if (s.percent >= 0) getString(R.string.upload_summary_percent, s.percent) else getString(R.string.upload_summary_unknown)
         b.uploadsFilesDone.text = getString(R.string.upload_summary_files, s.doneFiles, s.totalFiles)
-        b.uploadsBar.isIndeterminate = false
-        b.uploadsBar.setProgressCompat(s.percent.coerceAtLeast(0), true)
+        b.uploadsPill.bind(
+            SUMMARY_KEY,
+            when {
+                s.percent >= 100 -> LiquidPillView.Mode.DONE
+                s.percent >= 0 -> LiquidPillView.Mode.PROGRESS
+                else -> LiquidPillView.Mode.INDETERMINATE
+            },
+            s.percent,
+        )
         b.uploadsSpeed.text = if (s.speedBps > 0) getString(R.string.progress_speed, Formatter.formatShortFileSize(ctx, s.speedBps)) else getString(R.string.upload_summary_unknown)
         b.uploadsEta.text = when {
             s.etaSeconds >= 0 -> formatEta(s.etaSeconds)
@@ -189,5 +213,7 @@ class UploadProgressSheet : BottomSheetDialogFragment() {
         const val TAG = "upload_progress"
         private const val RENDER_INTERVAL_MS = 120L
         private const val MAX_WAITING_ROWS = 200
+        private const val SUMMARY_KEY = -1L
+        private const val SHEET_ENTER_MS = 300L
     }
 }

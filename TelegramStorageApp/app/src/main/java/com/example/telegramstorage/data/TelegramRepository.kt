@@ -214,6 +214,15 @@ class TelegramRepository @Inject constructor(
         }
     }
 
+    /** The "Undo" of [moveToTrash]: puts exactly those files straight back in the library. */
+    suspend fun undoTrash(files: List<TelegramFile>) = withContext(Dispatchers.IO) {
+        val ids = files.map { it.id }.toSet()
+        recycleBin.all().filter { it.file.id in ids }.forEach {
+            dao.insert(it.file)
+            recycleBin.remove(it.file.id)
+        }
+    }
+
     /** Deletes trashed files from Telegram for good, then drops them from the trash. Throws if Telegram did not delete. */
     suspend fun deleteTrashedForever(items: List<com.example.telegramstorage.release.RecycleBinItem>) {
         if (items.isEmpty()) return
@@ -1475,6 +1484,38 @@ class TelegramRepository @Inject constructor(
                 TdError(-1, "Could not read the selected file: ${e.message}", UiText.of(R.string.error_cannot_read_file, e.displayReason()))
             }
         }
+    }
+
+    /**
+     * True if the bytes behind any of [uris] are already in Telegram (or waiting in the recycle bin).
+     * Several URIs because Android can hand out the same photo with or without its location data, and an
+     * earlier manual upload may have sent either one. The library should be refreshed from the channel first.
+     */
+    suspend fun isAlreadyStored(vararg uris: Uri): Boolean = withContext(Dispatchers.IO) {
+        val binned = recycleBin.all().mapNotNull { it.file.contentHash }.toHashSet()
+        uris.distinct().any { uri ->
+            val hash = hashOf(uri)
+            hash != null && (hash in binned || dao.findByHash(hash) != null)
+        }
+    }
+
+    /** SHA-256 (hex) of the bytes behind [uri], or null if it cannot be read (the upload then reports why). */
+    private suspend fun hashOf(uri: Uri): String? = try {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(COPY_BUFFER_BYTES)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
     }
 
     private suspend fun copyWithCancellation(src: java.io.InputStream, dst: java.io.OutputStream) {

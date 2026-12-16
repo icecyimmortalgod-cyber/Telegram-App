@@ -2,6 +2,9 @@
     <string name="app_name">Telegram Storage</string>
 
     <!-- Auth -->
+    <string name="auth_title_connect">Connect to Telegram</string>
+    <string name="auth_title_verify">Verify your account</string>
+    <string name="auth_title_password">Two-step password</string>
     <string name="auth_title">Log in to Telegram</string>
     <string name="auth_api_id_hint">e.g. 123456</string>
     <string name="auth_phone_hint">+919876543210</string>
@@ -80,7 +83,8 @@
     <string name="detail_delete_confirm">Move %1$s to the trash? You can restore it from Trash for 30 days, then it is deleted from your Telegram channel for good. A copy already saved to Downloads is kept.</string>
     <string name="detail_deleted">Moved to trash</string>
     <string name="selection_move">Move to…</string>
-    <string name="move_dialog_title">Move to which category?</string>
+    <string name="move_dialog_title">Move to channel</string>
+    <string name="move_dialog_message">Each file type has its own Telegram channel.</string>
     <string name="selection_move_failed">Move failed: %1$s</string>
     <string name="move_not_confirmed">Telegram did not confirm the move in time. Try again.</string>
     <string name="settings_choose_channel_button">Use an existing channel…</string>
@@ -149,6 +153,11 @@
     <string name="auto_backup_title">Auto backup</string>
     <string name="auto_backup_desc">Automatically upload new photos and videos to your Telegram channels. Only files added after you turn this on are backed up.</string>
     <string name="auto_backup_switch">Back up new photos &amp; videos</string>
+    <string name="auto_backup_existing">Back up existing photos &amp; videos</string>
+    <string name="auto_backup_existing_confirm">Uploads every photo and video already on this phone, oldest first. Files already in your Telegram are skipped. New photos wait until this finishes. It can take a long time and use a lot of battery.</string>
+    <string name="auto_backup_existing_start">Start</string>
+    <string name="auto_backup_existing_started">Backing up existing photos and videos</string>
+    <string name="auto_backup_existing_needs_access">Allow access to all photos and videos, then tap again</string>
     <string name="auto_backup_on">Auto backup is on</string>
     <string name="auto_backup_off">Auto backup is off</string>
     <string name="auto_backup_permission_needed">Allow access to photos and videos to use auto backup</string>
@@ -191,6 +200,12 @@
     <string name="upload_failed_tap_retry">Open the app to retry.</string>
     <string name="banner_retry">Retry</string>
     <string name="chip_dusty">Dusty</string>
+    <string name="dust_card_title">Dusty files</string>
+    <plurals name="dust_card_count">
+        <item quantity="one">%d dusty file</item>
+        <item quantity="other">%d dusty files</item>
+    </plurals>
+    <string name="dust_card_hint">Not opened here for %d months. Long-press to keep, move or delete.</string>
     <string name="chip_biggest">Biggest first</string>
     <string name="selection_keep">Keep forever</string>
     <string name="dust_empty_title">No dusty files</string>
@@ -203,6 +218,9 @@
     <string name="dust_12">12 months</string>
     <string name="dust_24">24 months</string>
     <string name="upload_notification_hidden">Uploading a file</string>
+    <string name="upload_sheet_title">Upload to</string>
+    <string name="upload_sheet_own_channel">Own channel</string>
+    <string name="upload_sheet_private">Private Vault · encrypted</string>
     <string name="upload_menu_title">Upload a file</string>
     <string name="chip_waiting_wifi">Waiting for Wi-Fi</string>
     <string name="chip_preparing">Preparing</string>
@@ -294,6 +312,9 @@
     <string name="home_card_open_progress">Open upload progress</string>
 
     <!-- Two-tone redesign -->
+    <string name="home_stored_in_telegram">Stored in your Telegram</string>
+    <string name="home_dust_title">Untouched for %1$d months</string>
+    <string name="home_percent">%1$d%%</string>
     <string name="home_title">Your cloud</string>
     <string name="cd_dust">Dusty files</string>
     <string name="cd_settings">Settings</string>
@@ -309,14 +330,15 @@
         <item quantity="one">%1$d file in Telegram</item>
         <item quantity="other">%1$d files in Telegram</item>
     </plurals>
-    <string name="home_dust_size">Dust %1$s</string>
+    <string name="home_dust_size">%1$s untouched</string>
     <string name="cd_storage_card">Storage details</string>
 
     <!-- Home: recent activity and search results -->
-    <string name="home_recent_title">Recent activity</string>
+    <string name="home_recent_title">Latest files</string>
     <string name="home_results_title">Results</string>
     <string name="home_search_clear">Clear</string>
-    <string name="recent_share_link">Share link</string>
+    <string name="recent_share_file">Share file</string>
+    <string name="share_file_title">Share file</string>
     <string name="recent_unkeep">Stop keeping forever</string>
     <string name="recent_uploading_percent">Uploading… %1$d%%</string>
     <string name="recent_uploading_prepare">Uploading…</string>
@@ -326,8 +348,8 @@
     <!-- Sky home design -->
     <string name="home_storage_used">Storage used</string>
     <string name="home_storage_sub">%1$s · %2$s</string>
-    <string name="home_categories_title">Categories</string>
-    <string name="home_see_all">See all</string>
+    <string name="home_categories_title">My folders</string>
+    <string name="home_see_all">View all</string>
     <string name="just_now">Just now</string>
     <string name="cd_dust_gauge">%1$d%% of your storage is dusty</string>
 
@@ -364,7 +386,7 @@
     <string name="upload_vault_protect_failed">Could not protect the selected file. Check that the Vault is unlocked and try again.</string>
     <string name="dismiss_failed_confirm">Dismiss all failed uploads from the queue? The files on your device are not affected.</string>
     <string name="logout_confirm_title">Log out of Telegram?</string>
-    <string name="logout_confirm_message">Local cached files and pending uploads will be cleared from this phone. Files already uploaded to your Telegram channels are kept.</string>
+    <string name="logout_confirm_message">Local cached files and pending uploads will be cleared from this phone. Files already uploaded to your Telegram channels are kept. Files you are sharing by link are removed for everyone.</string>
     <string name="choose_channel_confirm_title">Switch channel for %1$s?</string>
     <string name="choose_channel_confirm_message">Future uploads will go to \"%2$s\". Files in the previous channel stay in Telegram but will be removed from this app\'s local list.</string>
     <string name="choose_channel_switch">Switch</string>
@@ -442,8 +464,7 @@
     <string name="intruder_open_button">Intruder photos</string>
 
     <!-- Safe share -->
-    <string name="safe_share_action">Share safely (temporary)</string>
-    <string name="safe_share_title">Share safely</string>
+        <string name="safe_share_title">Share safely</string>
     <string name="safe_share_dialog_message">Sends a temporary copy of %1$s. The link stops working and your copy is deleted when the time is up, or sooner if you stop it. Location and camera details are removed from JPEG photos.</string>
     <string name="safe_share_for_10m">Available for 10 minutes</string>
     <string name="safe_share_for_1h">Available for 1 hour</string>
@@ -454,8 +475,8 @@
     <string name="safe_share_failed">Could not prepare the file for sharing</string>
     <string name="safe_share_card_desc">Files you shared with a time limit. Stop any of them early.</string>
     <string name="safe_share_card_button">Active shares</string>
-    <string name="safe_share_screen_intro">Each file below is a temporary copy. The link stops working and the copy is deleted when its time is up.</string>
-    <string name="safe_share_limit_note">Stopping removes your copy and the link. It cannot take back a file the other person\'s app has already saved.</string>
+    <string name="safe_share_screen_intro">Each share is a private channel with one file. Delete it to remove the file for everyone.</string>
+    <string name="safe_share_limit_note">Saving and forwarding are off, but nothing stops someone photographing their screen.</string>
     <string name="safe_share_none">Nothing is being shared right now.</string>
     <string name="safe_share_ends_in">Stops %1$s</string>
     <string name="safe_share_stop">Stop sharing</string>
@@ -478,4 +499,15 @@
     <string name="trash_forever_message">%1$s will be removed from your Telegram channel and cannot be brought back. A copy already saved to Downloads is kept.</string>
     <string name="trash_empty_title">Empty the trash?</string>
     <string name="trash_empty_message">%1$s will be removed from your Telegram channel and cannot be brought back.</string>
+    <string name="storage_by_type">By type</string>
+    <string name="storage_tidy_up">Tidy up</string>
+    <string name="settings_gradient">Gradient</string>
+    <string name="settings_uploads">Uploads</string>
+    <string name="settings_library">Library</string>
+    <string name="settings_security_heading">Security</string>
+    <string name="settings_account">Account</string>
+    <string name="favourites_title">Favourites</string>
+    <string name="favourites_empty">No favourites yet. Open a file and tap the star.</string>
+    <string name="favourite_add">Add to favourites</string>
+    <string name="favourite_remove">Remove from favourites</string>
 </resources>

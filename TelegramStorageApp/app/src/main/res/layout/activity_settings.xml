@@ -1,20 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_two_tone"
-    android:orientation="vertical"
     tools:context=".ui.settings.SettingsActivity">
+
+    <com.example.telegramstorage.ui.BlurSource
+        android:id="@+id/blurSource"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="@android:color/transparent"
-        app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/on_surface"
         app:title="@string/settings_title"
         app:titleTextColor="@color/on_surface" />
 
@@ -23,14 +30,36 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
+        android:scrollbars="none"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="108dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/settings_gradient"
+            android:textAppearance="@style/Text.Section" />
+
+        <LinearLayout
+            android:id="@+id/paletteRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/settings_uploads"
+            android:textAppearance="@style/Text.Section" />
 
         <com.google.android.material.card.MaterialCardView
             style="@style/App.Card"
@@ -65,20 +94,13 @@
                     android:text="@string/settings_wifi_switch"
                     android:textColor="@color/on_surface" />
 
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@color/glass_edge" />
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/App.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
 
                 <TextView
                     style="@style/App.Title"
@@ -101,20 +123,13 @@
                     android:text="@string/settings_media_switch"
                     android:textColor="@color/on_surface" />
 
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@color/glass_edge" />
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/App.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
 
                 <TextView
                     style="@style/App.Title"
@@ -146,8 +161,23 @@
                     android:text="@string/auto_backup_partial_access"
                     android:visibility="gone" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/backupExistingButton"
+                    style="@style/App.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/auto_backup_existing" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/settings_library"
+            android:textAppearance="@style/Text.Section" />
 
         <com.google.android.material.card.MaterialCardView
             style="@style/App.Card"
@@ -158,29 +188,13 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:orientation="vertical">
 
-                <TextView
-                    style="@style/App.Title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_dust_title" />
-
-                <TextView
-                    style="@style/App.Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/settings_dust_desc" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/dustButton"
-                    style="@style/App.Button.Tonal"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp" />
-
+                <com.example.telegramstorage.ui.settings.SettingsRowView
+                android:id="@+id/dustButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:settingsRowTitle="@string/settings_dust_title" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -222,47 +236,41 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/settings_security_heading"
+            android:textAppearance="@style/Text.Section" />
+
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/vaultToolsCard"
             style="@style/App.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp">
+            android:layout_marginTop="14dp"
+            android:id="@+id/vaultToolsCard">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:orientation="vertical">
 
-                <TextView
-                    style="@style/App.Title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Private Vault" />
-
-                <TextView
-                    style="@style/App.Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Open your encrypted Vault, add private files, or manage offline recovery backups." />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/openVaultButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="Open Private Vault" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/securityToolsButton"
-                    style="@style/App.Button.Tonal"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Recovery &amp; security tools" />
-
+                <com.example.telegramstorage.ui.settings.SettingsRowView
+                android:id="@+id/openVaultButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:settingsRowTitle="@string/settings_row_vault"
+                app:settingsRowSubtitle="@string/settings_row_vault_sub" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="18dp"
+                android:background="@color/divider_hair" />
+                <com.example.telegramstorage.ui.settings.SettingsRowView
+                android:id="@+id/securityToolsButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:settingsRowTitle="@string/settings_row_recovery" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -299,13 +307,12 @@
                     android:text="@string/settings_lock_switch"
                     android:textColor="@color/on_surface" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/lockTimeoutButton"
-                    style="@style/App.Button.Tonal"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:visibility="gone" />
+                <com.example.telegramstorage.ui.settings.SettingsRowView
+                android:id="@+id/lockTimeoutButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:settingsRowTitle="@string/settings_lock_timeout_title"
+                android:visibility="gone" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/hideRecentsSwitch"
@@ -333,30 +340,51 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:orientation="vertical">
 
-                <TextView
-                    style="@style/App.Title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_previews_title" />
+                <com.example.telegramstorage.ui.settings.SettingsRowView
+                android:id="@+id/clearPreviewButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:settingsRowTitle="@string/settings_previews_clear"
+                app:settingsRowSubtitle="@string/settings_previews_title" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    style="@style/App.Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/settings_previews_desc" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/settings_account"
+            android:textAppearance="@style/Text.Section" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/clearPreviewButton"
-                    style="@style/App.Button.Tonal"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/settings_previews_clear" />
+        <com.google.android.material.card.MaterialCardView
+            style="@style/App.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.example.telegramstorage.ui.settings.SettingsRowView
+                android:id="@+id/setupChannelsButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:settingsRowTitle="@string/settings_channels_button"
+                app:settingsRowSubtitle="@string/settings_channels_desc" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="18dp"
+                android:background="@color/divider_hair" />
+                <com.example.telegramstorage.ui.settings.SettingsRowView
+                android:id="@+id/chooseChannelButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:settingsRowTitle="@string/settings_choose_channel_button" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -369,42 +397,20 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:orientation="vertical">
 
-                <TextView
-                    style="@style/App.Title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_channels" />
-
-                <TextView
-                    style="@style/App.Body"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/settings_channels_desc" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/setupChannelsButton"
-                    style="@style/App.Button.Tonal"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/settings_channels_button" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/chooseChannelButton"
-                    style="@style/App.Button.Tonal"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/settings_choose_channel_button" />
-
+                <com.example.telegramstorage.ui.settings.SettingsRowView
+                android:id="@+id/credentialsRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:settingsRowTitle="@string/settings_credentials"
+                app:settingsRowSubtitle="@string/settings_row_credentials_sub" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/credentialsCard"
+            android:visibility="gone"
             style="@style/App.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -480,4 +486,14 @@
                 app:strokeColor="@color/error" />
         </LinearLayout>
     </ScrollView>
-</LinearLayout>
+    </LinearLayout>
+    </com.example.telegramstorage.ui.BlurSource>
+
+    <include
+        android:id="@+id/bottomBar"
+        layout="@layout/bar_v2"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/height_nav_bar"
+        android:layout_gravity="bottom"
+        android:layout_margin="@dimen/nav_pill_margin" />
+</FrameLayout>

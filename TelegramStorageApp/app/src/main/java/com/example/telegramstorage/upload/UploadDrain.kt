@@ -41,9 +41,8 @@ internal sealed class DrainResult {
  * takes queued files one at a time, uploads each (retrying transient errors a few times), and
  * records the outcome in the queue.
  *
- * Per file: success removes it; a transient problem that outlasts the retries, or a problem with
- * the file itself, marks it failed and carries on with the next file; Wi-Fi/charging loss and flood
- * waits put it back in the queue and stop the run ([DrainResult.RetryLater]); cancelling the run
+ * Per file: success removes it; a problem with the file itself marks it failed and carries on with
+ * the next file; Wi-Fi/charging loss, flood waits and connection problems ([shouldPause]) put it back in the queue and stop the run ([DrainResult.RetryLater]); cancelling the run
  * puts it back in the queue (it was stopped, not failed) and rethrows.
  */
 internal class UploadDrain(
@@ -56,6 +55,8 @@ internal class UploadDrain(
     private val onFinish: (PendingUpload, Boolean) -> Unit = { _, _ -> },
     private val backoffMs: (attempt: Int) -> Long = UploadRetryPolicy::backoffWithJitterMs,
     private val log: (message: String, error: Throwable?) -> Unit = { _, _ -> },
+    /** True when a failure is the connection's fault: the file stays queued and the run stops. */
+    private val shouldPause: (PendingUpload, Exception) -> Boolean = { _, _ -> false },
 ) {
 
     suspend fun run(): DrainResult {
@@ -88,10 +89,18 @@ internal class UploadDrain(
                     return DrainResult.RetryLater
                 }
                 log("Upload #${item.id} failed", e)
+                if (shouldPause(item, e)) {
+                    withContext(NonCancellable) { runCatching { jobs.requeue(item) } }
+                    return DrainResult.RetryLater
+                }
                 withContext(NonCancellable) { runCatching { jobs.markFailed(item, e.errorMessage) } }
                 failures++
             } catch (e: Exception) {
                 log("Upload #${item.id} failed", e)
+                if (shouldPause(item, e)) {
+                    withContext(NonCancellable) { runCatching { jobs.requeue(item) } }
+                    return DrainResult.RetryLater
+                }
                 withContext(NonCancellable) { runCatching { jobs.markFailed(item, e.message ?: e.javaClass.simpleName) } }
                 failures++
             } finally {

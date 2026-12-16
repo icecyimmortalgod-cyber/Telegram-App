@@ -21,7 +21,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/upload_queue_title"
-            android:textAppearance="@style/V2.Text.ScreenTitle" />
+            android:textAppearance="@style/V2.Text.ScreenTitle"
+            android:breakStrategy="balanced" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/uploadsCancelAll"
@@ -45,7 +46,7 @@
                 android:gravity="bottom"
                 android:orientation="horizontal">
 
-                <TextView
+                <com.example.telegramstorage.ui.widget.RollingNumberTextView
                     android:id="@+id/uploadsPercent"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -53,7 +54,7 @@
                     android:textAppearance="@style/V2.Text.Figure"
                     tools:ignore="HardcodedText" />
 
-                <TextView
+                <com.example.telegramstorage.ui.widget.RollingNumberTextView
                     android:id="@+id/uploadsFilesDone"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -61,16 +62,11 @@
                     android:textAppearance="@style/V2.Text.Meta" />
             </LinearLayout>
 
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/uploadsBar"
+            <com.example.telegramstorage.ui.widget.LiquidPillView
+                android:id="@+id/uploadsPill"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:max="100"
-                app:indicatorColor="@color/v2_accent"
-                app:trackColor="@color/v2_sunken"
-                app:trackCornerRadius="4dp"
-                app:trackThickness="8dp" />
+                android:layout_height="24dp"
+                android:layout_marginTop="8dp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -110,8 +106,9 @@
                         android:text="@string/upload_stat_left"
                         android:textAppearance="@style/V2.Text.Meta" />
 
-                    <TextView
+                    <com.example.telegramstorage.ui.widget.RollingNumberTextView
                         android:id="@+id/uploadsEta"
+                        app:rollCountdown="true"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textAppearance="@style/V2.Text" />

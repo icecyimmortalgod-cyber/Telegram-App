@@ -7,6 +7,11 @@
     android:layout_height="match_parent"
     tools:context=".ui.main.MainActivity">
 
+    <com.example.telegramstorage.ui.BlurSource
+        android:id="@+id/blurSource"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <LinearLayout
         android:id="@+id/contentColumn"
         android:layout_width="match_parent"
@@ -30,18 +35,19 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/home_title"
-                android:textAppearance="@style/Text.ScreenTitle" />
+                android:textAppearance="@style/Text.ScreenTitle"
+                android:breakStrategy="balanced" />
 
             <!-- 48x44dp touch area; the visible 36dp square is its background inset. -->
             <ImageButton
-                android:id="@+id/dustButton"
+                android:id="@+id/favouritesButton"
                 android:layout_width="@dimen/size_touch"
                 android:layout_height="@dimen/height_header"
-                android:contentDescription="@string/cd_dust"
+                android:contentDescription="@string/favourites_title"
                 android:padding="14dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_line_sparkle"
-                app:tint="@color/dust_icon" />
+                android:src="@drawable/ic_line_star"
+                app:tint="@color/detail_text" />
         </LinearLayout>
 
         <!-- Search -->
@@ -107,8 +113,8 @@
                         android:layout_marginStart="0dp"
                         android:layout_marginEnd="0dp" />
 
-                    <!-- Storage card: glass (background set in code), numbers on the left, dotted arc gauge on the right. -->
-                    <FrameLayout
+                    <!-- Hero: total stored, then the dotted tape by file type. Glass background set in code. -->
+                    <LinearLayout
                         android:id="@+id/storageCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -117,49 +123,97 @@
                         android:contentDescription="@string/cd_storage_card"
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackground"
-                        android:minHeight="92dp">
+                        android:orientation="vertical"
+                        android:padding="24dp">
 
-                        <LinearLayout
+                        <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical|start"
-                            android:layout_marginStart="18dp"
-                            android:layout_marginTop="14dp"
-                            android:layout_marginBottom="14dp"
-                            android:orientation="vertical">
+                            android:text="@string/home_stored_in_telegram"
+                            android:textAppearance="@style/Text.Body"
+                            android:textColor="@color/peach_pale" />
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/home_storage_used"
-                                android:textAppearance="@style/Text.Meta"
-                                android:textColor="@color/ink_70" />
-
-                            <TextView
-                                android:id="@+id/totalSize"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:includeFontPadding="false"
-                                android:text="0 B"
-                                android:textAppearance="@style/Text.StorageTotal" />
-
-                            <TextView
-                                android:id="@+id/storageSub"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:textAppearance="@style/Text.Meta"
-                                android:textColor="@color/storage_sub" />
-                        </LinearLayout>
-
-                        <com.example.telegramstorage.ui.main.DotArcGaugeView
-                            android:id="@+id/dotGauge"
-                            android:layout_width="112dp"
+                        <TextView
+                            android:id="@+id/totalSize"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical|end"
-                            android:layout_marginEnd="20dp"
+                            android:layout_marginTop="8dp"
+                            android:fontFamily="@font/instrument_serif"
+                            android:includeFontPadding="false"
+                            android:text="0 B"
+                            android:textColor="@color/ink"
+                            android:textSize="64sp" />
+
+                        <TextView
+                            android:id="@+id/storageSub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textAppearance="@style/Text.Body"
+                            android:textColor="@color/peach_pale" />
+
+                        <com.example.telegramstorage.ui.main.StorageTapeView
+                            android:id="@+id/storageTape"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="20dp"
                             android:importantForAccessibility="no" />
-                    </FrameLayout>
+                    </LinearLayout>
+
+                    <!-- Share of each of the three main types (filled in code). -->
+                    <LinearLayout
+                        android:id="@+id/statsRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal" />
+
+                    <!-- Untouched files: hatched bar; tap to review them. -->
+                    <LinearLayout
+                        android:id="@+id/dustCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:orientation="vertical"
+                        android:padding="20dp">
+
+                        <TextView
+                            android:id="@+id/dustTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="16dp"
+                            android:textAppearance="@style/Text.Section" />
+
+                        <com.example.telegramstorage.ui.main.HatchBarView
+                            android:id="@+id/dustBar"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:importantForAccessibility="no" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/dustBytes"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:textAppearance="@style/Text.Meta" />
+
+                            <TextView
+                                android:id="@+id/dustTotal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Meta" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <!-- Categories -->
                     <LinearLayout
@@ -174,7 +228,8 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/home_categories_title"
-                            android:textAppearance="@style/Text.Section" />
+                            android:textAppearance="@style/Text.Section"
+                            android:breakStrategy="balanced" />
 
                         <TextView
                             android:id="@+id/categoriesSeeAll"
@@ -190,13 +245,19 @@
                             android:textColor="@color/ink_70" />
                     </LinearLayout>
 
-                    <!-- Category tiles (filled in code) -->
-                    <LinearLayout
-                        android:id="@+id/tileRow"
+                    <!-- Category folders (filled in code), scrolling sideways -->
+                    <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="0dp"
-                        android:orientation="horizontal" />
+                        android:clipChildren="false"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/tileRow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
 
                     <!-- Recent activity -->
                     <TextView
@@ -205,7 +266,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_section"
                         android:text="@string/home_recent_title"
-                        android:textAppearance="@style/Text.Section" />
+                        android:textAppearance="@style/Text.Section"
+                        android:breakStrategy="balanced" />
 
                     <FrameLayout
                         android:id="@+id/recentContainer"
@@ -250,7 +312,8 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/home_results_title"
-                        android:textAppearance="@style/Text.Section" />
+                        android:textAppearance="@style/Text.Section"
+                        android:breakStrategy="balanced" />
 
                     <TextView
                         android:id="@+id/searchClear"
@@ -288,73 +351,15 @@
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>
+    </com.example.telegramstorage.ui.BlurSource>
 
-    <!-- Bottom bar: Home and Cloud (Storage) on the left, Calendar and Settings on the right, a gap for the raised upload button. -->
-    <LinearLayout
+    <include
         android:id="@+id/bottomBar"
+        layout="@layout/bar_v2"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="@dimen/height_nav_bar"
         android:layout_gravity="bottom"
-        android:background="@drawable/bg_bottom_bar"
-        android:minHeight="@dimen/height_bottom_bar"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="@dimen/height_bottom_bar"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/navHome"
-                style="@style/App.NavButton"
-                android:layout_width="@dimen/height_bottom_bar"
-                android:layout_height="@dimen/height_bottom_bar"
-                android:contentDescription="@string/cd_nav_home"
-                android:src="@drawable/ic_line_home"
-                app:tint="@color/nav_selected" />
-
-            <ImageButton
-                android:id="@+id/navStorage"
-                style="@style/App.NavButton"
-                android:layout_width="@dimen/height_bottom_bar"
-                android:layout_height="@dimen/height_bottom_bar"
-                android:contentDescription="@string/cd_nav_storage"
-                android:src="@drawable/ic_line_cloud"
-                app:tint="@color/nav_unselected" />
-        </LinearLayout>
-
-        <Space
-            android:layout_width="76dp"
-            android:layout_height="@dimen/height_bottom_bar" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="@dimen/height_bottom_bar"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/navCalendar"
-                style="@style/App.NavButton"
-                android:layout_width="@dimen/height_bottom_bar"
-                android:layout_height="@dimen/height_bottom_bar"
-                android:contentDescription="@string/cd_nav_calendar"
-                android:src="@drawable/ic_line_calendar"
-                app:tint="@color/nav_unselected" />
-
-            <ImageButton
-                android:id="@+id/navAccount"
-                style="@style/App.NavButton"
-                android:layout_width="@dimen/height_bottom_bar"
-                android:layout_height="@dimen/height_bottom_bar"
-                android:contentDescription="@string/cd_settings"
-                android:src="@drawable/ic_line_sliders"
-                app:tint="@color/nav_unselected" />
-        </LinearLayout>
-    </LinearLayout>
+        android:layout_margin="@dimen/nav_pill_margin" />
 
     <!-- Dims the screen while the thumb arc is open; the arc's buttons are added to it in code. -->
     <FrameLayout
@@ -366,7 +371,7 @@
         android:visibility="gone" />
 
     <!-- Upload progress chip (percent, or "Waiting for Wi-Fi"); sits above the raised upload button. -->
-    <TextView
+    <com.example.telegramstorage.ui.widget.RollingNumberTextView
         android:id="@+id/uploadChip"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

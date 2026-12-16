@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/onboarding_bg">
+
+    <FrameLayout
+        android:id="@+id/column"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center_horizontal">
+
+        <com.example.telegramstorage.ui.onboarding.OnboardingStageView
+            android:id="@+id/stage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <ImageButton
+            android:id="@+id/muteButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="10dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:scaleType="center"
+            android:src="@drawable/ic_onboarding_sound"
+            android:contentDescription="@string/onboarding_mute" />
+
+        <TextView
+            android:id="@+id/pageOne"
+            style="@style/Onboarding.PageText"
+            android:text="@string/onboarding_text_one" />
+        <TextView
+            android:id="@+id/pageTwo"
+            style="@style/Onboarding.PageText"
+            android:text="@string/onboarding_text_two" />
+        <TextView
+            android:id="@+id/pageThree"
+            style="@style/Onboarding.PageText"
+            android:text="@string/onboarding_text_three" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="24dp">
+
+            <LinearLayout
+                android:id="@+id/dots"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:orientation="horizontal">
+
+                <com.example.telegramstorage.ui.onboarding.OnboardingDotView
+                    android:id="@+id/dotOne"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="3dp"
+                    android:paddingEnd="3dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/onboarding_page_one" />
+                <com.example.telegramstorage.ui.onboarding.OnboardingDotView
+                    android:id="@+id/dotTwo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="3dp"
+                    android:paddingEnd="3dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/onboarding_page_two" />
+                <com.example.telegramstorage.ui.onboarding.OnboardingDotView
+                    android:id="@+id/dotThree"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="3dp"
+                    android:paddingEnd="3dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/onboarding_page_three" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/nextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:layout_gravity="end|center_vertical"
+                android:background="@drawable/bg_onboarding_button"
+                android:minWidth="52dp"
+                android:minHeight="0dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:stateListAnimator="@null"
+                android:textAllCaps="false"
+                android:textColor="@color/onboarding_bg"
+                android:textSize="16sp"
+                android:text="@string/onboarding_arrow" />
+        </FrameLayout>
+    </FrameLayout>
+</FrameLayout>

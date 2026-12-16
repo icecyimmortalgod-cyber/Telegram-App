@@ -1,5 +1,6 @@
 package com.example.telegramstorage.security
 
+import com.example.telegramstorage.ui.haptics.Haptics
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -142,6 +143,7 @@ class LockActivity : AppCompatActivity() {
     private val callback = object : BiometricPrompt.AuthenticationCallback() {
         override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
             prompting = false
+            Haptics.success(window.decorView)
             if (mode == MODE_UNLOCK) {
                 AppLock.markUnlocked()
             } else {

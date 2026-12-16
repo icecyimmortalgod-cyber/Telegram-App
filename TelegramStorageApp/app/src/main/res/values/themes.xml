@@ -1,6 +1,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme: always dark two-tone (warm glow over a cool body). -->
     <style name="AppTheme" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowAnimationStyle">@style/Animation.App.Activity</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
+        <item name="popupMenuStyle">@style/App.PopupMenu</item>
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_dark</item>
         <item name="colorOnPrimary">@color/on_primary</item>
@@ -10,6 +13,7 @@
         <item name="colorAccent">@color/accent</item>
         <item name="android:colorBackground">@color/background</item>
         <item name="android:windowBackground">@drawable/bg_two_tone</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">#FF0B1613</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/on_surface</item>
         <item name="colorOnBackground">@color/on_surface</item>
@@ -59,10 +63,10 @@
 
     <!-- Flat card with a hairline border (modern, no heavy shadows). -->
     <style name="App.Card" parent="Widget.MaterialComponents.CardView">
-        <item name="cardBackgroundColor">@color/surface</item>
+        <item name="cardBackgroundColor">@color/glass_fill</item>
         <item name="cardElevation">0dp</item>
-        <item name="cardCornerRadius">20dp</item>
-        <item name="strokeColor">@color/divider</item>
+        <item name="cardCornerRadius">24dp</item>
+        <item name="strokeColor">@color/glass_edge</item>
         <item name="strokeWidth">1dp</item>
     </style>
 

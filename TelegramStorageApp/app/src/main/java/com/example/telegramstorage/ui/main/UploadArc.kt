@@ -58,6 +58,9 @@ class UploadArc(
     init {
         activity.onBackPressedDispatcher.addCallback(activity, backCallback)
         overlay.setOnClickListener { close() }
+        // The plus button and the fan have their own haptics: keep the automatic click haptic off them.
+        host.setTag(R.id.haptics_handled, true)
+        overlay.setTag(R.id.haptics_handled, true)
     }
 
     private fun dp(v: Float) = v * activity.resources.displayMetrics.density

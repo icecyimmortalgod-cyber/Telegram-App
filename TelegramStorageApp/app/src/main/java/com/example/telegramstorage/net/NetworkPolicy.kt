@@ -47,6 +47,43 @@ object NetworkPolicy {
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
     }
 
+    /** True when the active network has been checked to really reach the internet. */
+    fun isOnline(ctx: Context): Boolean {
+        val cm = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    /** What the phone is connected to right now, for telling TDLib. */
+    fun currentKind(ctx: Context): Kind {
+        val cm = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return Kind.NONE
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return Kind.NONE) ?: return Kind.NONE
+        return when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Kind.WIFI
+            else -> Kind.MOBILE
+        }
+    }
+
+    enum class Kind { NONE, WIFI, MOBILE }
+
+    /** Emits each time any network with internet becomes available (Wi-Fi back, mobile data back, a switch). */
+    fun networkAvailableFlow(ctx: Context): Flow<Unit> = callbackFlow {
+        val cm = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                trySend(Unit)
+            }
+        }
+        cm.registerNetworkCallback(
+            NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),
+            callback,
+        )
+        awaitClose { cm.unregisterNetworkCallback(callback) }
+    }
+
     /** Emits true/false whenever "on usable Wi-Fi" changes. Uses the callback's fresh capabilities (P7-33). */
     fun wifiFlow(ctx: Context): Flow<Boolean> = callbackFlow {
         val cm = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
