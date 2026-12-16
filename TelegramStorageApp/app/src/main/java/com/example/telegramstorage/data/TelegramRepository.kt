@@ -1486,6 +1486,38 @@ class TelegramRepository @Inject constructor(
         }
     }
 
+    /**
+     * True if the bytes behind any of [uris] are already in Telegram (or waiting in the recycle bin).
+     * Several URIs because Android can hand out the same photo with or without its location data, and an
+     * earlier manual upload may have sent either one. The library should be refreshed from the channel first.
+     */
+    suspend fun isAlreadyStored(vararg uris: Uri): Boolean = withContext(Dispatchers.IO) {
+        val binned = recycleBin.all().mapNotNull { it.file.contentHash }.toHashSet()
+        uris.distinct().any { uri ->
+            val hash = hashOf(uri)
+            hash != null && (hash in binned || dao.findByHash(hash) != null)
+        }
+    }
+
+    /** SHA-256 (hex) of the bytes behind [uri], or null if it cannot be read (the upload then reports why). */
+    private suspend fun hashOf(uri: Uri): String? = try {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(COPY_BUFFER_BYTES)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
     private suspend fun copyWithCancellation(src: java.io.InputStream, dst: java.io.OutputStream) {
         val buffer = ByteArray(COPY_BUFFER_BYTES)
         while (true) {

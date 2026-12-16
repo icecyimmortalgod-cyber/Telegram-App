@@ -161,6 +161,14 @@
                     android:text="@string/auto_backup_partial_access"
                     android:visibility="gone" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/backupExistingButton"
+                    style="@style/App.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/auto_backup_existing" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

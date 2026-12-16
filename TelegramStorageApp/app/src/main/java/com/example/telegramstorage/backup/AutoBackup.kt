@@ -58,6 +58,7 @@ interface BackupEntryPoint {
  * Automatic backup of NEW photos and videos.
  *
  * - Turning it on remembers the newest existing photo/video; only files added after that are uploaded.
+ * - "Back up existing" ([startBackfill]) goes back to the oldest one and skips files already in Telegram.
  * - A content-URI trigger wakes the worker shortly after a new photo/video appears.
  * - A 15-minute periodic run is the safety net (also catches anything missed or that failed).
  */
@@ -73,6 +74,11 @@ object AutoBackup {
     private const val KEY_LAST_SUCCESS_AT = "last_success_at"
     private const val KEY_LAST_STATUS = "last_status"
 
+    private const val KEY_BACKFILL_IMAGE = "backfill_image_id"
+    private const val KEY_BACKFILL_VIDEO = "backfill_video_id"
+    private const val KEY_NEEDS_SYNC = "needs_sync"
+    private const val KEY_GENERATION = "generation"
+
     const val KEY_TRIGGER = "trigger"
     private const val PERIODIC_WORK = "auto_backup_periodic"
     private const val TRIGGER_WORK = "auto_backup_trigger"
@@ -85,14 +91,15 @@ object AutoBackup {
     /** One backup run at a time, even if the periodic and trigger workers overlap. */
     private val lock = Mutex()
 
-    private class Source(val base: Uri, val category: FileCategory, val key: String)
+    private class Source(val base: Uri, val category: FileCategory, val key: String, val backfillKey: String)
 
     private val sources = listOf(
-        Source(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, FileCategory.IMAGES, KEY_LAST_IMAGE),
-        Source(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, FileCategory.VIDEOS, KEY_LAST_VIDEO),
+        Source(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, FileCategory.IMAGES, KEY_LAST_IMAGE, KEY_BACKFILL_IMAGE),
+        Source(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, FileCategory.VIDEOS, KEY_LAST_VIDEO, KEY_BACKFILL_VIDEO),
     )
 
-    private class Item(val id: Long, val uri: Uri)
+    /** [uri] is what gets uploaded; [plainUri] is the same file without the "original bytes" request. */
+    private class Item(val id: Long, val uri: Uri, val plainUri: Uri)
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -167,10 +174,33 @@ object AutoBackup {
             .remove(KEY_FAIL_ID)
             .remove(KEY_FAIL_COUNT)
             .remove(KEY_BACKOFF_UNTIL)
+            .remove(KEY_BACKFILL_IMAGE)
+            .remove(KEY_BACKFILL_VIDEO)
+            .remove(KEY_NEEDS_SYNC)
+            .putInt(KEY_GENERATION, prefs(app).getInt(KEY_GENERATION, 0) + 1)
             .putString(KEY_LAST_STATUS, "enabled")
             .apply()
         schedule(app)
         BackupWidget.refresh(app)
+        return true
+    }
+
+    /**
+     * Also back up the photos and videos already on the phone, oldest first. Turns auto backup on.
+     * Needs access to all photos and videos. Returns false without it.
+     */
+    fun startBackfill(ctx: Context): Boolean {
+        val app = ctx.applicationContext
+        if (!hasFullAccess(app) || !enable(app)) return false
+        val p = prefs(app)
+        p.edit()
+            .putLong(KEY_BACKFILL_IMAGE, p.getLong(KEY_LAST_IMAGE, 0L)) // everything up to here already existed
+            .putLong(KEY_BACKFILL_VIDEO, p.getLong(KEY_LAST_VIDEO, 0L))
+            .putLong(KEY_LAST_IMAGE, 0L)
+            .putLong(KEY_LAST_VIDEO, 0L)
+            .putBoolean(KEY_NEEDS_SYNC, true)
+            .apply()
+        scheduleFollowUp(app)
         return true
     }
 
@@ -270,6 +300,21 @@ object AutoBackup {
         }
 
         val p = prefs(ctx)
+        // Turning backup on again or starting a backfill moves the watermarks; a run that started before must not.
+        val generation = p.getInt(KEY_GENERATION, 0)
+        if (p.getBoolean(KEY_NEEDS_SYNC, false)) {
+            // Learn what is already in Telegram (e.g. after a reinstall) before comparing files with it.
+            try {
+                sources.forEach { repo.refresh(it.category) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not read the library before backup (${e.javaClass.simpleName})")
+                recordStatus(ctx, "waiting_network")
+                return@withLock false
+            }
+            p.edit().putBoolean(KEY_NEEDS_SYNC, false).apply()
+        }
         val requireOriginal = Build.VERSION.SDK_INT >= 29 && granted(ctx, Manifest.permission.ACCESS_MEDIA_LOCATION)
         var more = false
         var failed = false
@@ -277,9 +322,12 @@ object AutoBackup {
             val items = queryNew(ctx, src.base, p.getLong(src.key, 0L), BATCH, requireOriginal)
             if (items.size >= BATCH) more = true
             for (item in items) {
-                if (!isEnabled(ctx)) return@withLock false
+                if (!isEnabled(ctx) || p.getInt(KEY_GENERATION, 0) != generation) return@withLock false
                 try {
-                    repo.upload(item.uri, src.category) // already-uploaded files are skipped inside
+                    val existed = item.id <= p.getLong(src.backfillKey, 0L)
+                    if (!existed || !repo.isAlreadyStored(item.uri, item.plainUri)) {
+                        repo.upload(item.uri, src.category) // already-uploaded files are skipped inside
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -316,6 +364,7 @@ object AutoBackup {
                         }
                     }
                 }
+                if (p.getInt(KEY_GENERATION, 0) != generation) return@withLock true // run again from the new position
                 p.edit().putLong(src.key, item.id).apply()
             }
         }
@@ -392,7 +441,7 @@ object AutoBackup {
                     if (requireOriginal && Build.VERSION.SDK_INT >= 29) {
                         uri = runCatching { MediaStore.setRequireOriginal(uri) }.getOrDefault(uri)
                     }
-                    out += Item(id, uri)
+                    out += Item(id, uri, ContentUris.withAppendedId(base, id))
                 }
             }
         } catch (e: Exception) {

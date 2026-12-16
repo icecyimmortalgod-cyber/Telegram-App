@@ -173,6 +173,27 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        binding.backupExistingButton.setOnClickListener {
+            if (!AutoBackup.hasFullAccess(this)) {
+                Toast.makeText(this, R.string.auto_backup_existing_needs_access, Toast.LENGTH_LONG).show()
+                AppLock.expectReturn()
+                permissionLauncher.launch(AutoBackup.requiredPermissions())
+            } else {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.auto_backup_existing)
+                    .setMessage(R.string.auto_backup_existing_confirm)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.auto_backup_existing_start) { _, _ ->
+                        if (AutoBackup.startBackfill(this)) {
+                            syncAutoBackupSwitch()
+                            updatePartialAccessNotice()
+                            Toast.makeText(this, R.string.auto_backup_existing_started, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .show()
+            }
+        }
+
         // Wi-Fi only (default ON).
         binding.wifiOnlySwitch.isChecked = NetworkPolicy.isWifiOnly(this)
         binding.wifiOnlySwitch.setOnCheckedChangeListener { _, checked ->
