@@ -23,6 +23,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.telegramstorage.R
 import com.example.telegramstorage.backup.AutoBackup
 import com.example.telegramstorage.data.DustPolicy
+import com.example.telegramstorage.data.PendingUpload
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.data.ThumbnailLoader
@@ -37,12 +38,15 @@ import com.example.telegramstorage.ui.auth.AuthViewModel
 import com.example.telegramstorage.ui.displayText
 import com.example.telegramstorage.ui.main.UploadHand
 import com.example.telegramstorage.ui.release.ReleaseHubActivity
+import com.example.telegramstorage.upload.UploadQueue
+import com.example.telegramstorage.upload.UploadTracker
 import com.example.telegramstorage.upload.UploadWorker
 import com.example.telegramstorage.vault.VaultRoutes
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.example.telegramstorage.ui.showFromTap
 
@@ -52,6 +56,10 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
     @Inject lateinit var repository: TelegramRepository
     @Inject lateinit var thumbnailLoader: ThumbnailLoader
+    @Inject lateinit var uploadQueue: UploadQueue
+
+    /** Backup files that failed and sit in the upload queue's failed list (Retry button lives there). */
+    private var backupFailedInQueue = 0
     private val viewModel: AuthViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
 
@@ -497,7 +505,20 @@ class SettingsActivity : AppCompatActivity() {
         // Wi-Fi coming and going changes why backup is waiting, so refresh the card on every change.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                NetworkPolicy.wifiFlow(this@SettingsActivity).collect { updateBackupStatus() }
+                launch { NetworkPolicy.wifiFlow(this@SettingsActivity).collect { updateBackupStatus() } }
+                // Which file is uploading right now, and how far along it is.
+                launch {
+                    UploadTracker.items.collect {
+                        updateBackupStatus()
+                        delay(400) // the flow keeps only the latest value meanwhile, so this is a refresh limit
+                    }
+                }
+                launch {
+                    uploadQueue.failedItems.collect { failed ->
+                        backupFailedInQueue = failed.count { it.source == PendingUpload.SOURCE_BACKUP }
+                        updateBackupStatus()
+                    }
+                }
             }
         }
     }
@@ -527,6 +548,18 @@ class SettingsActivity : AppCompatActivity() {
         }
         val lines = ArrayList<String>()
         if (p.backfillActive) lines += getString(R.string.backup_status_progress, p.done, p.total)
+        val live = UploadTracker.items.value.filter { it.fromBackup && it.step != UploadTracker.Step.SAVED }
+        if (live.isNotEmpty()) {
+            val lead = live.firstOrNull { it.step == UploadTracker.Step.SENDING } ?: live.first()
+            lines += if (lead.step == UploadTracker.Step.SENDING && lead.percent >= 0) {
+                getString(R.string.backup_status_now, lead.name, lead.percent)
+            } else {
+                getString(R.string.backup_status_now_preparing, lead.name)
+            }
+            if (live.size > 1) lines += getString(R.string.backup_status_more, live.size - 1)
+            val speed = live.sumOf { it.speedBps }
+            if (speed > 0L) lines += getString(R.string.backup_status_speed, android.text.format.Formatter.formatFileSize(this, speed))
+        }
         if (p.lastFileAt > 0L) {
             val ago = android.text.format.DateUtils.getRelativeTimeSpanString(
                 p.lastFileAt, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS,
@@ -535,7 +568,8 @@ class SettingsActivity : AppCompatActivity() {
         } else {
             lines += getString(R.string.backup_status_none_yet)
         }
-        if (p.failed > 0) lines += getString(R.string.backup_status_failed, p.failed)
+        val failedCount = maxOf(p.failed, backupFailedInQueue)
+        if (failedCount > 0) lines += getString(R.string.backup_status_failed, failedCount)
         binding.backupStatusDetail.text = lines.joinToString("\n")
         val reason = when (p.reason) {
             com.example.telegramstorage.backup.WaitReason.NONE -> null

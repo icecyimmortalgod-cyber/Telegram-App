@@ -5,6 +5,10 @@
     <string name="backup_status_progress">%1$d of %2$d done, oldest first</string>
     <string name="backup_status_last">Last file backed up %1$s</string>
     <string name="backup_status_none_yet">No file backed up yet</string>
+    <string name="backup_status_now">Uploading now: %1$s (%2$d%%)</string>
+    <string name="backup_status_now_preparing">Getting ready: %1$s</string>
+    <string name="backup_status_more">+%1$d more uploading at the same time</string>
+    <string name="backup_status_speed">Speed: %1$s/s</string>
     <string name="backup_status_failed">%1$d failed. They are listed under Backup health.</string>
 
     <string name="backup_wait_wifi">Waiting for Wi-Fi. Backup runs on Wi-Fi only.</string>

@@ -45,7 +45,10 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -86,6 +89,7 @@ object AutoBackup {
     private const val KEY_BF_ACTIVE = "bf_active"
     private const val KEY_BF_TOTAL = "bf_total"
     private const val KEY_BF_DONE = "bf_done"
+    private const val KEY_BF_ENQUEUED = "bf_enqueued_all"
     private const val KEY_LAST_FILE_AT = "last_file_at"
     private const val KEY_FAILED_COUNT = "failed_count"
     private const val KEY_NOTIFY = "notify_results"
@@ -97,12 +101,16 @@ object AutoBackup {
     private const val TRIGGER_WORK = "auto_backup_trigger"
     private const val MORE_WORK = "auto_backup_more"
 
-    private const val BATCH = 25
+    /** Queuing a file is cheap (the upload lanes do the real work), so a run can queue many at once. */
+    private const val BATCH = 100
     private const val SETTLE_SECONDS = 10L
     private const val AUTH_WAIT_MS = 60_000L
 
     /** One backup run at a time, even if the periodic and trigger workers overlap. */
     private val lock = Mutex()
+
+    /** Upload lanes finish files at the same time; their counters in the preferences must not overwrite each other. */
+    private val prefsLock = Any()
 
     private class Source(val base: Uri, val category: FileCategory, val key: String, val backfillKey: String)
 
@@ -190,6 +198,7 @@ object AutoBackup {
             .remove(KEY_BACKFILL_IMAGE)
             .remove(KEY_BACKFILL_VIDEO)
             .remove(KEY_NEEDS_SYNC)
+            .remove(KEY_BF_ENQUEUED)
             .putBoolean(KEY_BF_ACTIVE, false)
             .putInt(KEY_GENERATION, prefs(app).getInt(KEY_GENERATION, 0) + 1)
             .putString(KEY_LAST_STATUS, "enabled")
@@ -218,6 +227,7 @@ object AutoBackup {
             .putLong(KEY_LAST_VIDEO, 0L)
             .putBoolean(KEY_NEEDS_SYNC, true)
             .putBoolean(KEY_BF_ACTIVE, true)
+            .putBoolean(KEY_BF_ENQUEUED, false)
             .putInt(KEY_BF_TOTAL, total)
             .putInt(KEY_BF_DONE, 0)
             .putInt(KEY_FAILED_COUNT, 0)
@@ -233,6 +243,12 @@ object AutoBackup {
         wm.cancelUniqueWork(PERIODIC_WORK)
         wm.cancelUniqueWork(TRIGGER_WORK)
         wm.cancelUniqueWork(MORE_WORK)
+        // Files already queued for backup must not keep uploading after the user turned backup off.
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching {
+                EntryPointAccessors.fromApplication(app, BackupEntryPoint::class.java).uploadQueue().cancelQueuedBackup()
+            }
+        }
         BackupWidget.refresh(app)
     }
 
@@ -338,21 +354,18 @@ object AutoBackup {
             p.edit().putBoolean(KEY_NEEDS_SYNC, false).apply()
         }
         val requireOriginal = Build.VERSION.SDK_INT >= 29 && granted(ctx, Manifest.permission.ACCESS_MEDIA_LOCATION)
+        val queue = deps.uploadQueue()
         var more = false
         var failed = false
-        var newPhotos = 0
-        var newVideos = 0
         for (src in sources) {
             val items = queryNew(ctx, src.base, p.getLong(src.key, 0L), BATCH, requireOriginal)
             if (items.size >= BATCH) more = true
             for (item in items) {
                 if (!isEnabled(ctx) || p.getInt(KEY_GENERATION, 0) != generation) return@withLock false
-                var uploaded = false
                 try {
-                    val existed = item.id <= p.getLong(src.backfillKey, 0L)
-                    if (!existed || !repo.isAlreadyStored(item.uri, item.plainUri)) {
-                        uploaded = !repo.upload(item.uri, src.category).alreadyUploaded // already-uploaded files are skipped inside
-                    }
+                    // Hand the file to the shared upload queue: UploadWorker sends several files at once, shows
+                    // progress, and retries. Files already in Telegram are skipped there, in parallel.
+                    queue.enqueue(item.uri, src.category, PendingUpload.SOURCE_BACKUP)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -390,12 +403,6 @@ object AutoBackup {
                     }
                 }
                 if (p.getInt(KEY_GENERATION, 0) != generation) return@withLock true // run again from the new position
-                if (uploaded) p.edit().putLong(KEY_LAST_FILE_AT, System.currentTimeMillis()).apply()
-                if (item.id <= p.getLong(src.backfillKey, 0L)) {
-                    p.edit().putInt(KEY_BF_DONE, p.getInt(KEY_BF_DONE, 0) + 1).apply()
-                } else if (uploaded) {
-                    if (src.category == FileCategory.VIDEOS) newVideos++ else newPhotos++
-                }
                 p.edit().putLong(src.key, item.id).apply()
             }
         }
@@ -406,23 +413,77 @@ object AutoBackup {
                 .apply()
             BackupWidget.refresh(ctx)
         }
+        // Everything is queued once no batch is left, nothing failed, and the watermarks actually moved
+        // (they stay at 0 if the media query returned nothing, e.g. it failed). The files are really
+        // uploaded when the queue has no backup files left; see [finishBackfillIfDrained].
         if (!more && !failed && p.getBoolean(KEY_BF_ACTIVE, false) &&
-            (p.getInt(KEY_BF_DONE, 0) > 0 || p.getInt(KEY_BF_TOTAL, 0) == 0)
+            (p.getInt(KEY_BF_TOTAL, 0) == 0 || p.getLong(KEY_LAST_IMAGE, 0L) + p.getLong(KEY_LAST_VIDEO, 0L) > 0L)
         ) {
-            val total = p.getInt(KEY_BF_TOTAL, 0)
-            p.edit().putBoolean(KEY_BF_ACTIVE, false).putInt(KEY_BF_DONE, total).apply()
-            notifyResult(ctx, ctx.getString(R.string.backup_notify_existing_done), ctx.getString(R.string.backup_notify_existing_done_text, total))
-        }
-        if (newPhotos + newVideos > 0) {
-            val res = ctx.resources
-            val parts = listOfNotNull(
-                if (newPhotos > 0) res.getQuantityString(R.plurals.backup_notify_photos, newPhotos, newPhotos) else null,
-                if (newVideos > 0) res.getQuantityString(R.plurals.backup_notify_videos, newVideos, newVideos) else null,
-            )
-            notifyResult(ctx, res.getQuantityString(R.plurals.backup_notify_new, newPhotos + newVideos, newPhotos + newVideos), parts.joinToString(", "))
+            p.edit().putBoolean(KEY_BF_ENQUEUED, true).apply()
+            finishBackfillIfDrained(ctx, queue)
         }
         // A file that failed is retried straight away (max 3 tries), not after the next 15-min run.
         more || failed
+    }
+
+    /** True while "back up existing" is running (used by the upload lanes to skip files already in Telegram). */
+    fun isBackfillActive(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_BF_ACTIVE, false)
+
+    /**
+     * Skip check for a backup file, run by an upload lane while "back up existing" is active: true when the
+     * same bytes are already in Telegram (or waiting in the recycle bin), so nothing needs to be sent.
+     */
+    suspend fun isAlreadyBackedUp(ctx: Context, repo: TelegramRepository, item: PendingUpload): Boolean {
+        if (item.source != PendingUpload.SOURCE_BACKUP || !isBackfillActive(ctx)) return false
+        val uri = Uri.parse(item.uri)
+        val plain = uri.buildUpon().clearQuery().build() // the same photo without the "original bytes" request
+        return try {
+            repo.isAlreadyStored(uri, plain)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false // cannot tell: upload it, the upload checks for duplicates again
+        }
+    }
+
+    /** An upload lane saved (or found already stored) one backup file. */
+    fun onBackupFileSaved(ctx: Context) {
+        synchronized(prefsLock) {
+            val p = prefs(ctx)
+            val edit = p.edit().putLong(KEY_LAST_FILE_AT, System.currentTimeMillis())
+            if (p.getBoolean(KEY_BF_ACTIVE, false)) edit.putInt(KEY_BF_DONE, p.getInt(KEY_BF_DONE, 0) + 1)
+            edit.apply()
+        }
+    }
+
+    /**
+     * An upload run ended. Completes "back up existing" when its last file is done and, for new
+     * photos and videos, shows the one quiet "Backed up N new files" notification.
+     */
+    suspend fun onBackupRunFinished(ctx: Context, queue: UploadQueue, photos: Int, videos: Int) {
+        val wasBackfill = isBackfillActive(ctx)
+        finishBackfillIfDrained(ctx, queue)
+        if (wasBackfill || photos + videos <= 0) return
+        val res = ctx.resources
+        val parts = listOfNotNull(
+            if (photos > 0) res.getQuantityString(R.plurals.backup_notify_photos, photos, photos) else null,
+            if (videos > 0) res.getQuantityString(R.plurals.backup_notify_videos, videos, videos) else null,
+        )
+        notifyResult(ctx, res.getQuantityString(R.plurals.backup_notify_new, photos + videos, photos + videos), parts.joinToString(", "))
+    }
+
+    /** "Back up existing" is finished when every file has been queued and the queue holds no more backup files. */
+    private suspend fun finishBackfillIfDrained(ctx: Context, queue: UploadQueue) {
+        val p = prefs(ctx)
+        if (!p.getBoolean(KEY_BF_ACTIVE, false) || !p.getBoolean(KEY_BF_ENQUEUED, false)) return
+        if (queue.activeBackupCount() > 0) return
+        val total = synchronized(prefsLock) {
+            if (!p.getBoolean(KEY_BF_ACTIVE, false)) return // another lane finished it first
+            val t = p.getInt(KEY_BF_TOTAL, 0)
+            p.edit().putBoolean(KEY_BF_ACTIVE, false).putInt(KEY_BF_DONE, t).apply()
+            t
+        }
+        notifyResult(ctx, ctx.getString(R.string.backup_notify_existing_done), ctx.getString(R.string.backup_notify_existing_done_text, total))
     }
 
     /** Number of photos/videos in [base] with an id up to [maxId] (what "back up existing" has to go through). */
