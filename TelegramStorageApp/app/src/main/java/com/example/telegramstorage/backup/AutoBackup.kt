@@ -375,7 +375,8 @@ object AutoBackup {
                 .apply()
             BackupWidget.refresh(ctx)
         }
-        more && !failed
+        // A file that failed is retried straight away (max 3 tries), not after the next 15-min run.
+        more || failed
     }
 
     private fun maxId(ctx: Context, base: Uri): Long = try {
@@ -482,7 +483,11 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             }
         }
         if (more) AutoBackup.scheduleFollowUp(ctx)
-        // Always success: failures are picked up by the next trigger / periodic run.
+        // Waiting on sign-in or network: let WorkManager retry with backoff instead of waiting 15 min.
+        val transient = AutoBackup.lastStatus(ctx) in setOf("auth_unavailable", "waiting_network")
+        if (transient && AutoBackup.isEnabled(ctx) && !inputData.getBoolean(AutoBackup.KEY_TRIGGER, false)) {
+            return Result.retry()
+        }
         return Result.success()
     }
 
