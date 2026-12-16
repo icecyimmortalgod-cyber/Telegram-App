@@ -2,6 +2,7 @@ package com.example.telegramstorage.backup
 
 import android.Manifest
 import android.app.NotificationChannel
+import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
@@ -481,8 +482,13 @@ object AutoBackup {
     }
 
     /** One quiet notification per finished batch ("Backed up 12 new files"); the same one is replaced, never stacked. */
+    @SuppressLint("MissingPermission")
     private fun notifyResult(ctx: Context, title: String, text: String) {
         if (!notifyEnabled(ctx)) return
+        // POST_NOTIFICATIONS not granted (Android 13+): backup still runs, just without this notification.
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
         runCatching {
             val nm = NotificationManagerCompat.from(ctx)
             if (!nm.areNotificationsEnabled()) return
