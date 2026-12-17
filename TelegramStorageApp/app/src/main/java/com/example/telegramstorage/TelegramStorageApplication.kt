@@ -73,6 +73,8 @@ class TelegramStorageApplication : Application() {
             authService.get().state.filter { it is AuthState.Ready }.collect {
                 try {
                     linkShareManager.get().recover()
+                    // Deletes channels whose time is up right now, so it does not depend on the background timer alone.
+                    linkShareManager.get().deleteExpired()
                     SafeShareExpiryWorker.schedule(this@TelegramStorageApplication)
                 } catch (e: CancellationException) {
                     throw e
