@@ -122,6 +122,14 @@ interface PendingUploadDao {
     @Query("SELECT count(*) FROM pending_uploads WHERE id = :id")
     suspend fun count(id: Long): Int
 
+    /** Backup files still waiting or running (used to know when "back up existing" is really finished). */
+    @Query("SELECT count(*) FROM pending_uploads WHERE source = '${PendingUpload.SOURCE_BACKUP}' AND status IN ('${PendingUpload.STATUS_QUEUED}', '${PendingUpload.STATUS_UPLOADING}')")
+    suspend fun activeBackupCount(): Int
+
+    /** Backup files that have not started yet (running ones are left to finish). */
+    @Query("SELECT * FROM pending_uploads WHERE source = '${PendingUpload.SOURCE_BACKUP}' AND status = '${PendingUpload.STATUS_QUEUED}'")
+    suspend fun queuedBackup(): List<PendingUpload>
+
     @Query("SELECT count(*) FROM pending_uploads WHERE status = '${PendingUpload.STATUS_FAILED}'")
     fun failedCount(): Flow<Int>
 

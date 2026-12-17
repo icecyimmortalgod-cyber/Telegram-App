@@ -590,7 +590,7 @@ internal class FileAdapter(
             }
             // Instant tiny preview, then the real thumbnail.
             image.setImageBitmap(loader.mini(file))
-            if (file.thumbFileId == null) return
+            if (file.thumbFileId == null && file.category != FileCategory.IMAGES) return
             job = scope.launch {
                 val bmp = loader.load(file, thumbPx)
                 if (bmp != null && boundId == file.id) image.setImageBitmap(bmp)

@@ -72,7 +72,7 @@ internal class DayFilesAdapter(
             }
             // Instant tiny preview, then the real thumbnail (same as the category grid).
             b.photo.setImageBitmap(loader.mini(file))
-            if (file.thumbFileId == null) return
+            if (file.thumbFileId == null && file.category != FileCategory.IMAGES) return
             job = scope.launch {
                 val bmp = loader.load(file, thumbPx)
                 if (bmp != null && boundId == file.id) b.photo.setImageBitmap(bmp)

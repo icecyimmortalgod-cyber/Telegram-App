@@ -298,12 +298,12 @@ class ChannelSyncTest {
     @Test
     fun olderMediaRowsPickUpThePreviewTelegramGenerated() = runBlocking {
         store.files += stored(messageId = 7, category = FileCategory.IMAGES, name = "a.jpg")
-        channel.add(photo(7, sizes = listOf(Triple(90, 51, "small"), Triple(320, 180, "medium"), Triple(1280, 720, "big"))))
+        channel.add(photo(7, sizes = listOf(Triple(90, 51, "small"), Triple(320, 180, "medium"), Triple(800, 450, "large"), Triple(1280, 720, "big"))))
 
         sync().removeDeleted(channelId)
 
-        // The smallest size that is at least 320 px wide.
-        assertEquals("medium", store.files.single().thumbFileId)
+        // The smallest size that is at least 800 px wide.
+        assertEquals("large", store.files.single().thumbFileId)
     }
 
     @Test

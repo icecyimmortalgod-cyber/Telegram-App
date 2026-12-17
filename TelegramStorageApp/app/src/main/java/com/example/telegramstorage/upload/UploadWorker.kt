@@ -25,6 +25,8 @@ import com.example.telegramstorage.BuildConfig
 import com.example.telegramstorage.R
 import com.example.telegramstorage.api.AuthService
 import com.example.telegramstorage.api.AuthState
+import com.example.telegramstorage.backup.AutoBackup
+import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.PendingUpload
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.net.NetworkPolicy
@@ -123,6 +125,8 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
 
             val savedInRun = AtomicInteger(0)
+            val backupPhotosSaved = AtomicInteger(0)
+            val backupVideosSaved = AtomicInteger(0)
             // Every lane takes its own files from the queue; once one lane has to stop (no Wi-Fi, flood wait),
             // the others stop taking new files too.
             val stopTaking = AtomicBoolean(false)
@@ -135,6 +139,8 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 upload = { item ->
                     val run: suspend () -> Unit = {
                         cancellable(queue, item) {
+                            // "Back up existing": a file that is already in Telegram needs no upload (checked here, in parallel).
+                            if (AutoBackup.isAlreadyBackedUp(ctx, repo, item)) return@cancellable
                             repo.upload(
                                 Uri.parse(item.uri),
                                 item.category,
@@ -164,6 +170,10 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     if (succeeded) {
                         UploadTracker.saved(item.id)
                         savedInRun.incrementAndGet()
+                        if (item.source == PendingUpload.SOURCE_BACKUP) {
+                            AutoBackup.onBackupFileSaved(ctx)
+                            if (item.category == FileCategory.VIDEOS) backupVideosSaved.incrementAndGet() else backupPhotosSaved.incrementAndGet()
+                        }
                     } else {
                         UploadTracker.drop(item.id)
                     }
@@ -197,6 +207,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
             val failures = results.sumOf { (it as? DrainResult.Finished)?.failures ?: 0 }
             if (failures > 0) notifyFailures(ctx, failures)
+            AutoBackup.onBackupRunFinished(ctx, queue, backupPhotosSaved.get(), backupVideosSaved.get())
 
             val hasRetry = results.any { it is DrainResult.RetryLater }
             return if (hasRetry) {

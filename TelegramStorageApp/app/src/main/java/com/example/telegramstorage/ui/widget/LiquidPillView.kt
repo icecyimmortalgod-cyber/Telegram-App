@@ -43,8 +43,10 @@ class LiquidPillView @JvmOverloads constructor(
     var onMilestone: ((Int) -> Unit)? = null
 
     private val density = resources.displayMetrics.density
-    private val accent = context.getColor(R.color.v2_accent)
-    private val error = context.getColor(R.color.v2_error)
+    // Only the app's green theme tokens: a mid green fill with a light mint ridge.
+    private val fillLow = context.getColor(R.color.v2_outline)
+    private val ridgeColor = context.getColor(R.color.v2_secondary)
+    private val fillHigh = ColorUtils.blendARGB(fillLow, ridgeColor, 0.4f)
     private val track = context.getColor(R.color.v2_sunken)
     private val edgeColor = context.getColor(R.color.glass_edge)
 
@@ -67,8 +69,7 @@ class LiquidPillView @JvmOverloads constructor(
     private val liquid = Path()
     private val ridge = Path()
     private val bounds = RectF()
-    private var accentShader: Shader? = null
-    private var errorShader: Shader? = null
+    private var fillShader: Shader? = null
 
     private var key: Long = Long.MIN_VALUE
     private var mode = Mode.EMPTY
@@ -188,10 +189,7 @@ class LiquidPillView @JvmOverloads constructor(
         bounds.set(inset, inset, w - inset, h - inset)
         pill.reset()
         pill.addRoundRect(bounds, h / 2f, h / 2f, Path.Direction.CW)
-        val light = ColorUtils.blendARGB(accent, 0xFFFFFFFF.toInt(), 0.28f)
-        val lightError = ColorUtils.blendARGB(error, 0xFFFFFFFF.toInt(), 0.28f)
-        accentShader = LinearGradient(0f, 0f, w.toFloat(), 0f, light, accent, Shader.TileMode.CLAMP)
-        errorShader = LinearGradient(0f, 0f, w.toFloat(), 0f, lightError, error, Shader.TileMode.CLAMP)
+        fillShader = LinearGradient(0f, 0f, w.toFloat(), 0f, fillLow, fillHigh, Shader.TileMode.CLAMP)
         sheenPaint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), 0x59FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
         sheenTrackPaint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), 0x1FFFFFFF, 0x05FFFFFF, Shader.TileMode.CLAMP)
     }
@@ -206,11 +204,11 @@ class LiquidPillView @JvmOverloads constructor(
 
         if (shown > 0.002f) {
             val failed = mode == Mode.FAILED
-            fillPaint.shader = if (failed) errorShader else accentShader
+            fillPaint.shader = fillShader
             fillPaint.alpha = when (mode) {
-                Mode.DONE -> 0x4D
-                Mode.FAILED -> 0x4D
-                else -> 0x99
+                Mode.DONE -> 0x59
+                Mode.FAILED -> 0x40
+                else -> 0xB3
             }
             val x = (w * shown).coerceAtMost(w)
             val amp = if (animOn && !failed) LiquidPillMath.waveAmplitude(shown, WAVE_DP * density) else 0f
@@ -220,10 +218,10 @@ class LiquidPillView @JvmOverloads constructor(
             canvas.drawPath(liquid, fillPaint)
             canvas.drawPath(liquid, sheenPaint)
             if (amp > 0f && (mode == Mode.PROGRESS || mode == Mode.INDETERMINATE)) {
-                ridgePaint.color = ColorUtils.setAlphaComponent(accent, 0xE6)
+                ridgePaint.color = ColorUtils.setAlphaComponent(ridgeColor, 0xE6)
                 canvas.drawPath(ridge, ridgePaint)
             } else if (failed) {
-                ridgePaint.color = ColorUtils.setAlphaComponent(error, 0xB3)
+                ridgePaint.color = ColorUtils.setAlphaComponent(fillLow, 0xB3)
                 buildRidge(x, h, 0f)
                 canvas.drawPath(ridge, ridgePaint)
             }

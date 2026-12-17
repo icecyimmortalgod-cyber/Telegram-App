@@ -167,6 +167,19 @@ class UploadQueue @Inject constructor(
         refreshWidget()
     }
 
+    /** How many auto-backup files are still waiting or uploading. */
+    suspend fun activeBackupCount(): Int = dao.activeBackupCount()
+
+    /** Auto backup was turned off: drop the backup files that have not started yet. Returns how many. */
+    suspend fun cancelQueuedBackup(): Int = withContext(Dispatchers.IO) {
+        val items = dao.queuedBackup()
+        if (items.isEmpty()) return@withContext 0
+        dao.deleteByIds(items.map { it.id })
+        items.forEach { releaseGrant(it.uri) }
+        refreshWidget()
+        items.size
+    }
+
     /** True while the queue still has row [id] (false once the user cancelled it). */
     suspend fun isQueued(id: Long): Boolean = dao.count(id) > 0
 
