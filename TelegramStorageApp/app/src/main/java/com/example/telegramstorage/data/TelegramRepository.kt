@@ -645,12 +645,13 @@ class TelegramRepository @Inject constructor(
     /**
      * Deletes TDLib's local copy of [file]. Calls only TDLib's DeleteFile (local cache), never
      * DeleteMessages. Skips a file that is being downloaded or streamed right now, and any path
-     * outside the app's own files folder. A copy saved to Downloads is not touched.
+     * outside the app's own private folders. A copy saved to Downloads is not touched.
      * Returns false if something could not be deleted yet (for example offline), so it is retried.
      */
     private suspend fun discardViewedCopy(file: TelegramFile): Boolean {
-        val root = try {
-            context.filesDir.canonicalPath + File.separator
+        // TDLib keeps its files under noBackupFilesDir (see AuthService); older installs may still use filesDir.
+        val roots = try {
+            listOf(context.noBackupFilesDir, context.filesDir).map { it.canonicalPath + File.separator }
         } catch (_: Exception) {
             return false
         }
@@ -669,7 +670,9 @@ class TelegramRepository @Inject constructor(
             }
             try {
                 val path = transport.sendRequest(TdApi.GetFile(id)).local?.path
-                if (path.isNullOrEmpty() || !File(path).canonicalPath.startsWith(root)) continue
+                if (path.isNullOrEmpty()) continue
+                val canonical = File(path).canonicalPath
+                if (roots.none { canonical.startsWith(it) }) continue
                 transport.sendRequest(TdApi.DeleteFile(id))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
