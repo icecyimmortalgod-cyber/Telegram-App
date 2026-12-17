@@ -66,15 +66,14 @@ class HomeCardViewModel @Inject constructor(
         }
 
     val state: StateFlow<HomeCardState> = combine(uploads, dust, nudgeShowing, celebration, refreshTick) {
-            (failed, active, can), (months, summary), showing, celebrating, _ ->
-        val today = DustNudgePolicy.epochDay(System.currentTimeMillis())
+            (failed, active, can), (months, summary), _, celebrating, _ ->
         HomeCardPolicy.resolve(
             HomeCardInputs(
                 failedCount = failed,
                 activeCount = active,
                 canUpload = can,
                 dust = summary,
-                nudgeAllowed = DustNudgePolicy.mayShow(today, DustPolicy.lastNudgeDay(app), showing),
+                nudgeAllowed = false, // dust nudge turned off (it pointed at old files to delete)
                 celebration = celebrating,
             ),
             dustMonths = months,

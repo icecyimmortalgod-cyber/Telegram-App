@@ -25,6 +25,7 @@
                 style="@style/V2.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:visibility="gone"
                 android:text="@string/chip_dusty" />
 
             <com.google.android.material.chip.Chip
