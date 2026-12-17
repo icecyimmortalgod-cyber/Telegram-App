@@ -51,6 +51,9 @@ class ViewerActivity : AppCompatActivity() {
 
     /** True once the full-quality photo is on screen, so a late preview never replaces it. */
     private var fullImageShown = false
+
+    /** Photo whose downloaded copy is deleted 60 s after this screen closes (local copy only). */
+    private var viewedPhotoId: Long? = null
     @Inject lateinit var repository: TelegramRepository
     @Inject lateinit var thumbnailLoader: ThumbnailLoader
 
@@ -70,6 +73,10 @@ class ViewerActivity : AppCompatActivity() {
             }
             binding.viewerToolbar.title = file.fileName
             binding.viewerImage.contentDescription = file.fileName
+            if (file.category != FileCategory.VIDEOS) {
+                viewedPhotoId = file.id
+                repository.markViewed(file.id) // cancels a pending delete if it was just opened again
+            }
             show(file)
         }
     }
@@ -216,6 +223,7 @@ class ViewerActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        viewedPhotoId?.let { repository.scheduleViewedCopyDiscard(it) }
         releaseVideo()
         super.onDestroy()
     }
