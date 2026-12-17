@@ -66,11 +66,16 @@ object UploadTracker {
 
     private var runOpen = false
 
-    /** A new run of the worker starts: forget the files that were saved in the previous one. */
+    /**
+     * A new run of the worker starts. Files saved in earlier runs stay listed as "Done" (the newest
+     * [KEEP_DONE] of them) until the user taps Clear, so it is always clear what has been uploaded.
+     */
     @Synchronized
     fun beginRun() {
         runOpen = true
-        publish(_items.value.filter { it.step != Step.SAVED })
+        val saved = _items.value.filter { it.step == Step.SAVED }
+        val others = _items.value.filter { it.step != Step.SAVED }
+        publish(others + saved.takeLast(KEEP_DONE))
     }
 
     @Synchronized
@@ -181,6 +186,9 @@ object UploadTracker {
             activeCount = running.size,
         )
     }
+
+    /** How many finished files the queue sheet remembers between runs. */
+    internal const val KEEP_DONE = 100
 
     private const val WINDOW_MS = 5_000L
     private const val MIN_SPAN_MS = 800L

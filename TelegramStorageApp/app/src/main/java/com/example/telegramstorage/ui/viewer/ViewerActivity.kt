@@ -48,6 +48,12 @@ class ViewerActivity : AppCompatActivity() {
     private lateinit var binding: ActivityViewerBinding
     private var player: ExoPlayer? = null
     private var stream: TelegramStream? = null
+
+    /** True once the full-quality photo is on screen, so a late preview never replaces it. */
+    private var fullImageShown = false
+
+    /** Photo whose downloaded copy is deleted 60 s after this screen closes (local copy only). */
+    private var viewedPhotoId: Long? = null
     @Inject lateinit var repository: TelegramRepository
     @Inject lateinit var thumbnailLoader: ThumbnailLoader
 
@@ -60,13 +66,17 @@ class ViewerActivity : AppCompatActivity() {
 
         val id = intent.getLongExtra("file_id", -1L)
         lifecycleScope.launch {
-            val file = repository.findById(id)
+            val file = repository.findByIdOrTrashed(id)
             if (file == null) {
                 finish()
                 return@launch
             }
             binding.viewerToolbar.title = file.fileName
             binding.viewerImage.contentDescription = file.fileName
+            if (file.category != FileCategory.VIDEOS) {
+                viewedPhotoId = file.id
+                repository.markViewed(file.id) // cancels a pending delete if it was just opened again
+            }
             show(file)
         }
     }
@@ -83,7 +93,23 @@ class ViewerActivity : AppCompatActivity() {
 
     private suspend fun show(file: TelegramFile) {
         val isVideo = file.category == FileCategory.VIDEOS
-        if (!isVideo) thumbnailLoader.mini(file)?.let { binding.viewerImage.setImageBitmap(it) }
+        fullImageShown = false
+        if (!isVideo) {
+            // Show the best thing we already have right away: the grid's sharp preview if it is in memory,
+            // otherwise the tiny inline one. The ~40 px inline preview is what looked blurred.
+            (thumbnailLoader.cached(file) ?: thumbnailLoader.mini(file))?.let { binding.viewerImage.setImageBitmap(it) }
+            // While the original downloads, swap in the sharper preview as soon as it is ready.
+            lifecycleScope.launch {
+                val sharper = try {
+                    thumbnailLoader.load(file, PLACEHOLDER_SIDE)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                if (sharper != null && !fullImageShown) binding.viewerImage.setImageBitmap(sharper)
+            }
+        }
         binding.viewerError.visibility = View.GONE
         binding.viewerImage.visibility = View.VISIBLE
         binding.viewerProgress.visibility = View.VISIBLE
@@ -109,10 +135,13 @@ class ViewerActivity : AppCompatActivity() {
 
     private suspend fun showImage(location: String) {
         val metrics = resources.displayMetrics
-        val target = maxOf(metrics.widthPixels, metrics.heightPixels)
+        // Twice the screen, so a pinch-zoom still has real detail (capped to keep memory in check).
+        val target = (maxOf(metrics.widthPixels, metrics.heightPixels) * 2).coerceAtMost(MAX_DECODE_SIDE)
         val bitmap = withContext(Dispatchers.IO) { decode(location, target) }
-        if (bitmap != null) binding.viewerImage.setImageBitmap(bitmap)
-        else showError(getString(R.string.viewer_cannot_show), R.string.cd_back) { finish() }
+        if (bitmap != null) {
+            fullImageShown = true
+            binding.viewerImage.setImageBitmap(bitmap)
+        } else showError(getString(R.string.viewer_cannot_show), R.string.cd_back) { finish() }
     }
 
     /** Decodes [location] no larger than about [targetSide] px on its longest side, upright. */
@@ -194,7 +223,16 @@ class ViewerActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        viewedPhotoId?.let { repository.scheduleViewedCopyDiscard(it) }
         releaseVideo()
         super.onDestroy()
+    }
+
+    private companion object {
+        /** Longest side of the preview shown while the original is still downloading. */
+        const val PLACEHOLDER_SIDE = 1024
+
+        /** Upper limit for the decoded photo (about 28 MB as a bitmap at 4:3). */
+        const val MAX_DECODE_SIDE = 3072
     }
 }

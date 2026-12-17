@@ -24,6 +24,8 @@ data class CleanupMedia(
     val addedSeconds: Long,
     val isVideo: Boolean,
     val folder: String,
+    /** For a duplicate: the name of the identical copy that is kept. Null for every other kind. */
+    val duplicateOf: String? = null,
 )
 
 /** Everything cleanup found. Items can be in more than one kind (a blurry screenshot, say). */
@@ -86,7 +88,9 @@ class SmartCleanup(private val context: Context) {
             sha256(item.uri)?.let { byHash.getOrPut(it) { ArrayList() } += item }
         }
         onProgress(Step.DUPLICATES, sameSize.size, sameSize.size)
-        return SmartCleanupLogic.duplicateExtras(byHash.values.toList(), { it.addedSeconds }, { it.name })
+        // Remember which copy each extra duplicates, so the review screen can say "same as IMG_0001.jpg".
+        return SmartCleanupLogic.duplicatePairs(byHash.values.toList(), { it.addedSeconds }, { it.name })
+            .map { (extra, kept) -> extra.copy(duplicateOf = kept.name) }
     }
 
     private suspend fun findBlurry(media: List<CleanupMedia>, onProgress: (Step, Int, Int) -> Unit): List<CleanupMedia> {
@@ -220,9 +224,14 @@ internal object SmartCleanupLogic {
      * choice is the same every time.
      */
     fun <T> duplicateExtras(groups: Collection<List<T>>, added: (T) -> Long, name: (T) -> String): List<T> =
+        duplicatePairs(groups, added, name).map { it.first }
+
+    /** Same choice as [duplicateExtras], but each extra comes with the copy that is kept (extra, kept). */
+    fun <T> duplicatePairs(groups: Collection<List<T>>, added: (T) -> Long, name: (T) -> String): List<Pair<T, T>> =
         groups.filter { it.size > 1 }.flatMap { group ->
             val keep = group.minWithOrNull(compareBy<T>({ added(it) }, { name(it).length }, { name(it) }))
-            group.filter { it !== keep }
+                ?: return@flatMap emptyList<Pair<T, T>>()
+            group.filter { it !== keep }.map { it to keep }
         }
 
     /**

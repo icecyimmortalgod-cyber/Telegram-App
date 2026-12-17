@@ -36,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -93,6 +94,13 @@ class TelegramRepository @Inject constructor(
     // ---- Reads -------------------------------------------------------------
 
     suspend fun findById(id: Long): TelegramFile? = dao.findById(id)
+
+    /**
+     * Like [findById], but also finds a file that is in the trash. Its Telegram message is kept for
+     * 30 days, so the viewer can still show it (the Trash screen previews files before restore/delete).
+     */
+    suspend fun findByIdOrTrashed(id: Long): TelegramFile? =
+        dao.findById(id) ?: withContext(Dispatchers.IO) { recycleBin.all().firstOrNull { it.file.id == id }?.file }
 
     suspend fun findByFileId(fileId: String): TelegramFile? = dao.findByFileId(fileId)
 
@@ -565,8 +573,21 @@ class TelegramRepository @Inject constructor(
      */
     suspend fun fetchForViewing(file: TelegramFile, onProgress: ((Int) -> Unit)? = null): String {
         file.localPath?.takeIf { isAvailable(it) }?.let { return it } // already saved to Downloads
-        val tdFileId = resolveTdFileId(file)
-        return withTdFileRef(tdFileId) {
+        // Try each way of finding the file in turn: a download TDLib refuses ("Can't download or
+        // generate the file") with one id may still work with the other.
+        val candidates = resolveTdFileCandidates(file)
+        for (tdFileId in candidates.dropLast(1)) {
+            try {
+                return downloadForViewing(file, tdFileId, onProgress)
+            } catch (_: TdError) {
+                // try the next id
+            }
+        }
+        return downloadForViewing(file, candidates.last(), onProgress)
+    }
+
+    private suspend fun downloadForViewing(file: TelegramFile, tdFileId: Int, onProgress: ((Int) -> Unit)?): String =
+        withTdFileRef(tdFileId) {
             val result = transport.downloadAndAwait(tdFileId, file.fileSize, onProgress)
             val path = result.local?.path
             if (result.local?.isDownloadingCompleted != true || path.isNullOrEmpty()) {
@@ -574,6 +595,89 @@ class TelegramRepository @Inject constructor(
             }
             path
         }
+
+    // ---- Viewer copy: auto-delete 60 seconds after the viewer closes ---------------------
+
+    private val viewedPrefs by lazy { context.getSharedPreferences(VIEWED_PREFS, Context.MODE_PRIVATE) }
+    private val discardJobs = ConcurrentHashMap<Long, Job>()
+    private val discardScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+
+    /**
+     * The viewer opened [fileId]: cancel any pending delete and remember the id, so the copy is
+     * still removed at the next app start if the app is killed before the timer ends.
+     */
+    fun markViewed(fileId: Long) {
+        discardJobs.remove(fileId)?.cancel()
+        updateViewed { it.add(fileId.toString()) }
+    }
+
+    /**
+     * The viewer closed: delete the downloaded copy after [delayMs] unless the same file is opened
+     * again first. Local copy only. This never deletes the Telegram message.
+     */
+    fun scheduleViewedCopyDiscard(fileId: Long, delayMs: Long = VIEWED_COPY_KEEP_MS) {
+        discardJobs.remove(fileId)?.cancel()
+        val job = discardScope.launch {
+            delay(delayMs)
+            val file = findByIdOrTrashed(fileId)
+            if (file == null || discardViewedCopy(file)) updateViewed { it.remove(fileId.toString()) }
+            coroutineContext[Job]?.let { discardJobs.remove(fileId, it) }
+        }
+        discardJobs[fileId] = job
+    }
+
+    /** At app start (after sign-in): removes copies whose timer never finished. Retries ones that failed offline. */
+    suspend fun sweepViewedCopies() {
+        val ids = viewedPrefs.getStringSet(VIEWED_KEY, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }
+        for (id in ids) {
+            if (discardJobs.containsKey(id)) continue
+            val file = findByIdOrTrashed(id)
+            if (file == null || discardViewedCopy(file)) updateViewed { it.remove(id.toString()) }
+        }
+    }
+
+    private fun updateViewed(change: (MutableSet<String>) -> Unit) = synchronized(viewedPrefs) {
+        val set = viewedPrefs.getStringSet(VIEWED_KEY, emptySet()).orEmpty().toMutableSet()
+        change(set)
+        viewedPrefs.edit().putStringSet(VIEWED_KEY, set).apply()
+    }
+
+    /**
+     * Deletes TDLib's local copy of [file]. Calls only TDLib's DeleteFile (local cache), never
+     * DeleteMessages. Skips a file that is being downloaded or streamed right now, and any path
+     * outside the app's own files folder. A copy saved to Downloads is not touched.
+     * Returns false if something could not be deleted yet (for example offline), so it is retried.
+     */
+    private suspend fun discardViewedCopy(file: TelegramFile): Boolean {
+        val root = try {
+            context.filesDir.canonicalPath + File.separator
+        } catch (_: Exception) {
+            return false
+        }
+        val ids = try {
+            resolveTdFileCandidates(file)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return false
+        }
+        var allDone = true
+        for (id in ids) {
+            if ((activeTdFileUsers[id]?.get() ?: 0) > 0) {
+                allDone = false
+                continue
+            }
+            try {
+                val path = transport.sendRequest(TdApi.GetFile(id)).local?.path
+                if (path.isNullOrEmpty() || !File(path).canonicalPath.startsWith(root)) continue
+                transport.sendRequest(TdApi.DeleteFile(id))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                allDone = false
+            }
+        }
+        return allDone
     }
 
     /**
@@ -1926,6 +2030,32 @@ class TelegramRepository @Inject constructor(
         throw TdError(-1, "Could not find ${file.fileName} on Telegram", UiText.of(R.string.error_download_not_found, file.fileName))
     }
 
+    /**
+     * Every TDLib file id that can reach [file]: the one from its message (current file reference)
+     * and the one from the stored remote id, without duplicates. Throws if neither can be found.
+     */
+    private suspend fun resolveTdFileCandidates(file: TelegramFile): List<Int> {
+        val ids = LinkedHashSet<Int>()
+        try {
+            ensureChat(file.channelId)
+            val msg = transport.sendRequest(TdApi.GetMessage(file.channelId, file.messageId))
+            mainFileOf(msg.content)?.let { ids.add(it.id) }
+        } catch (ignored: TdError) {
+            // use the stored remote id below
+        }
+        file.fileId?.let { remoteId ->
+            try {
+                ids.add(transport.sendRequest(TdApi.GetRemoteFile(remoteId, null)).id)
+            } catch (ignored: TdError) {
+                // reported below if nothing else was found
+            }
+        }
+        if (ids.isEmpty()) {
+            throw TdError(-1, "Could not find ${file.fileName} on Telegram", UiText.of(R.string.error_download_not_found, file.fileName))
+        }
+        return ids.toList()
+    }
+
     // ---- Previews ----------------------------------------------------------
 
     private val thumbnailCache = LruCache<String, String>(256)
@@ -2120,6 +2250,10 @@ class TelegramRepository @Inject constructor(
     }
 
     companion object {
+        /** How long the viewer's downloaded copy stays after the viewer closes. */
+        const val VIEWED_COPY_KEEP_MS = 60_000L
+        private const val VIEWED_PREFS = "viewed_previews"
+        private const val VIEWED_KEY = "ids"
         private const val SHARP_PHOTO_PX = 800
         private const val WIFI_PREVIEW_BYTES = 20L * 1024 * 1024
         private const val MOBILE_PREVIEW_BYTES = 3L * 1024 * 1024

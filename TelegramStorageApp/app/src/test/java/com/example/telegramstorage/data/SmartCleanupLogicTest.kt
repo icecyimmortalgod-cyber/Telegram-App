@@ -33,6 +33,16 @@ class SmartCleanupLogicTest {
     }
 
     @Test
+    fun eachExtraComesWithTheCopyThatIsKept() {
+        val original = media("IMG_1.jpg", added = 100)
+        val copy = media("IMG_1 (1).jpg", added = 200)
+        val another = media("IMG_1 copy.jpg", added = 300)
+        val pairs = SmartCleanupLogic.duplicatePairs(listOf(listOf(another, copy, original)), { it.added }, { it.name })
+        assertEquals(setOf(copy to original, another to original), pairs.toSet())
+        assertEquals(2, pairs.size)
+    }
+
+    @Test
     fun theOldestCopyOfADuplicateIsKept() {
         val original = media("IMG_1.jpg", added = 100)
         val copy = media("IMG_1 (1).jpg", added = 200)

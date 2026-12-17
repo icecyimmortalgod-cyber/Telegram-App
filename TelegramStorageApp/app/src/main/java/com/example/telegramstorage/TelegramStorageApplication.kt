@@ -29,6 +29,7 @@ class TelegramStorageApplication : Application() {
     @Inject lateinit var remoteLockAgent: Lazy<RemoteLockAgent>
     @Inject lateinit var authService: Lazy<AuthService>
     @Inject lateinit var linkShareManager: Lazy<LinkShareManager>
+    @Inject lateinit var repository: Lazy<com.example.telegramstorage.data.TelegramRepository>
     @Inject lateinit var appScope: CoroutineScope
     @Inject lateinit var uploadQueue: Lazy<com.example.telegramstorage.upload.UploadQueue>
 
@@ -77,6 +78,14 @@ class TelegramStorageApplication : Application() {
                     throw e
                 } catch (e: Exception) {
                     Log.w("TelegramStorageApp", "Could not look for shared files (${e.javaClass.simpleName})")
+                }
+                // Photo copies the viewer downloaded whose 60 s timer never finished (app was closed).
+                try {
+                    repository.get().sweepViewedCopies()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("TelegramStorageApp", "Viewer copy sweep failed (${e.javaClass.simpleName})")
                 }
             }
         }
