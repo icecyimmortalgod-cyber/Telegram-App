@@ -414,6 +414,16 @@
     <string name="cleanup_group_summary">%1$s (%2$s). %3$s</string>
     <string name="cleanup_group_empty">None found.</string>
     <string name="cleanup_group_button">Remove %1$s</string>
+    <string name="cleanup_group_review">Review files</string>
+    <string name="cleanup_review_selected">%1$d of %2$d selected (%3$s)</string>
+    <string name="cleanup_review_select_all">Select all</string>
+    <string name="cleanup_review_select_none">Select none</string>
+    <string name="cleanup_review_same_as">Same as %1$s (that copy is kept)</string>
+    <string name="cleanup_review_tap_hint">Tap a picture to look at it before you remove anything.</string>
+    <string name="cleanup_review_close">Close</string>
+    <string name="cleanup_review_cannot_open">This file cannot be shown here.</string>
+    <string name="cleanup_review_preview_cd">Preview of %1$s</string>
+    <string name="cleanup_review_checkbox_cd">Select %1$s</string>
     <string name="cleanup_confirm_title">Remove from this phone?</string>
     <string name="cleanup_confirm_message">%1$s (%2$s) will be removed from this phone. These files are not checked against Telegram, so make sure you do not need them.</string>
     <string name="cleanup_confirm_bin_note">They go to your phone\'s bin first, so you can restore them there for a while.</string>
@@ -499,6 +509,8 @@
     <string name="trash_forever_title">Delete forever?</string>
     <string name="trash_forever_message">%1$s will be removed from your Telegram channel and cannot be brought back. A copy already saved to Downloads is kept.</string>
     <string name="trash_empty_title">Empty the trash?</string>
+    <string name="trash_deleted_on">Deleted %1$s</string>
+    <string name="trash_preview_cd">Preview of %1$s. Tap to open.</string>
     <string name="trash_empty_message">%1$s will be removed from your Telegram channel and cannot be brought back.</string>
     <string name="storage_by_type">By type</string>
     <string name="storage_tidy_up">Tidy up</string>

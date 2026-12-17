@@ -1,8 +1,11 @@
 package com.example.telegramstorage.ui.trash
 
+import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.format.Formatter
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -11,14 +14,19 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.telegramstorage.R
+import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.TelegramRepository
+import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.data.TrashLogic
 import com.example.telegramstorage.release.RecycleBinItem
 import com.example.telegramstorage.ui.applySystemBarPadding
 import com.example.telegramstorage.ui.displayText
+import com.example.telegramstorage.ui.viewer.ViewerActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
+import java.text.DateFormat
+import java.util.Date
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +42,7 @@ import com.example.telegramstorage.ui.showFromTap
 class TrashActivity : AppCompatActivity() {
 
     @Inject lateinit var repository: TelegramRepository
+    @Inject lateinit var thumbnailLoader: ThumbnailLoader
 
     private lateinit var list: LinearLayout
 
@@ -86,11 +95,46 @@ class TrashActivity : AppCompatActivity() {
     }
 
     private fun row(item: RecycleBinItem): LinearLayout {
-        val pad = (8 * resources.displayMetrics.density).toInt()
+        val density = resources.displayMetrics.density
+        val pad = (8 * density).toInt()
         val days = TrashLogic.daysLeft(item.expiresAt, System.currentTimeMillis())
-        return LinearLayout(this).apply {
+        val deletedOn = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(item.trashedAt))
+
+        // Left: a picture of the file, so you can see what you are about to restore or delete. Tap to open it full screen.
+        val thumbSize = (72 * density).toInt()
+        val thumb = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            clipToOutline = true
+            background = GradientDrawable().apply {
+                cornerRadius = 12 * density
+                setColor(0x22808080)
+            }
+            contentDescription = getString(R.string.trash_preview_cd, item.file.fileName)
+        }
+        val canPreview = item.file.category == FileCategory.IMAGES || item.file.category == FileCategory.VIDEOS
+        if (canPreview) {
+            thumbnailLoader.mini(item.file)?.let { thumb.setImageBitmap(it) }
+            lifecycleScope.launch {
+                val sharp = try {
+                    thumbnailLoader.load(item.file, THUMB_PX)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                if (sharp != null) thumb.setImageBitmap(sharp)
+            }
+        }
+        fun open() {
+            if (canPreview) {
+                startActivity(Intent(this, ViewerActivity::class.java).putExtra("file_id", item.file.id))
+            }
+        }
+        thumb.setOnClickListener { open() }
+
+        val texts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, pad, 0, pad)
+            setOnClickListener { open() }
             addView(label(item.file.fileName, 16f, bold = true))
             addView(
                 label(
@@ -103,6 +147,19 @@ class TrashActivity : AppCompatActivity() {
                     secondary = true,
                 ),
             )
+            addView(label(getString(R.string.trash_deleted_on, deletedOn), 13f, secondary = true))
+        }
+
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(thumb, LinearLayout.LayoutParams(thumbSize, thumbSize))
+            addView(texts, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = pad * 2 })
+        }
+
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, pad, 0, pad)
+            addView(top)
             val buttons = LinearLayout(this@TrashActivity).apply { orientation = LinearLayout.HORIZONTAL }
             buttons.addView(
                 MaterialButton(this@TrashActivity).apply {
@@ -177,6 +234,11 @@ class TrashActivity : AppCompatActivity() {
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    private companion object {
+        /** Longest side of a row picture, in pixels (shown at 72 dp). */
+        const val THUMB_PX = 256
+    }
 
     override fun onSupportNavigateUp(): Boolean {
         finish()

@@ -94,6 +94,13 @@ class TelegramRepository @Inject constructor(
 
     suspend fun findById(id: Long): TelegramFile? = dao.findById(id)
 
+    /**
+     * Like [findById], but also finds a file that is in the trash. Its Telegram message is kept for
+     * 30 days, so the viewer can still show it (the Trash screen previews files before restore/delete).
+     */
+    suspend fun findByIdOrTrashed(id: Long): TelegramFile? =
+        dao.findById(id) ?: withContext(Dispatchers.IO) { recycleBin.all().firstOrNull { it.file.id == id }?.file }
+
     suspend fun findByFileId(fileId: String): TelegramFile? = dao.findByFileId(fileId)
 
     suspend fun insert(file: TelegramFile): Long = dao.insert(file)

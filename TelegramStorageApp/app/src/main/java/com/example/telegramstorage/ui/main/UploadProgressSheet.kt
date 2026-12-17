@@ -165,15 +165,11 @@ class UploadProgressSheet : BottomSheetDialogFragment() {
             entries += UploadsAdapter.Entry.Header(titleText, if (action != null) getString(actionLabel) else null, action)
             rows.forEach { entries += UploadsAdapter.Entry.FileRow(it, detailOf(it), percentOf(it)) }
         }
-        section(getString(R.string.upload_section_uploading), model.uploading)
-        val waitingTitle = if (model.waiting.size > MAX_WAITING_ROWS) {
-            "${getString(R.string.upload_section_queue)} (${model.waiting.size})"
-        } else {
-            getString(R.string.upload_section_queue)
-        }
-        section(waitingTitle, model.waiting.take(MAX_WAITING_ROWS))
-        section(getString(R.string.upload_section_failed), model.failed, UploadsAdapter.Action.RETRY, R.string.banner_retry)
-        section(getString(R.string.upload_section_done), model.done, UploadsAdapter.Action.CLEAR, R.string.upload_clear)
+        // Every section says how many files it holds, so it is clear what is done, what is still to go and what failed.
+        section("${getString(R.string.upload_section_uploading)} (${model.uploading.size})", model.uploading)
+        section("${getString(R.string.upload_section_queue)} (${model.waiting.size})", model.waiting.take(MAX_WAITING_ROWS))
+        section("${getString(R.string.upload_section_failed)} (${model.failed.size})", model.failed, UploadsAdapter.Action.RETRY, R.string.banner_retry)
+        section("${getString(R.string.upload_section_done)} (${model.done.size})", model.done, UploadsAdapter.Action.CLEAR, R.string.upload_clear)
         adapter.submitList(entries)
     }
 
