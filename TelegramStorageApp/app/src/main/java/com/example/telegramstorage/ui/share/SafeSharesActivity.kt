@@ -58,7 +58,10 @@ class SafeSharesActivity : AppCompatActivity() {
         super.onResume()
         render()
         // Finds shares made before a reinstall; [change] redraws the list afterwards.
-        change { links.recover() }
+        change {
+            links.recover()
+            links.deleteExpired() // an expired channel is deleted as soon as this screen opens
+        }
     }
 
     private fun render() {
