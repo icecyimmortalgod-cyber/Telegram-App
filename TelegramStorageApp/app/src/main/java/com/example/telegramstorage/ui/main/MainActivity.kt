@@ -655,7 +655,7 @@ class MainActivity : AppCompatActivity() {
             categories.map { it to (state.bytes[it] ?: 0L) },
             categories.map { it.label(resources) },
         )
-        binding.dustCard.visibility = if (state.totalBytes > 0L) View.VISIBLE else View.GONE
+        binding.dustCard.visibility = View.GONE // dust review turned off: it could lead to deleting old photos by accident
         binding.dustTitle.text = getString(R.string.home_dust_title, months)
         binding.dustBar.fraction = state.dustFraction
         binding.dustBytes.text = Formatter.formatShortFileSize(this, state.dustBytes.coerceAtLeast(0L))
