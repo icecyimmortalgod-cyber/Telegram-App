@@ -79,9 +79,9 @@ class MoveToPrivateWorker(context: Context, params: WorkerParameters) : Coroutin
         return Result.success(workDataOf(KEY_DONE to done, KEY_FAILED to failed, KEY_REASON to reason))
     }
 
-    private suspend fun publish(index: Int, total: Int, failed: Int, percent: Int) {
+    private fun publish(index: Int, total: Int, failed: Int, percent: Int) {
         setProgressAsync(workDataOf(KEY_INDEX to index, KEY_TOTAL to total, KEY_FAILED to failed, KEY_PERCENT to percent))
-        setForeground(info(applicationContext, id, index, total, failed, percent))
+        setForegroundAsync(info(applicationContext, id, index, total, failed, percent))
     }
 
     /** Read side of the progress data, for the screen. */
