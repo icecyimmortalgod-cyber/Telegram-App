@@ -26,6 +26,7 @@ import com.example.telegramstorage.R
 import com.example.telegramstorage.api.AuthService
 import com.example.telegramstorage.api.AuthState
 import com.example.telegramstorage.backup.AutoBackup
+import com.example.telegramstorage.backup.PrivateFolders
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.PendingUpload
 import com.example.telegramstorage.data.TelegramRepository
@@ -183,6 +184,8 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         // Private files are not counted anywhere: no home card, no backup totals.
                         UploadTracker.saved(item.id)
                         RemoveAfterUpload.onUploaded(ctx, item.uri) // only armed files; the user is asked later
+                        // Private-folder files: delete the phone copy now that Telegram confirmed the send.
+                        if (item.source == PendingUpload.SOURCE_FOLDER) PrivateFolders.deleteAfterUpload(ctx, item.uri)
                     } else if (succeeded) {
                         UploadTracker.saved(item.id)
                         savedInRun.incrementAndGet()
@@ -192,6 +195,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         }
                     } else {
                         UploadTracker.drop(item.id)
+                        if (item.privateTarget == 1 && item.source == PendingUpload.SOURCE_FOLDER) PrivateFolders.cancelDeletion(ctx, item.uri)
                     }
                     notifyOverall(ctx)
                 },
