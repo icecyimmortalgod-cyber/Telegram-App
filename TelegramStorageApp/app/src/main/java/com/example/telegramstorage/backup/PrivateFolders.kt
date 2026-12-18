@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.PendingUpload
+import com.example.telegramstorage.scan.FrameScan
 import com.example.telegramstorage.scan.ScanReviewStore
 import com.example.telegramstorage.upload.UploadQueue
 
@@ -116,6 +117,36 @@ object PrivateFolders {
             )
             p.edit().putLong(watermarkKey(tree), FolderBackupLogic.nextWatermark(watermark, chosen)).apply()
         }
+    }
+
+    /**
+     * Runs the frame scan over the waiting videos. Clearly private ones are queued for the Private
+     * channel; everything else (not clearly private, unreadable, scan error) stays on the waiting list.
+     * Does nothing until a [FrameScan.scorer] is installed. Returns how many went to Private.
+     */
+    suspend fun autoRoute(ctx: Context, queue: UploadQueue): Int {
+        if (FrameScan.scorer == null) return 0
+        val app = ctx.applicationContext
+        val uris = ScanReviewStore.takeAll(app)
+        val keep = ArrayList<String>()
+        var routed = 0
+        for ((i, text) in uris.withIndex()) {
+            try {
+                if (FrameScan.scan(app, Uri.parse(text)) == true) {
+                    queue.enqueue(Uri.parse(text), FileCategory.VIDEOS, PendingUpload.SOURCE_FOLDER, toPrivate = true)
+                    routed++
+                } else {
+                    keep += text
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                ScanReviewStore.addAll(app, keep + uris.drop(i)) // the one being handled included: nothing is lost
+                throw e
+            } catch (e: Exception) {
+                keep += text
+            }
+        }
+        ScanReviewStore.addAll(app, keep)
+        return routed
     }
 
     /** The user chose for every waiting video at once. Returns how many were routed. */

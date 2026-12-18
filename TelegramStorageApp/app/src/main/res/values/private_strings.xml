@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="move_private_action">Move to Private</string>
+    <string name="move_private_title">Move to Private?</string>
+    <string name="move_private_message">This file is sent to your Private channel in Telegram. Once Telegram confirms it, the normal copy is deleted from the app and from its channel, and it can no longer be opened in this app. Keep your own copy of anything you cannot lose.</string>
+    <string name="move_private_confirm">Move</string>
+    <string name="move_private_done">Moved to Private</string>
+    <string name="remove_phone_option">Remove from phone after upload</string>
+    <string name="remove_phone_unsupported">Needs Android 11 or newer</string>
+    <string name="remove_phone_title">Remove from this phone?</string>
+    <plurals name="remove_phone_message">
+        <item quantity="one">%1$d private file was uploaded. Remove the copy on this phone? Android will ask you to confirm.</item>
+        <item quantity="other">%1$d private files were uploaded. Remove the copies on this phone? Android will ask you to confirm.</item>
+    </plurals>
+    <string name="remove_phone_keep">Keep them</string>
+    <string name="remove_phone_confirm">Remove</string>
+    <string name="move_vault_action">Move to Vault</string>
+    <string name="move_vault_done">Moved to Vault</string>
+    <string name="move_vault_delete_failed">Saved in the Vault, but the normal copy could not be deleted: %1$s. Move it to the trash yourself.</string>
+</resources>

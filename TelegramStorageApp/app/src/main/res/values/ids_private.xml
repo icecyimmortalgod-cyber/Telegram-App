@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Detail screen "more" menu: added in code so the Home row menu does not show it. -->
+    <item name="action_move_private" type="id" />
+    <item name="action_move_vault" type="id" />
+</resources>

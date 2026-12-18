@@ -182,6 +182,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     if (succeeded && item.privateTarget == 1) {
                         // Private files are not counted anywhere: no home card, no backup totals.
                         UploadTracker.saved(item.id)
+                        RemoveAfterUpload.onUploaded(ctx, item.uri) // only armed files; the user is asked later
                     } else if (succeeded) {
                         UploadTracker.saved(item.id)
                         savedInRun.incrementAndGet()

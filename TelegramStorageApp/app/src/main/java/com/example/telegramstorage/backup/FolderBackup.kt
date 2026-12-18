@@ -150,6 +150,7 @@ object FolderBackup {
         var count = 0
         // Private folders are scanned separately: their videos wait for the user and never enter the normal queue.
         PrivateFolders.scan(app)
+        PrivateFolders.autoRoute(app, queue) // frame scan: clearly private videos go to Private, the rest keep waiting
         for (tree in folders(app)) {
             val p = prefs(app)
             val watermark = p.getLong(watermarkKey(tree), 0L)

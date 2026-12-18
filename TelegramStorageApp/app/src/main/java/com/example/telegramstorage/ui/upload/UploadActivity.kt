@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import com.example.telegramstorage.upload.RemoveAfterUpload
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -171,6 +172,9 @@ class UploadActivity : AppCompatActivity() {
         binding.privateSwitch.setOnPrivateChangedListener { on ->
             if (on) binding.vaultProtectSwitch.isProtectChecked = false
             applyPrivateScreenFlag(on)
+            // The option only exists while Private is on, and only where Android lets the app ask to delete.
+            binding.removeAfterCheck.visibility = if (on && RemoveAfterUpload.isSupported()) View.VISIBLE else View.GONE
+            if (!on) binding.removeAfterCheck.isChecked = false
         }
         binding.vaultProtectSwitch.setOnProtectChangedListener { on ->
             if (on) binding.privateSwitch.isPrivateChecked = false
@@ -316,6 +320,8 @@ class UploadActivity : AppCompatActivity() {
         binding.uploadProgress.isIndeterminate = true
         showStatus(getString(R.string.uploading))
         if (binding.privateSwitch.isPrivateChecked) {
+            val picked = ui.items.map { it.first }
+            if (binding.removeAfterCheck.isChecked) RemoveAfterUpload.arm(this, picked) else RemoveAfterUpload.disarm(this, picked)
             viewModel.uploadAll(ui.items, shared = ui.fromShare, toPrivate = true)
             return
         }

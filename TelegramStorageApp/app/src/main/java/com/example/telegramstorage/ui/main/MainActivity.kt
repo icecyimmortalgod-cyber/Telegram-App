@@ -76,6 +76,7 @@ import com.example.telegramstorage.ui.showFromTap
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    private val removeFromPhonePrompt = com.example.telegramstorage.ui.upload.RemoveFromPhonePrompt(this)
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: CategoryViewModel by viewModels()
@@ -555,6 +556,7 @@ class MainActivity : AppCompatActivity() {
         renderUploadUi()
         homeCardViewModel.refresh() // Wi-Fi only, the dust time and the date may have changed
         home.refresh() // the dust time may have changed, so the dust numbers are rebuilt
+        removeFromPhonePrompt.check() // private uploads the user asked to remove from the phone
     }
 
     /** The card's Review button: that category's file list with the Dusty filter on, on the category with the most dust. */

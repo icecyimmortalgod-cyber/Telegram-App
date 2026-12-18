@@ -80,7 +80,9 @@ Files marked Private (upload-screen switch, or videos chosen from a private fold
 - Anyone who is signed in to the Telegram account can open the channel. It is **not encrypted** (unlike the Vault). Use a separate storage account with Two-Step Verification, a Telegram passcode, and review active sessions.
 - Loss of the channel loses the files: the app cannot list, find, restore or delete them.
 - After a reinstall the ledger is gone, so the same videos may be sent again (a channel with the same title is reused if the account is an admin there).
-- Originals stay in the phone's Gallery unless "remove from phone after upload" is added (not built yet).
+- Originals stay in the phone's Gallery unless "remove from phone after upload" is ticked on the upload screen (Android 11+, media-store files only). Even then, deleted originals can remain recoverable on flash storage, and the app asks for a system confirmation first. The URIs waiting for that confirmation are in app-private preferences (`remove_after_upload`).
+- **Move to Private** (file screen): a file the app lists is downloaded, sent to the Private channel, then deleted from its normal channel and the list (no trash). A copy may remain in TDLib's preview cache until "Clear preview cache". Its original name is kept on the Private copy so it can be found in Telegram.
+- **Frame scan:** the on-device scorer (not chosen yet) can only route a video to Private or leave it waiting. It never routes to a normal channel.
 - While a private upload is queued, its URI is in `pending_uploads` (encrypted database, removed when the upload finishes). Videos waiting for a choice from a private folder are listed by URI in app-private preferences (`private_review`) until resolved.
 
 **Rules for new code:** log nothing about private files; never add a `FileCategory` for them; never insert a `telegram_files` row for them.

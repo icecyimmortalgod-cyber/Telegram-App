@@ -1174,33 +1174,69 @@ class TelegramRepository @Inject constructor(
             val (cacheFile, _) = copyToCache(fileUri, pickedName)
             try {
                 onPrepared?.invoke()
-                val channelId = getOrCreatePrivateChannelId()
-                ensureChat(channelId)
-                val size = cacheFile.length()
-                val meta = if (UploadFormat.asMedia(context) && mime in VIDEO_MIMES) videoMeta(cacheFile) else null
-                val content: TdApi.InputMessageContent = if (meta != null) {
-                    TdApi.InputMessageVideo().also { m ->
-                        m.video = localFile(cacheFile)
-                        m.addedStickerFileIds = IntArray(0)
-                        m.duration = meta.durationSec
-                        m.width = meta.width
-                        m.height = meta.height
-                        m.supportsStreaming = true
-                        m.caption = formattedText("")
-                    }
-                } else {
-                    TdApi.InputMessageDocument().also {
-                        it.document = localFile(cacheFile)
-                        it.disableContentTypeDetection = true
-                        it.caption = formattedText("")
-                    }
-                }
-                sendAndWait(channelId, content, size, onProgress)
+                sendFileToPrivateChannel(cacheFile, mime, onProgress)
                 ledger.insert(PrivateSentEntry(identity, System.currentTimeMillis()))
                 true
             } finally {
                 cacheFile.parentFile?.deleteRecursively()
             }
+        }
+    }
+
+    /** Sends [cacheFile] to the Private channel with no caption and no thumbnail. Waits for Telegram to confirm. */
+    private suspend fun sendFileToPrivateChannel(cacheFile: File, mime: String, onProgress: ((Int) -> Unit)?) {
+        val channelId = getOrCreatePrivateChannelId()
+        ensureChat(channelId)
+        val size = cacheFile.length()
+        val meta = if (UploadFormat.asMedia(context) && mime in VIDEO_MIMES) videoMeta(cacheFile) else null
+        val content: TdApi.InputMessageContent = if (meta != null) {
+            TdApi.InputMessageVideo().also { m ->
+                m.video = localFile(cacheFile)
+                m.addedStickerFileIds = IntArray(0)
+                m.duration = meta.durationSec
+                m.width = meta.width
+                m.height = meta.height
+                m.supportsStreaming = true
+                m.caption = formattedText("")
+            }
+        } else {
+            TdApi.InputMessageDocument().also {
+                it.document = localFile(cacheFile)
+                it.disableContentTypeDetection = true
+                it.caption = formattedText("")
+            }
+        }
+        sendAndWait(channelId, content, size, onProgress)
+    }
+
+    /**
+     * Move a file the app lists into the Private channel: download it, send it, and only after Telegram
+     * confirms the send, delete the normal copy (Telegram message and list row, no trash). The ledger row
+     * is written before the delete, so if the delete fails (offline, no rights) a retry skips the upload
+     * and just finishes the delete. The file never exists only in a half-moved state: it is in the list
+     * until the Private copy is confirmed.
+     */
+    suspend fun moveToPrivate(file: TelegramFile, onProgress: ((Int) -> Unit)? = null) {
+        requireUploadAllowed()
+        if (isPrivateChannel(file.channelId)) return // already private; the list never holds these rows
+        val ledger = database.privateSentLedgerDao()
+        val identity = PrivateIdentity.hash("library:${file.channelId}:${file.messageId}", file.fileSize, 0L)
+        withHashLock(identity) {
+            if (ledger.count(identity) == 0) {
+                val source = File(fetchForViewing(file, onProgress))
+                val dir = File(context.cacheDir, "uploads/${UUID.randomUUID()}").apply { mkdirs() }
+                try {
+                    val copy = File(dir, FileNames.sanitize(file.fileName))
+                    withContext(Dispatchers.IO) {
+                        source.inputStream().use { src -> copy.outputStream().use { dst -> copyWithCancellation(src, dst) } }
+                    }
+                    sendFileToPrivateChannel(copy, file.mimeType, onProgress)
+                    ledger.insert(PrivateSentEntry(identity, System.currentTimeMillis()))
+                } finally {
+                    dir.deleteRecursively()
+                }
+            }
+            deleteFiles(listOf(file))
         }
     }
 
