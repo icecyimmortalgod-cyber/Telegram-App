@@ -40,3 +40,41 @@ class SourceCaptionTest {
         assertNull(parseSource("Source:    "))
     }
 }
+
+class SourceTagNameTest {
+    @Test fun whatsappFileNames() {
+        assertEquals("WhatsApp", SourceTag.fromFileName("IMG-20260101-WA0007.jpg"))
+        assertEquals("WhatsApp", SourceTag.fromFileName("WhatsApp Image 2026-01-01 at 10.00.00.jpeg"))
+    }
+    @Test fun cameraFileNames() {
+        assertEquals("Camera", SourceTag.fromFileName("IMG_20260101_101010.jpg"))
+        assertEquals("Camera", SourceTag.fromFileName("PXL_20260101_101010123.mp4"))
+        assertEquals("Camera", SourceTag.fromFileName("DSC01234.JPG"))
+    }
+    @Test fun screenshotAndRecordingNames() {
+        assertEquals("Screenshots", SourceTag.fromFileName("Screenshot_20260101-101010.png"))
+        assertEquals("Recordings", SourceTag.fromFileName("Screen_Recording_20260101.mp4"))
+    }
+    @Test fun plainNamesGiveNull() {
+        assertNull(SourceTag.fromFileName("holiday.jpg"))
+        assertNull(SourceTag.fromFileName(null))
+    }
+    @Test fun folderBeatsWeakCameraNameHint() {
+        assertEquals("My scans", SourceTag.resolve("Pictures/my_scans", "IMG_2026.jpg"))
+    }
+}
+
+class SourceCaptionRewriteTest {
+    @Test fun addsTheLineBeforeTheHash() {
+        assertEquals("a.jpg\nTaken: x\nSource: Camera\nSHA-256: ab", SourceTag.captionWithSource("a.jpg\nTaken: x\nSHA-256: ab", "Camera"))
+    }
+    @Test fun replacesAnOldLine() {
+        assertEquals("Source: Snapchat\nSHA-256: ab", SourceTag.captionWithSource("Source: Camera\nSHA-256: ab", "Snapchat"))
+    }
+    @Test fun removesTheLine() {
+        assertEquals("SHA-256: ab", SourceTag.captionWithSource("Source: Camera\nSHA-256: ab", null))
+    }
+    @Test fun appendsWhenThereIsNoHash() {
+        assertEquals("Source: Camera", SourceTag.captionWithSource(null, "Camera"))
+    }
+}

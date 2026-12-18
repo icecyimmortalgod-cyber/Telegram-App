@@ -214,6 +214,11 @@
             android:parentActivityName=".ui.storage.SmartCleanupActivity" />
 
         <activity
+            android:name=".ui.storage.SourcesActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:parentActivityName=".ui.storage.StorageActivity" />
+        <activity
             android:name=".ui.storage.BackupHealthActivity"
             android:exported="false"
             android:theme="@style/AppTheme"

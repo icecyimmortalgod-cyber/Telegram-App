@@ -117,6 +117,9 @@ class StorageActivity : AppCompatActivity() {
         setupBottomNav(binding.bottomBar, Tab.STORAGE)
         showNavUpload(binding.bottomBar)
 
+        binding.sourcesButton.setOnClickListener {
+            startActivity(Intent(this, SourcesActivity::class.java))
+        }
         binding.backupHealthButton.setOnClickListener {
             startActivity(Intent(this, BackupHealthActivity::class.java))
         }
@@ -229,8 +232,31 @@ class StorageActivity : AppCompatActivity() {
 
     private fun itemsText(count: Int) = resources.getQuantityString(R.plurals.free_up_items, count, count)
 
+    /** With several sources among the removable files, first asks which one to clear (or all of them). */
     private fun confirmFreeUp() {
-        val result = freeUp.takeIf { !it.isEmpty } ?: return
+        val all = freeUp.takeIf { !it.isEmpty } ?: return
+        val sources = all.sources()
+        if (sources.size < 2) {
+            confirmFreeUp(all)
+            return
+        }
+        val labels = listOf(getString(R.string.free_up_all_sources, itemsText(all.items.size), Formatter.formatShortFileSize(this, all.bytes))) +
+            sources.map {
+                getString(
+                    R.string.free_up_one_source,
+                    it.tag ?: getString(R.string.source_untagged), itemsText(it.count), Formatter.formatShortFileSize(this, it.bytes),
+                )
+            }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.free_up_choose_source)
+            .setItems(labels.toTypedArray()) { _, which ->
+                confirmFreeUp(if (which == 0) all else all.only(sources[which - 1].tag))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .showFromTap()
+    }
+
+    private fun confirmFreeUp(result: FreeUpResult) {
         val size = Formatter.formatShortFileSize(this, result.bytes)
         var message = getString(R.string.free_up_confirm_message, itemsText(result.items.size), size)
         if (Build.VERSION.SDK_INT >= 30) message += "\n\n" + getString(R.string.free_up_confirm_bin_note)

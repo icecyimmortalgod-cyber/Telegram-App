@@ -40,6 +40,27 @@ class FolderBackupLogicTest {
         assertEquals(3, FolderBackupLogic.select(list, 0, now, limit = 3).size)
     }
 
+    @Test fun configFiltersByType() {
+        val list = listOf(
+            e("p", name = "p.jpg", mime = "image/jpeg", lm = 1),
+            e("v", name = "v.mp4", mime = "video/mp4", lm = 2),
+            e("d", name = "d.pdf", mime = "application/pdf", lm = 3),
+        )
+        val noVideos = FolderConfig(photos = true, videos = false, other = true)
+        assertEquals(listOf("p", "d"), FolderBackupLogic.select(list, 0, now, config = noVideos).map { it.docId })
+        assertEquals(listOf("v"), FolderBackupLogic.select(list, 0, now, config = FolderConfig(false, true, false)).map { it.docId })
+    }
+
+    @Test fun configRoundTrips() {
+        val c = FolderConfig(photos = false, videos = true, other = false)
+        assertEquals(c, FolderConfig.decode(c.encode()))
+        assertEquals(FolderConfig(), FolderConfig.decode(null))
+    }
+
+    @Test fun octetStreamFallsBackToTheExtension() {
+        assertEquals(com.example.telegramstorage.data.FileCategory.IMAGES, FolderBackupLogic.categoryOf(e("a", name = "x.png", mime = "application/octet-stream")))
+    }
+
     @Test fun watermarkMovesToTheNewestQueuedFileAndNeverBack() {
         assertEquals(300L, FolderBackupLogic.nextWatermark(100, listOf(e("a", lm = 200), e("b", lm = 300))))
         assertEquals(100L, FolderBackupLogic.nextWatermark(100, emptyList()))

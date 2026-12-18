@@ -17,11 +17,26 @@ import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 
 /** A photo or video on this phone. */
-data class LocalMedia(val uri: Uri, val name: String, val size: Long, val modified: Long = 0L)
+data class LocalMedia(val uri: Uri, val name: String, val size: Long, val modified: Long = 0L, val folder: String? = null) {
+    /** Where it came from on the phone ("Camera", "Screenshots"...), or null if the folder and name say nothing. */
+    val source: String? get() = SourceTag.resolve(folder, name)
+}
+
+/** One group of removable phone copies that share a source; [tag] null = no recognisable source. */
+data class FreeUpSource(val tag: String?, val count: Int, val bytes: Long)
 
 /** Phone copies that are safely in Telegram and can be removed, plus the space they take. */
 data class FreeUpResult(val items: List<LocalMedia>, val bytes: Long) {
     val isEmpty: Boolean get() = items.isEmpty()
+
+    /** The removable files grouped by source, largest first. */
+    fun sources(): List<FreeUpSource> = FreeUpSpaceLogic.bySource(items, { it.source }, { it.size })
+
+    /** Only the files from [tag] (null = those with no recognisable source). */
+    fun only(tag: String?): FreeUpResult {
+        val kept = items.filter { it.source.equals(tag, ignoreCase = true) }
+        return FreeUpResult(kept, kept.sumOf { it.size.coerceAtLeast(0L) })
+    }
 
     companion object {
         val EMPTY = FreeUpResult(emptyList(), 0L)
@@ -114,11 +129,15 @@ class FreeUpSpace(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
         )
+        // The folder: a relative path on Android 10+, the full file path (cut to its folder below) before that.
+        @Suppress("DEPRECATION")
+        val folderColumn = if (Build.VERSION.SDK_INT >= 29) MediaStore.MediaColumns.RELATIVE_PATH else MediaStore.MediaColumns.DATA
         val projection = arrayOf(
             MediaStore.MediaColumns._ID,
             MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.SIZE,
             MediaStore.MediaColumns.DATE_MODIFIED,
+            folderColumn,
         )
         // Files still being written (e.g. a video recording) are never offered.
         val selection = if (Build.VERSION.SDK_INT >= 29) "${MediaStore.MediaColumns.IS_PENDING} = 0" else null
@@ -129,9 +148,14 @@ class FreeUpSpace(
                     val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
                     val sizeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
                     val modCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+                    val folderCol = c.getColumnIndex(projection[4])
                     while (c.moveToNext()) {
                         val name = c.getString(nameCol) ?: continue
-                        out += LocalMedia(ContentUris.withAppendedId(base, c.getLong(idCol)), name, c.getLong(sizeCol), c.getLong(modCol))
+                        val raw = if (folderCol >= 0) c.getString(folderCol) else null
+                        val folder = if (Build.VERSION.SDK_INT >= 29) raw else raw?.substringBeforeLast('/', "")
+                        out += LocalMedia(
+                            ContentUris.withAppendedId(base, c.getLong(idCol)), name, c.getLong(sizeCol), c.getLong(modCol), folder,
+                        )
                     }
                 }
             }
@@ -167,6 +191,12 @@ internal object FreeUpSpaceLogic {
     /** Phone files worth hashing: non-empty and named like a file that is in Telegram. */
     fun <T> candidates(local: List<T>, uploadedNames: Set<String>, name: (T) -> String, size: (T) -> Long): List<T> =
         local.filter { size(it) > 0 && name(it) in uploadedNames }
+
+    /** Groups [items] by [source] (case-insensitive), largest first; the group without a source goes last. */
+    fun <T> bySource(items: List<T>, source: (T) -> String?, size: (T) -> Long): List<FreeUpSource> =
+        items.groupBy { source(it)?.lowercase() }.values.map { group ->
+            FreeUpSource(source(group.first()), group.size, group.sumOf { size(it).coerceAtLeast(0L) })
+        }.sortedWith(compareBy<FreeUpSource>({ it.tag == null }, { -it.bytes }))
 
     /** Only phone files whose hash is confirmed safe in Telegram. */
     fun <T> safeItems(byHash: Map<String, List<T>>, safeHashes: Set<String>): List<T> =

@@ -48,15 +48,59 @@ object FolderBackup {
     fun folders(ctx: Context): List<Uri> =
         prefs(ctx).getStringSet(KEY_TREES, emptySet()).orEmpty().sorted().map(Uri::parse)
 
-    /** Remembers [tree] (the result of the folder picker) and starts a first run. Returns false if it was already there. */
-    fun add(ctx: Context, tree: Uri): Boolean {
+    private fun configKey(tree: Uri) = "cfg_" + tree.toString().hashCode()
+    private fun statsKey(tree: Uri) = "stat_" + tree.toString().hashCode()
+
+    fun config(ctx: Context, tree: Uri): FolderConfig = FolderConfig.decode(prefs(ctx).getString(configKey(tree), null))
+
+    /** Changes what a folder includes. A wider choice (say videos switched on) re-reads the whole folder; repeats are skipped by content. */
+    fun setConfig(ctx: Context, tree: Uri, config: FolderConfig) {
+        val app = ctx.applicationContext
+        prefs(app).edit().putString(configKey(tree), config.encode()).remove(watermarkKey(tree)).apply()
+        runNow(app)
+    }
+
+    /** Last results of every picked folder, for the backup report. */
+    fun report(ctx: Context): List<Triple<Uri, FolderConfig, FolderStats?>> = folders(ctx).map { tree ->
+        val p = prefs(ctx)
+        val stats = p.getLong(statsKey(tree) + "_at", 0L).takeIf { it > 0L }?.let {
+            FolderStats(
+                lastRunAt = it,
+                found = p.getInt(statsKey(tree) + "_found", 0),
+                queuedLast = p.getInt(statsKey(tree) + "_last", 0),
+                queuedTotal = p.getInt(statsKey(tree) + "_total", 0),
+                error = p.getString(statsKey(tree) + "_err", null),
+            )
+        }
+        Triple(tree, config(ctx, tree), stats)
+    }
+
+    private fun saveStats(ctx: Context, tree: Uri, found: Int, queued: Int, error: String?) {
+        val p = prefs(ctx)
+        val key = statsKey(tree)
+        p.edit()
+            .putLong(key + "_at", System.currentTimeMillis())
+            .putInt(key + "_found", found)
+            .putInt(key + "_last", queued)
+            .putInt(key + "_total", p.getInt(key + "_total", 0) + queued)
+            .also { if (error == null) it.remove(key + "_err") else it.putString(key + "_err", error) }
+            .apply()
+    }
+
+    /**
+     * Remembers [tree] (the result of the folder picker) and starts a first run. Returns false if it was already there.
+     * With [includeExisting] false only files added from now on are backed up.
+     */
+    fun add(ctx: Context, tree: Uri, config: FolderConfig = FolderConfig(), includeExisting: Boolean = true): Boolean {
         val app = ctx.applicationContext
         runCatching {
             app.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }.onFailure { Log.w(TAG, "Could not keep access to the folder (${it.javaClass.simpleName})"); return false }
         val current = prefs(app).getStringSet(KEY_TREES, emptySet()).orEmpty()
         if (tree.toString() in current) return false
-        prefs(app).edit().putStringSet(KEY_TREES, current + tree.toString()).remove(watermarkKey(tree)).apply()
+        val edit = prefs(app).edit().putStringSet(KEY_TREES, current + tree.toString()).putString(configKey(tree), config.encode())
+        if (includeExisting) edit.remove(watermarkKey(tree)) else edit.putLong(watermarkKey(tree), System.currentTimeMillis())
+        edit.apply()
         schedule(app)
         runNow(app)
         return true
@@ -65,7 +109,8 @@ object FolderBackup {
     fun remove(ctx: Context, tree: Uri) {
         val app = ctx.applicationContext
         val rest = prefs(app).getStringSet(KEY_TREES, emptySet()).orEmpty() - tree.toString()
-        prefs(app).edit().putStringSet(KEY_TREES, rest).remove(watermarkKey(tree)).apply()
+        prefs(app).edit().putStringSet(KEY_TREES, rest).remove(watermarkKey(tree)).remove(configKey(tree))
+            .remove(statsKey(tree) + "_at").remove(statsKey(tree) + "_err").apply()
         runCatching { app.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         if (rest.isEmpty()) WorkManager.getInstance(app).cancelUniqueWork(PERIODIC_WORK)
     }
@@ -111,9 +156,10 @@ object FolderBackup {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Could not read a folder (${e.javaClass.simpleName})")
+                saveStats(app, tree, 0, 0, "Could not read the folder")
                 continue
             }
-            val chosen = FolderBackupLogic.select(entries, watermark, System.currentTimeMillis())
+            val chosen = FolderBackupLogic.select(entries, watermark, System.currentTimeMillis(), config = config(app, tree))
             val queued = ArrayList<FolderEntry>()
             for (entry in chosen) {
                 try {
@@ -128,15 +174,13 @@ object FolderBackup {
                 }
             }
             p.edit().putLong(watermarkKey(tree), FolderBackupLogic.nextWatermark(watermark, queued)).apply()
+            saveStats(app, tree, entries.size, queued.size, if (queued.size < chosen.size) "Some files could not be queued" else null)
             count += queued.size
         }
         count
     }
 
-    private fun categoryOf(e: FolderEntry): FileCategory {
-        val byMime = FileCategory.fromMimeType(e.mime)
-        return if (byMime == FileCategory.OTHER || e.mime == "application/octet-stream") FileCategory.fromExtension(e.name) else byMime
-    }
+    private fun categoryOf(e: FolderEntry): FileCategory = FolderBackupLogic.categoryOf(e)
 
     /** Every file under [tree], walking sub-folders. */
     private fun list(ctx: Context, tree: Uri): List<FolderEntry> {

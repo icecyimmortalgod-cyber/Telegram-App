@@ -36,4 +36,15 @@ class FreeUpSpaceLogicTest {
         val safe = FreeUpSpaceLogic.safeItems(mapOf("aaa" to listOf(Media("IMG_1.jpg", 10))), emptySet())
         assertEquals(emptyList<Media>(), safe)
     }
+
+    @Test
+    fun removableFilesAreGroupedBySourceLargestFirstUntaggedLast() {
+        val items = listOf(
+            Media("a", 10) to "Camera", Media("b", 500) to "Screenshots", Media("c", 20) to "camera", Media("d", 1) to null,
+        )
+        val groups = FreeUpSpaceLogic.bySource(items, { it.second }, { it.first.size })
+        assertEquals(listOf("Screenshots", "Camera", null), groups.map { it.tag })
+        assertEquals(30L, groups[1].bytes)
+        assertEquals(2, groups[1].count)
+    }
 }

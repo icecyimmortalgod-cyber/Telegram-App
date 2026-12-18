@@ -15,6 +15,12 @@ object SourceTag {
     const val DOWNLOADS = "Downloads"
     const val DOCUMENTS = "Documents"
 
+    /** Tags offered when a person picks one by hand. */
+    val PRESETS = listOf(CAMERA, SCREENSHOTS, RECORDINGS, SNAPCHAT, WHATSAPP, INSTAGRAM, TELEGRAM, DOWNLOADS, DOCUMENTS)
+
+    /** Stands for "files with no tag" in a list filter. Never stored. */
+    const val UNTAGGED = "\u0000untagged"
+
     /** Longest tag kept; anything longer is cut so a caption line stays short. */
     const val MAX_LENGTH = 40
 
@@ -35,7 +41,14 @@ object SourceTag {
         listOf("screenrecord", "screen_record", "screen-record", "screen recording") to RECORDINGS,
         listOf("screenshot") to SCREENSHOTS,
         listOf("snapchat") to SNAPCHAT,
+        listOf("whatsapp image", "whatsapp video", "whatsapp audio", "whatsapp doc") to WHATSAPP,
     )
+
+    /** WhatsApp saves "IMG-20260101-WA0007.jpg". */
+    private val whatsappName = Regex("^(img|vid|aud|doc|ptt)-\\d{8}-wa\\d+", RegexOption.IGNORE_CASE)
+
+    /** Phone cameras name files "IMG_2026...", "VID_...", "PXL_...", "DSC01234", "MVIMG_...". Only a last-resort hint. */
+    private val cameraName = Regex("^(img|vid|pxl|mvimg|dsc|dscn|pano|burst)[_-]?\\d", RegexOption.IGNORE_CASE)
 
     /** Folders too generic to be a useful tag on their own. */
     private val genericFolders = setOf(
@@ -51,9 +64,13 @@ object SourceTag {
         folderRules.firstOrNull { (words, _) -> words.any { path.contains(it) } }?.let { return it.second }
         val name = fileName.orEmpty().lowercase()
         nameRules.firstOrNull { (words, _) -> words.any { name.contains(it) } }?.let { return it.second }
+        if (whatsappName.containsMatchIn(name)) return WHATSAPP
         if (path == "documents" || path.startsWith("documents/")) return DOCUMENTS
-        return leafLabel(folder)
+        return leafLabel(folder) ?: if (cameraName.containsMatchIn(name)) CAMERA else null
     }
+
+    /** A guess from the file name alone, for files uploaded before tags existed. Null when the name says nothing. */
+    fun fromFileName(fileName: String?): String? = resolve(null, fileName)
 
     /** The last meaningful folder name, tidied up ("my_scans" becomes "My scans"), or null if it is generic. */
     private fun leafLabel(folder: String?): String? {
@@ -68,6 +85,21 @@ object SourceTag {
     fun clean(raw: String?): String? {
         val s = raw.orEmpty().filter { !it.isISOControl() }.trim().take(MAX_LENGTH).trim()
         return s.ifEmpty { null }
+    }
+
+    /**
+     * [caption] with its "Source: ..." line replaced by [tag] (or removed when [tag] is null). The new line goes
+     * just before the "SHA-256: ..." line when there is one, otherwise at the end. Other lines are kept as they are.
+     */
+    fun captionWithSource(caption: String?, tag: String?): String {
+        val lines = caption.orEmpty().lines().filter { it.isNotBlank() && !it.startsWith("Source: ") }.toMutableList()
+        val clean = clean(tag)
+        if (clean != null) {
+            val at = lines.indexOfFirst { it.startsWith("SHA-256: ") }
+            val line = "Source: $clean"
+            if (at >= 0) lines.add(at, line) else lines.add(line)
+        }
+        return lines.joinToString("\n")
     }
 
     /**

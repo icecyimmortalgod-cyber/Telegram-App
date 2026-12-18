@@ -147,6 +147,61 @@ class TelegramRepository @Inject constructor(
     suspend fun markOpened(id: Long) = dao.setLastOpened(id, System.currentTimeMillis())
 
     /** Mark [files] "keep forever" (never flagged as dusty), or clear that mark. */
+    /** Files and bytes per source tag and category, kept up to date (the Sources screen). */
+    fun sourceStats(): Flow<List<SourceStat>> = dao.observeSourceStats()
+
+    /**
+     * Gives [file] the source [tag] (null removes it). The local row changes first; then the Telegram caption is
+     * updated so the tag also reaches other phones and survives a reinstall. If Telegram cannot be reached the
+     * local tag still stands, and false is returned for the remote part.
+     */
+    suspend fun setSourceTag(file: TelegramFile, tag: String?): Boolean {
+        val clean = SourceTag.clean(tag)
+        dao.setSourceTag(listOf(file.id), clean)
+        return try {
+            ensureChat(file.channelId)
+            val message = transport.sendRequest(TdApi.GetMessage(file.channelId, file.messageId))
+            val old = when (val c = message.content) {
+                is TdApi.MessageDocument -> c.caption?.text
+                is TdApi.MessageVideo -> c.caption?.text
+                is TdApi.MessagePhoto -> c.caption?.text
+                else -> return false
+            }
+            val updated = SourceTag.captionWithSource(old, clean)
+            if (updated != old.orEmpty()) {
+                transport.sendRequest(TdApi.EditMessageCaption().also {
+                    it.chatId = file.channelId
+                    it.messageId = file.messageId
+                    it.caption = formattedText(updated)
+                })
+            }
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * One-time pass for files uploaded before tags existed: tags each untagged file the file name clearly points to
+     * (WhatsApp, Screenshots, Recordings, Snapchat, camera names). Local only, so it is fast and never hits Telegram's
+     * rate limits; opening a file's Source row writes the tag to Telegram too. Returns how many files got a tag.
+     */
+    suspend fun tagExistingFromNames(): Int = withContext(Dispatchers.IO) {
+        val byTag = HashMap<String, MutableList<Long>>()
+        for (row in dao.untaggedNames()) {
+            val tag = SourceTag.fromFileName(row.name) ?: continue
+            byTag.getOrPut(tag) { ArrayList() } += row.id
+        }
+        var count = 0
+        for ((tag, ids) in byTag) {
+            ids.chunked(500).forEach { dao.setSourceTag(it, tag) }
+            count += ids.size
+        }
+        count
+    }
+
     suspend fun setKeepForever(files: List<TelegramFile>, keep: Boolean) {
         files.map { it.id }.chunked(500).forEach { dao.setKeepForever(it, keep) }
     }

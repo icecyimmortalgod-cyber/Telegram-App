@@ -57,7 +57,17 @@ class DustAndListSqlTest {
         assertTrue(full.first.contains("ocr_text LIKE"))
         assertTrue(full.first.contains("keep_forever = 0 AND COALESCE(last_opened_at, uploaded_at) < ?"))
         assertTrue(full.first.endsWith("ORDER BY file_size DESC, id DESC"))
-        assertEquals(listOf<Any>("PDFS", "50\\%", "50\\%", 99L), full.second.toList())
+        assertEquals(listOf<Any>("PDFS", "50\\%", "50\\%", "50\\%", 99L), full.second.toList())
+    }
+
+    @Test
+    fun listSqlFiltersBySourceTag() {
+        val tagged = ListSql.list(ListSpec(FileCategory.IMAGES, sourceTag = "Snapchat"))
+        assertTrue(tagged.first.contains("source_tag = ? COLLATE NOCASE"))
+        assertEquals(listOf<Any>("IMAGES", "Snapchat"), tagged.second.toList())
+        val none = ListSql.list(ListSpec(FileCategory.IMAGES, sourceTag = SourceTag.UNTAGGED))
+        assertTrue(none.first.contains("source_tag IS NULL"))
+        assertEquals(listOf<Any>("IMAGES"), none.second.toList())
     }
 
     @Test

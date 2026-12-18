@@ -35,6 +35,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.telegramstorage.R
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.FileCategory
+import com.example.telegramstorage.data.SourceTag
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.data.ThumbnailLoader
 import com.example.telegramstorage.data.messageLink
@@ -79,6 +80,7 @@ class FileDetailActivity : AppCompatActivity() {
         binding.moreButton.setOnClickListener { showMoreMenu(it) }
         binding.shareButton.setOnClickListener { file?.let { shareFile(it) } }
         binding.editChannelButton.setOnClickListener { file?.let { chooseChannel(it) } }
+        binding.editSourceButton.setOnClickListener { file?.let { chooseSource(it) } }
         binding.favouriteButton.setOnClickListener {
             file?.let { f ->
                 com.example.telegramstorage.data.Favourites.toggle(this, f)
@@ -257,6 +259,55 @@ class FileDetailActivity : AppCompatActivity() {
     }
 
     /** The Channel row's pencil: pick another category and move the file to that channel. */
+    /** Pick a source from the usual ones, type another name, or remove it. The tag is also written to the Telegram caption. */
+    private fun chooseSource(f: TelegramFile) {
+        val presets = SourceTag.PRESETS
+        val items = presets + getString(R.string.source_custom) + getString(R.string.source_remove)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.source_dialog_title)
+            .setItems(items.toTypedArray()) { _, which ->
+                when {
+                    which < presets.size -> saveSource(f, presets[which])
+                    which == presets.size -> askCustomSource(f)
+                    else -> saveSource(f, null)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun askCustomSource(f: TelegramFile) {
+        val input = android.widget.EditText(this).apply {
+            hint = getString(R.string.source_custom_hint)
+            setSingleLine()
+            filters = arrayOf(android.text.InputFilter.LengthFilter(SourceTag.MAX_LENGTH))
+            setText(f.sourceTag.orEmpty())
+        }
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val holder = android.widget.FrameLayout(this).apply { setPadding(pad, pad / 2, pad, 0); addView(input) }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.source_dialog_title)
+            .setView(holder)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ -> saveSource(f, SourceTag.clean(input.text.toString())) }
+            .show()
+    }
+
+    private fun saveSource(f: TelegramFile, tag: String?) {
+        // The row changes at once; the caption edit in Telegram follows and must finish even if the screen closes.
+        val clean = SourceTag.clean(tag)
+        file = f.copy(sourceTag = clean)
+        binding.detailSource.text = clean ?: getString(R.string.detail_source_none)
+        lifecycleScope.launch {
+            val remote = withContext(NonCancellable) { repository.setSourceTag(f, clean) }
+            Toast.makeText(
+                this@FileDetailActivity,
+                if (remote) R.string.source_saved else R.string.source_saved_local,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
     private fun chooseChannel(f: TelegramFile) {
         val targets = FileCategory.values().filter { it != f.category }
         showPickerSheet(
@@ -428,6 +479,7 @@ class FileDetailActivity : AppCompatActivity() {
         binding.detailName.text = f.fileName
         binding.detailFullName.text = f.fileName
         binding.detailChannel.text = f.category.label(resources)
+        binding.detailSource.text = f.sourceTag ?: getString(R.string.detail_source_none)
         val kind = when (f.category) {
             FileCategory.IMAGES -> R.string.detail_kind_image
             FileCategory.VIDEOS -> R.string.detail_kind_video

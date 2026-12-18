@@ -79,6 +79,8 @@ data class ListSpec(
     /** Files with a reference date before this are dusty (always set, it also colours the timeline). */
     val dustCutoff: Long = 0L,
     val biggestFirst: Boolean = false,
+    /** Only files with this source tag; [SourceTag.UNTAGGED] = files without one; null = any. */
+    val sourceTag: String? = null,
 )
 
 /** One month on the timeline rail: how many files and how many of them are dusty. */
@@ -94,9 +96,18 @@ internal object ListSql {
         if (q.isNotEmpty()) {
             val escaped = escapeLike(q)
             // Matches the file name or the words found inside a photo.
-            sql.append(" AND (file_name LIKE '%' || ? || '%' ESCAPE '\\' OR ocr_text LIKE '%' || ? || '%' ESCAPE '\\')")
+            sql.append(" AND (file_name LIKE '%' || ? || '%' ESCAPE '\\' OR ocr_text LIKE '%' || ? || '%' ESCAPE '\\' OR source_tag LIKE '%' || ? || '%' ESCAPE '\\')")
             args += escaped
             args += escaped
+            args += escaped
+        }
+        when (val tag = spec.sourceTag) {
+            null -> Unit
+            SourceTag.UNTAGGED -> sql.append(" AND source_tag IS NULL")
+            else -> {
+                sql.append(" AND source_tag = ? COLLATE NOCASE")
+                args += tag
+            }
         }
         if (spec.dustyOnly) {
             sql.append(" AND keep_forever = 0 AND COALESCE(last_opened_at, uploaded_at) < ?")
