@@ -714,6 +714,9 @@ class MainActivity : AppCompatActivity() {
     private var lastSubmittedQuery = ""
 
     private val recentAdapter = RecentAdapter(onTap = { openFile(it) }, onMenu = { file, anchor -> showFileMenu(file, anchor) })
+    private val privateAdapter = com.example.telegramstorage.ui.search.PrivateResultsAdapter(onTap = { hit ->
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, home.privateDeepLink(hit))) }
+    })
     private val searchAdapter = SearchAdapter(onTap = { openFile(it) }, onMenu = { file, anchor -> showFileMenu(file, anchor) })
 
     private fun setupLists() {
@@ -723,7 +726,7 @@ class MainActivity : AppCompatActivity() {
         binding.recentList.adapter = recentAdapter
         binding.recentList.isNestedScrollingEnabled = false
         binding.searchList.layoutManager = LinearLayoutManager(this)
-        binding.searchList.adapter = searchAdapter
+        binding.searchList.adapter = androidx.recyclerview.widget.ConcatAdapter(privateAdapter, searchAdapter)
         binding.searchClear.setOnClickListener { binding.searchInput.setText("") }
 
         searchAdapter.addLoadStateListener { loadState ->
@@ -745,6 +748,12 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 launch { home.searchResults.collectLatest { searchAdapter.submitData(it) } }
+                launch {
+                    home.privateHits.collect { hits ->
+                        privateAdapter.submit(hits, com.example.telegramstorage.search.QueryParser.parse(search.query.value).flatten().toSet())
+                        renderSearchPanel()
+                    }
+                }
                 launch { viewModel.messages.collect { Toast.makeText(this@MainActivity, it.resolve(this@MainActivity), Toast.LENGTH_SHORT).show() } }
                 launch {
                     UploadTracker.state.collect { snap ->
@@ -779,7 +788,7 @@ class MainActivity : AppCompatActivity() {
         val searching = query.isNotEmpty()
         binding.homeScroll.visibility = if (searching) View.GONE else View.VISIBLE
         binding.searchPanel.visibility = if (searching) View.VISIBLE else View.GONE
-        val showEmpty = searching && searchListEmpty
+        val showEmpty = searching && searchListEmpty && privateAdapter.itemCount == 0
         binding.searchEmpty.root.visibility = if (showEmpty) View.VISIBLE else View.GONE
         binding.searchList.visibility = if (showEmpty) View.GONE else View.VISIBLE
         if (showEmpty) {

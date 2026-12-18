@@ -8,6 +8,8 @@ import androidx.paging.cachedIn
 import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
+import com.example.telegramstorage.search.PrivateHit
+import com.example.telegramstorage.search.PrivateSearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -28,6 +31,7 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     application: Application,
     private val repository: TelegramRepository,
+    private val privateSearch: PrivateSearchRepository,
 ) : AndroidViewModel(application) {
 
     private val app: Application get() = getApplication()
@@ -62,6 +66,14 @@ class HomeViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { q -> if (q.isEmpty()) flowOf(PagingData.empty()) else repository.pagedSearchAll(q) }
         .cachedIn(viewModelScope)
+
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+    val privateHits: Flow<List<PrivateHit>> = query
+        .debounce(150)
+        .distinctUntilChanged()
+        .flatMapLatest { q -> flow { emit(if (q.isEmpty()) emptyList() else runCatching { privateSearch.search(q) }.getOrDefault(emptyList())) } }
+
+    fun privateDeepLink(hit: PrivateHit) = privateSearch.deepLink(hit)
 
     /** Call from onResume. */
     fun refresh() {

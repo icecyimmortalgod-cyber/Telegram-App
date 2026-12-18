@@ -29,6 +29,7 @@ class LocalAccountDataCleaner @Inject constructor(
         database.telegramFileDao().deleteAll()
         database.pendingUploadDao().deleteAll()
         database.privateSentLedgerDao().clear()
+        database.privateIndexDao().clear()
         context.getSharedPreferences(PREFS_CHANNELS, Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences(PREFS_SYNC, Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences(PREFS_ACCOUNT, Context.MODE_PRIVATE).edit().clear().commit()

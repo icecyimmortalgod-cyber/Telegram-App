@@ -137,6 +137,7 @@ dependencies {
     // androidx.annotation.OptIn: Media3's @UnstableApi ignores Kotlin's own @OptIn.
     implementation(libs.androidx.annotation.experimental)
     implementation(libs.mlkit.text.recognition)
+    implementation(libs.onnxruntime.android)
     // Vault "intruder photos": one silent front-camera picture after a wrong passphrase (opt-in).
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)

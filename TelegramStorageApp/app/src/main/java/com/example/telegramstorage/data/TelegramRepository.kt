@@ -87,6 +87,8 @@ class TelegramRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val releaseMetadata: LibraryMetadataStore,
     private val recycleBin: RecycleBinStore,
+    private val privateUploader: com.example.telegramstorage.upload.PrivateUploader,
+    private val privateLabeler: com.example.telegramstorage.scan.PrivateLabeler,
 ) {
 
     private val dao = database.telegramFileDao()
@@ -1107,6 +1109,30 @@ class TelegramRepository @Inject constructor(
     private fun loadPrivateChannelId(): Long? =
         if (prefs.contains(PrivateChannel.PREFS_KEY)) prefs.getLong(PrivateChannel.PREFS_KEY, 0L) else null
 
+
+    fun privateHistory(): PrivateHistorySource = object : PrivateHistorySource {
+        override suspend fun page(fromMessageId: Long, limit: Int): List<PrivateHistoryItem> {
+            val chatId = loadPrivateChannelId() ?: return emptyList()
+            val history = transport.sendRequest(
+                TdApi.GetChatHistory().also {
+                    it.chatId = chatId
+                    it.fromMessageId = fromMessageId
+                    it.offset = 0
+                    it.limit = limit
+                    it.onlyLocal = false
+                },
+            )
+            return history.messages?.filterNotNull().orEmpty().map { m ->
+                when (val c = m.content) {
+                    is TdApi.MessageVideo -> PrivateHistoryItem(chatId, m.id, c.caption?.text.orEmpty(), (c.video?.duration ?: 0) * 1000L)
+                    is TdApi.MessageDocument -> PrivateHistoryItem(chatId, m.id, c.caption?.text.orEmpty(), 0L)
+                    is TdApi.MessagePhoto -> PrivateHistoryItem(chatId, m.id, c.caption?.text.orEmpty(), 0L)
+                    else -> PrivateHistoryItem(chatId, m.id, "", 0L)
+                }
+            }
+        }
+    }
+
     /** True when [chatId] is the Private channel; the file sync and pickers must never touch it. */
     fun isPrivateChannel(chatId: Long): Boolean = loadPrivateChannelId() == chatId
 
@@ -1159,6 +1185,7 @@ class TelegramRepository @Inject constructor(
         fileUri: Uri,
         onPrepared: (suspend () -> Unit)? = null,
         onProgress: ((Int) -> Unit)? = null,
+        labels: List<com.example.telegramstorage.scan.Label> = emptyList(),
     ): Boolean {
         requireUploadAllowed()
         val ledger = database.privateSentLedgerDao()
@@ -1173,9 +1200,22 @@ class TelegramRepository @Inject constructor(
             checkUploadable(fileUri, pickedName)
             val (cacheFile, _) = copyToCache(fileUri, pickedName)
             try {
+                val scanned = if (labels.isEmpty()) {
+                    try {
+                        privateLabeler.label(cacheFile, mime)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
+                } else {
+                    null
+                }
+                val finalLabels = scanned?.labels ?: labels
                 onPrepared?.invoke()
-                sendFileToPrivateChannel(cacheFile, mime, onProgress)
-                ledger.insert(PrivateSentEntry(identity, System.currentTimeMillis()))
+                val sent = sendFileToPrivateChannel(cacheFile, mime, onProgress, com.example.telegramstorage.scan.LabelTaxonomy.captionFor(finalLabels))
+                val scan = scanned?.let { com.example.telegramstorage.upload.PrivateScan(it.score, it.version) }
+                privateUploader.onSent(identity, sent.copy(durationMs = if (sent.durationMs > 0) sent.durationMs else scanned?.durationMs ?: 0L), finalLabels, scan)
                 true
             } finally {
                 cacheFile.parentFile?.deleteRecursively()
@@ -1184,7 +1224,12 @@ class TelegramRepository @Inject constructor(
     }
 
     /** Sends [cacheFile] to the Private channel with no caption and no thumbnail. Waits for Telegram to confirm. */
-    private suspend fun sendFileToPrivateChannel(cacheFile: File, mime: String, onProgress: ((Int) -> Unit)?) {
+    private suspend fun sendFileToPrivateChannel(
+        cacheFile: File,
+        mime: String,
+        onProgress: ((Int) -> Unit)?,
+        caption: String = "",
+    ): com.example.telegramstorage.upload.PrivateSend {
         val channelId = getOrCreatePrivateChannelId()
         ensureChat(channelId)
         val size = cacheFile.length()
@@ -1197,16 +1242,17 @@ class TelegramRepository @Inject constructor(
                 m.width = meta.width
                 m.height = meta.height
                 m.supportsStreaming = true
-                m.caption = formattedText("")
+                m.caption = formattedText(caption)
             }
         } else {
             TdApi.InputMessageDocument().also {
                 it.document = localFile(cacheFile)
                 it.disableContentTypeDetection = true
-                it.caption = formattedText("")
+                it.caption = formattedText(caption)
             }
         }
-        sendAndWait(channelId, content, size, onProgress)
+        val message = sendAndWait(channelId, content, size, onProgress)
+        return com.example.telegramstorage.upload.PrivateSend(message.id, message.chatId, (meta?.durationSec ?: 0) * 1000L)
     }
 
     /**

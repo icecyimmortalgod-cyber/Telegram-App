@@ -32,3 +32,7 @@
 # The native library calls back into these classes by name through JNI.
 -keep,includedescriptorclasses class net.zetetic.database.** { *; }
 -keep,includedescriptorclasses interface net.zetetic.database.** { *; }
+
+# --- ONNX Runtime (JNI) -------------------------------------------------------
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**
