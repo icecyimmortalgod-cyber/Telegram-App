@@ -188,6 +188,8 @@ class CategoryViewModel @Inject constructor(
         launchGuarded(onError = { UiText.of(R.string.selection_move_failed, it.displayText()) }) {
             var moved = 0
             var failed = 0
+            var reason: UiText? = null
+            _messages.trySend(UiText.plural(R.plurals.selection_moving_private, files.size))
             withContext(NonCancellable) {
                 for (file in files) {
                     try {
@@ -197,12 +199,13 @@ class CategoryViewModel @Inject constructor(
                         throw e
                     } catch (e: Exception) {
                         failed++
+                        if (reason == null) reason = e.displayText()
                     }
                 }
             }
             _messages.trySend(
                 if (failed == 0) UiText.plural(R.plurals.selection_moved_private, moved)
-                else UiText.of(R.string.selection_moved_private_partial, moved, failed),
+                else UiText.of(R.string.selection_moved_private_partial, moved, failed, reason ?: UiText.of(R.string.selection_move_failed, "")),
             )
         }
     }

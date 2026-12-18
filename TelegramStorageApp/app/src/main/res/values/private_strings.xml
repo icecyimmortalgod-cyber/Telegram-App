@@ -33,5 +33,9 @@
         <item quantity="one">%d file moved to Private</item>
         <item quantity="other">%d files moved to Private</item>
     </plurals>
-    <string name="selection_moved_private_partial">%1$d moved to Private, %2$d failed. Select the rest and try again.</string>
+    <string name="selection_moved_private_partial">%1$d moved to Private, %2$d failed: %3$s</string>
+    <plurals name="selection_moving_private">
+        <item quantity="one">Moving %d file to Private. Keep the app open.</item>
+        <item quantity="other">Moving %d files to Private. Keep the app open.</item>
+    </plurals>
 </resources>
