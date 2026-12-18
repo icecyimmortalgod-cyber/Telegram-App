@@ -70,10 +70,16 @@ class NudeNetLabeler @Inject constructor(
 
     private fun infer(s: OrtSession, frame: Bitmap): FloatArray {
         val size = NudeNetMapping.INPUT
-        val scaled = Bitmap.createScaledBitmap(frame, size, size, true)
+        val side = maxOf(frame.width, frame.height)
+        val square = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(square)
+        canvas.drawColor(android.graphics.Color.BLACK)
+        canvas.drawBitmap(frame, 0f, 0f, null)
+        val scaled = Bitmap.createScaledBitmap(square, size, size, true)
+        square.recycle()
         val pixels = IntArray(size * size)
         scaled.getPixels(pixels, 0, size, 0, 0, size, size)
-        if (scaled !== frame) scaled.recycle()
+        scaled.recycle()
         val plane = size * size
         val data = FloatArray(3 * plane)
         for (i in 0 until plane) {
