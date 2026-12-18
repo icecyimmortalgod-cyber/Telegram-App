@@ -37,6 +37,8 @@ object FolderBackup {
     private const val KEY_TREES = "trees"
     private const val PERIODIC_WORK = "folder_backup_periodic"
     private const val NOW_WORK = "folder_backup_now"
+    private const val PRIVATE_SCAN_WORK = "private_folder_scan"
+    private const val PRIVATE_SCAN_DELAY_SECONDS = 60L
     private const val MAX_DEPTH = 10
     private const val MAX_ENTRIES = 50_000
 
@@ -135,6 +137,32 @@ object FolderBackup {
         val request = PeriodicWorkRequestBuilder<FolderBackupWorker>(15, TimeUnit.MINUTES)
             .setConstraints(constraints(app)).build()
         WorkManager.getInstance(app).enqueueUniquePeriodicWork(PERIODIC_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+        if (PrivateFolders.hasAny(app)) schedulePrivateScan(app, chain = false)
+    }
+
+    /**
+     * Private folders are checked every minute. WorkManager's periodic jobs cannot run more often than
+     * every 15 minutes, so this is a one-time job that queues its own successor 60 seconds after it ends.
+     * [chain] false (app start, folder added) keeps a job that is already waiting instead of stacking another.
+     */
+    fun schedulePrivateScan(ctx: Context, chain: Boolean = true) {
+        val app = ctx.applicationContext
+        val request = OneTimeWorkRequestBuilder<PrivateFolderScanWorker>()
+            .setInitialDelay(if (chain) PRIVATE_SCAN_DELAY_SECONDS else 0L, TimeUnit.SECONDS)
+            .setConstraints(constraints(app)).build()
+        WorkManager.getInstance(app).enqueueUniqueWork(
+            PRIVATE_SCAN_WORK,
+            if (chain) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,
+            request,
+        )
+    }
+
+    /** One pass over the private folders only: queue new files for the Private channel. */
+    suspend fun runPrivateOnce(ctx: Context): Int = lock.withLock {
+        val app = ctx.applicationContext
+        if (!PrivateFolders.hasAny(app) || !NetworkPolicy.canUpload(app)) return@withLock 0
+        val queue = EntryPointAccessors.fromApplication(app, BackupEntryPoint::class.java).uploadQueue()
+        PrivateFolders.uploadNew(app, queue)
     }
 
     fun runNow(ctx: Context) {
@@ -237,5 +265,20 @@ class FolderBackupWorker(context: Context, params: WorkerParameters) : Coroutine
             Log.w("FolderBackup", "Run failed (${e.javaClass.simpleName})")
             Result.retry()
         }
+    }
+}
+
+/** Checks the private folders, then queues itself again for one minute later (see [FolderBackup.schedulePrivateScan]). */
+class PrivateFolderScanWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        try {
+            FolderBackup.runPrivateOnce(applicationContext)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("FolderBackup", "Private scan failed (${e.javaClass.simpleName})")
+        }
+        if (PrivateFolders.hasAny(applicationContext)) FolderBackup.schedulePrivateScan(applicationContext)
+        return Result.success()
     }
 }

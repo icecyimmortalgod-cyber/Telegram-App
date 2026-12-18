@@ -71,6 +71,7 @@ object PrivateFolders {
         prefs(app).edit().putStringSet(KEY_TREES, current + tree.toString()).remove(watermarkKey(tree)).commit()
         FolderBackup.schedule(app)
         FolderBackup.runNow(app)
+        FolderBackup.schedulePrivateScan(app, chain = false)
         return true
     }
 
