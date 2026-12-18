@@ -444,6 +444,7 @@ class TelegramRepository @Inject constructor(
                 newFiles += copy.copy(
                     uploadedAt = old.uploadedAt,
                     takenAt = copy.takenAt ?: old.takenAt,
+                    sourceTag = copy.sourceTag ?: old.sourceTag,
                     contentHash = copy.contentHash ?: old.contentHash,
                     localPath = old.localPath,
                     status = if (old.localPath != null) FileStatus.DOWNLOADED else FileStatus.UPLOADED,
@@ -1164,10 +1165,11 @@ class TelegramRepository @Inject constructor(
      * survive a re-sync and reach other devices. The hash is what lets a second phone recognise a
      * file that was uploaded from this one (see [parseHash]).
      */
-    private fun captionText(name: String?, taken: Date?, hash: String?): String =
+    private fun captionText(name: String?, taken: Date?, hash: String?, source: String? = null): String =
         listOfNotNull(
             name,
             taken?.let { "Taken: " + java.text.SimpleDateFormat(TAKEN_FORMAT, java.util.Locale.US).format(it) },
+            source?.let { SOURCE_LINE_PREFIX + it },
             hash?.let { HASH_LINE_PREFIX + it },
         ).joinToString("\n")
 
@@ -1214,6 +1216,7 @@ class TelegramRepository @Inject constructor(
         val pickedName: String,
         val mime: String,
         val takenAt: Date?,
+        val sourceTag: String?,
         val localThumb: LocalThumb?,
         val copyHashMs: Long,
         val thumbMs: Long,
@@ -1239,15 +1242,16 @@ class TelegramRepository @Inject constructor(
         val t1 = SystemClock.elapsedRealtime()
         try {
             val existing = dao.findByHash(hash)
-            if (existing != null) return Prepared(cacheFile, hash, pickedName, mime, null, null, t1 - t0, 0L, existing)
+            if (existing != null) return Prepared(cacheFile, hash, pickedName, mime, null, null, null, t1 - t0, 0L, existing)
             // When the photo/video was taken (EXIF, gallery date, last-modified); null for other files.
             val takenAt = withContext(Dispatchers.IO) { CaptureDate.find(context, fileUri, cacheFile, category) }
+            val sourceTag = withContext(Dispatchers.IO) { SourceTagResolver.forUri(context, fileUri) }
             // Small preview (~10-25 KB) so the gallery can show a picture instead of a file icon.
             val localThumb = withContext(Dispatchers.IO) {
                 ThumbMaker.make(context, fileUri, category, cacheFile.parentFile!!)
             }
             return Prepared(
-                cacheFile, hash, pickedName, mime, takenAt, localThumb,
+                cacheFile, hash, pickedName, mime, takenAt, sourceTag, localThumb,
                 t1 - t0, SystemClock.elapsedRealtime() - t1, null,
             )
         } catch (e: Throwable) {
@@ -1353,6 +1357,7 @@ class TelegramRepository @Inject constructor(
         val cacheFile = p.cacheFile
         val hash = p.hash
         val takenAt = p.takenAt
+        val sourceTag = p.sourceTag
         val localThumb = p.localThumb
         val mime = p.mime
         val t2 = SystemClock.elapsedRealtime()
@@ -1363,7 +1368,7 @@ class TelegramRepository @Inject constructor(
 
         var name = p.pickedName
         var storedMime = mime
-        val plan = if (UploadFormat.asMedia(context)) planMedia(cacheFile, category, mime, p.pickedName, takenAt, hash) else null
+        val plan = if (UploadFormat.asMedia(context)) planMedia(cacheFile, category, mime, p.pickedName, takenAt, hash, sourceTag) else null
         val finalMessage: TdApi.Message = if (plan != null) {
             try {
                 sendAndWait(channelId, plan.build(localThumb), size, onProgress).also {
@@ -1374,10 +1379,10 @@ class TelegramRepository @Inject constructor(
                 // Wi-Fi/charging loss and network problems are not the format's fault; a 400 is
                 // Telegram refusing the media, so send the original file instead.
                 if (e.code != 400) throw e
-                sendAndWait(channelId, documentContent(cacheFile, localThumb, takenAt, hash), size, onProgress)
+                sendAndWait(channelId, documentContent(cacheFile, localThumb, takenAt, hash, sourceTag), size, onProgress)
             }
         } else {
-            sendAndWait(channelId, documentContent(cacheFile, localThumb, takenAt, hash), size, onProgress)
+            sendAndWait(channelId, documentContent(cacheFile, localThumb, takenAt, hash, sourceTag), size, onProgress)
         }
 
         val t4 = SystemClock.elapsedRealtime()
@@ -1404,6 +1409,7 @@ class TelegramRepository @Inject constructor(
             miniThumb = mini,
             takenAt = takenAt,
             contentHash = hash,
+            sourceTag = sourceTag,
         )
         val dbId = dao.insertIfAbsent(file)
         if (dbId == -1L) {
@@ -1430,18 +1436,18 @@ class TelegramRepository @Inject constructor(
     private fun formattedText(text: String) = TdApi.FormattedText(text, emptyArray<TdApi.TextEntity>())
 
     /** The original bytes as a file (never re-encoded). */
-    private fun documentContent(file: File, thumb: LocalThumb?, taken: Date?, hash: String): TdApi.InputMessageContent =
+    private fun documentContent(file: File, thumb: LocalThumb?, taken: Date?, hash: String, source: String?): TdApi.InputMessageContent =
         TdApi.InputMessageDocument().also {
             it.document = localFile(file)
             it.disableContentTypeDetection = true
             it.thumbnail = thumbInput(thumb)
             // The caption holds the taken date (photos/videos only) and the content hash; the file
             // name is the document's own name, so it is not repeated here.
-            it.caption = formattedText(captionText(null, taken, hash))
+            it.caption = formattedText(captionText(null, taken, hash, source))
         }
 
     /** Decide whether [file] can go out as a photo or a video; null means "send as a file". */
-    private suspend fun planMedia(file: File, category: FileCategory, mime: String, name: String, taken: Date?, hash: String): MediaPlan? =
+    private suspend fun planMedia(file: File, category: FileCategory, mime: String, name: String, taken: Date?, hash: String, source: String?): MediaPlan? =
         withContext(Dispatchers.IO) {
             when (category) {
                 FileCategory.IMAGES -> {
@@ -1457,7 +1463,7 @@ class TelegramRepository @Inject constructor(
                             m.addedStickerFileIds = IntArray(0)
                             m.width = w
                             m.height = h
-                            m.caption = formattedText(captionText(storedName, taken, hash))
+                            m.caption = formattedText(captionText(storedName, taken, hash, source))
                         }
                     }
                 }
@@ -1473,7 +1479,7 @@ class TelegramRepository @Inject constructor(
                             m.width = meta.width
                             m.height = meta.height
                             m.supportsStreaming = true
-                            m.caption = formattedText(captionText(name, taken, hash))
+                            m.caption = formattedText(captionText(name, taken, hash, source))
                         }
                     }
                 }

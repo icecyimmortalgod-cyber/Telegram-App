@@ -22,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.telegramstorage.R
 import com.example.telegramstorage.backup.AutoBackup
+import com.example.telegramstorage.backup.FolderBackup
 import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.PendingUpload
 import com.example.telegramstorage.data.FileCategory
@@ -182,6 +183,8 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        binding.folderBackupButton.setOnClickListener { showFolderBackup() }
+
         binding.backupExistingButton.setOnClickListener {
             if (!AutoBackup.hasFullAccess(this)) {
                 Toast.makeText(this, R.string.auto_backup_existing_needs_access, Toast.LENGTH_LONG).show()
@@ -210,6 +213,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.wifiOnlySwitch.setOnCheckedChangeListener { _, checked ->
             NetworkPolicy.setWifiOnly(this, checked)
             AutoBackup.onNetworkPolicyChanged(this)
+            FolderBackup.schedule(this)
             UploadWorker.schedule(this, replace = true) // queued uploads pick up the new Wi-Fi rule
         }
 
@@ -368,6 +372,44 @@ class SettingsActivity : AppCompatActivity() {
     private var pendingEnable = false
 
     /** Result of the unlock prompt opened before turning the lock on or off. */
+    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree == null) return@registerForActivityResult
+        val msg = when {
+            FolderBackup.folders(this).any { it == tree } -> R.string.folder_backup_already
+            FolderBackup.add(this, tree) -> R.string.folder_backup_added
+            else -> R.string.folder_backup_failed
+        }
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    }
+
+    /** Lists the backed-up folders, with buttons to add one (system folder picker) or remove one. */
+    private fun showFolderBackup() {
+        val folders = FolderBackup.folders(this)
+        val dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.folder_backup_title)
+        if (folders.isEmpty()) {
+            dialog.setMessage(R.string.folder_backup_empty)
+        } else {
+            dialog.setItems(folders.map { FolderBackup.label(it) }.toTypedArray(), null)
+        }
+        dialog.setPositiveButton(R.string.folder_backup_add) { _, _ ->
+            AppLock.expectReturn() // coming back from the folder picker is not "leaving the app"
+            folderPicker.launch(null)
+        }
+        if (folders.isNotEmpty()) {
+            dialog.setNeutralButton(R.string.folder_backup_remove) { _, _ ->
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.folder_backup_remove_title)
+                    .setItems(folders.map { FolderBackup.label(it) }.toTypedArray()) { _, which ->
+                        FolderBackup.remove(this, folders[which])
+                        Toast.makeText(this, R.string.folder_backup_removed, Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
+        dialog.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
     private val lockResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
             if (pendingEnable) AppLock.enable() else AppLock.disable()

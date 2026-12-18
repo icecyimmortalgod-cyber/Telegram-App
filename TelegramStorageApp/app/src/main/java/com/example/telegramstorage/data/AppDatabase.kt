@@ -36,7 +36,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         /** Current schema version. Keep in step with [ALL_MIGRATIONS]. */
-        const val VERSION = 7
+        const val VERSION = 8
 
         /** v2: preview thumbnails. Keeps existing rows. */
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
@@ -104,9 +104,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v8: where a file came from ("Camera", "Snapchat"...). Keeps existing rows (unknown source). */
+        val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE telegram_files ADD COLUMN source_tag TEXT")
+            }
+        }
+
         /** Every migration, oldest first. `AppModule` registers exactly this list. */
         val ALL_MIGRATIONS: Array<androidx.room.migration.Migration> =
-            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
     }
 }
 

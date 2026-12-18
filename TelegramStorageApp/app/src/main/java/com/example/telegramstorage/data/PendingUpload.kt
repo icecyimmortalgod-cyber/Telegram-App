@@ -31,6 +31,7 @@ data class PendingUpload(
     companion object {
         const val SOURCE_MANUAL = "manual"
         const val SOURCE_BACKUP = "backup"
+        const val SOURCE_FOLDER = "folder"
 
         const val STATUS_QUEUED = "QUEUED"
         const val STATUS_UPLOADING = "UPLOADING"

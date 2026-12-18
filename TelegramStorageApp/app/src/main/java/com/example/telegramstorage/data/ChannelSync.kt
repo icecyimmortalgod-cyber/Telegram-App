@@ -209,7 +209,8 @@ internal fun messageToFile(message: TdApi.Message, channelId: Long, category: Fi
     if (content is TdApi.MessageDocument && VaultDisguise.isVaultDocument(rawCaption, content.document?.fileName)) return null
     val takenAt = lines.firstNotNullOfOrNull { parseTaken(it) }
     val contentHash = lines.firstNotNullOfOrNull { parseHash(it) }
-    val caption = lines.firstOrNull()?.takeIf { parseTaken(it) == null && parseHash(it) == null }
+    val sourceTag = lines.firstNotNullOfOrNull { parseSource(it) }
+    val caption = lines.firstOrNull()?.takeIf { parseTaken(it) == null && parseHash(it) == null && parseSource(it) == null }
     val (name, mime) = when (content) {
         is TdApi.MessageDocument ->
             (content.document?.fileName?.takeIf { it.isNotBlank() } ?: "file_$messageId") to
@@ -234,6 +235,7 @@ internal fun messageToFile(message: TdApi.Message, channelId: Long, category: Fi
         miniThumb = mini,
         takenAt = takenAt,
         contentHash = contentHash,
+        sourceTag = sourceTag,
     )
 }
 
@@ -281,6 +283,15 @@ internal fun parseHash(line: String): String? {
     if (!line.startsWith(HASH_LINE_PREFIX)) return null
     val hex = line.removePrefix(HASH_LINE_PREFIX).trim().lowercase()
     return hex.takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+}
+
+/** Caption line that says where the file came from on the phone: "Source: Camera". */
+internal const val SOURCE_LINE_PREFIX = "Source: "
+
+/** The tag in a "Source: ..." caption line, or null if the line is anything else. */
+internal fun parseSource(line: String): String? {
+    if (!line.startsWith(SOURCE_LINE_PREFIX)) return null
+    return SourceTag.clean(line.removePrefix(SOURCE_LINE_PREFIX))
 }
 
 internal fun parseTaken(line: String): Date? {

@@ -115,7 +115,7 @@ interface TelegramFileDao {
     /** Files of [category] whose name contains [escapedQuery] (already passed through escapeLike). */
     @Query(
         "SELECT * FROM telegram_files WHERE category = :category AND " +
-            "(file_name LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR ocr_text LIKE '%' || :escapedQuery || '%' ESCAPE '\\') " +
+            "(file_name LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR ocr_text LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR source_tag LIKE '%' || :escapedQuery || '%' ESCAPE '\\') " +
             "ORDER BY COALESCE(taken_at, uploaded_at) DESC, id DESC",
     )
     fun searchPagingByCategory(category: FileCategory, escapedQuery: String): PagingSource<Int, TelegramFile>
@@ -123,7 +123,7 @@ interface TelegramFileDao {
     /** Files of any category whose name contains [escapedQuery] (already passed through escapeLike). */
     @Query(
         "SELECT * FROM telegram_files WHERE " +
-            "(file_name LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR ocr_text LIKE '%' || :escapedQuery || '%' ESCAPE '\\') " +
+            "(file_name LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR ocr_text LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR source_tag LIKE '%' || :escapedQuery || '%' ESCAPE '\\') " +
             "ORDER BY COALESCE(taken_at, uploaded_at) DESC, id DESC",
     )
     fun searchPagingAll(escapedQuery: String): PagingSource<Int, TelegramFile>

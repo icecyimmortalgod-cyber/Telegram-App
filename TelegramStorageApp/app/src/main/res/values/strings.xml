@@ -523,4 +523,15 @@
     <string name="favourites_empty">No favourites yet. Open a file and tap the star.</string>
     <string name="favourite_add">Add to favourites</string>
     <string name="favourite_remove">Remove from favourites</string>
+
+    <string name="folder_backup">Folder backup</string>
+    <string name="folder_backup_title">Folders backed up</string>
+    <string name="folder_backup_empty">No folders yet. Add one, such as WhatsApp media, Downloads or Snapchat. Each file is tagged with where it came from.</string>
+    <string name="folder_backup_add">Add folder</string>
+    <string name="folder_backup_remove">Remove a folder</string>
+    <string name="folder_backup_remove_title">Stop backing up which folder?</string>
+    <string name="folder_backup_added">Folder added. Its files are being queued.</string>
+    <string name="folder_backup_already">That folder is already on the list.</string>
+    <string name="folder_backup_failed">Could not keep access to that folder.</string>
+    <string name="folder_backup_removed">Folder removed. Files already in Telegram stay there.</string>
 </resources>
