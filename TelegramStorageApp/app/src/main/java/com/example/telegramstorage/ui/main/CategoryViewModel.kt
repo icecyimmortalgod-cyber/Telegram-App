@@ -183,6 +183,30 @@ class CategoryViewModel @Inject constructor(
         }
     }
 
+    fun moveFilesToPrivate(files: List<TelegramFile>) {
+        if (files.isEmpty()) return
+        launchGuarded(onError = { UiText.of(R.string.selection_move_failed, it.displayText()) }) {
+            var moved = 0
+            var failed = 0
+            withContext(NonCancellable) {
+                for (file in files) {
+                    try {
+                        repository.moveToPrivate(file)
+                        moved++
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failed++
+                    }
+                }
+            }
+            _messages.trySend(
+                if (failed == 0) UiText.plural(R.plurals.selection_moved_private, moved)
+                else UiText.of(R.string.selection_moved_private_partial, moved, failed),
+            )
+        }
+    }
+
     fun logout() {
         launchGuarded {
             withContext(NonCancellable) {

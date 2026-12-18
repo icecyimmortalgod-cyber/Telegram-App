@@ -28,4 +28,10 @@
         <item quantity="other">%1$d files brought back into the Vault</item>
     </plurals>
     <string name="offline_bring_back_failed">%1$d of %2$d files brought back. Last problem: %3$s</string>
+    <string name="move_private_message_many">The selected files are sent to your Private channel in Telegram one after another. As each one is confirmed by Telegram, its normal copy is deleted from the app and from its channel, and it can no longer be opened in this app. Keep your own copy of anything you cannot lose.</string>
+    <plurals name="selection_moved_private">
+        <item quantity="one">%d file moved to Private</item>
+        <item quantity="other">%d files moved to Private</item>
+    </plurals>
+    <string name="selection_moved_private_partial">%1$d moved to Private, %2$d failed. Select the rest and try again.</string>
 </resources>

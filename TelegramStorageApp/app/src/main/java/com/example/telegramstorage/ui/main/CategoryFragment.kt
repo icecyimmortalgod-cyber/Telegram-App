@@ -149,6 +149,7 @@ class CategoryFragment : Fragment() {
                     mode.finish()
                 }
                 R.id.action_move -> chooseMoveTarget()
+                R.id.action_move_private -> confirmMoveSelectedToPrivate()
                 else -> return false
             }
             return true
@@ -170,6 +171,20 @@ class CategoryFragment : Fragment() {
             actionMode = (requireActivity() as AppCompatActivity).startSupportActionMode(actionModeCallback)
         }
         actionMode?.title = resources.getQuantityString(R.plurals.selection_count, count, count)
+    }
+
+    private fun confirmMoveSelectedToPrivate() {
+        val files = adapter.selectedFiles()
+        if (files.isEmpty()) return
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.move_private_title)
+            .setMessage(R.string.move_private_message_many)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.move_private_confirm) { _, _ ->
+                viewModel.moveFilesToPrivate(files)
+                actionMode?.finish()
+            }
+            .show()
     }
 
     private fun chooseMoveTarget() {
