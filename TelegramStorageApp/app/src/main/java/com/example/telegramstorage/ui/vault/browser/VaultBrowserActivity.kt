@@ -59,6 +59,7 @@ class VaultBrowserActivity : AppCompatActivity() {
     @Inject lateinit var panicTrigger: VaultPanicTrigger
     @Inject lateinit var tempFileLockWatcher: VaultTempFileLockWatcher
     @Inject lateinit var imports: VaultImportRunner
+    @Inject lateinit var offline: com.example.telegramstorage.vault.offline.VaultOfflineService
 
     private lateinit var list: LinearLayout
     private var addButton: MaterialButton? = null
@@ -72,6 +73,39 @@ class VaultBrowserActivity : AppCompatActivity() {
     private val pickPrivateFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@registerForActivityResult
         imports.add(uris)
+    }
+    /** Save offline: the entry waits here while the user picks where the `.vd` goes. */
+    private var offlineEntryId: String? = null
+    private val createOfflineFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { target ->
+        val id = offlineEntryId
+        offlineEntryId = null
+        if (target == null || id == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            Toast.makeText(this@VaultBrowserActivity, R.string.offline_saving, Toast.LENGTH_SHORT).show()
+            val message = runCatching { offline.saveOffline(id, target) }
+                .fold({ getString(R.string.offline_saved) }, { getString(R.string.offline_save_failed, it.message ?: it.javaClass.simpleName) })
+            Toast.makeText(this@VaultBrowserActivity, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Bring back: one or more `.vd` files go back into the Vault (and to the Telegram account that is signed in now). */
+    private val pickOfflineFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        lifecycleScope.launch {
+            var restored = 0
+            var failure: String? = null
+            for (uri in uris) {
+                runCatching { offline.bringBack(uri) }
+                    .onSuccess { restored++ }
+                    .onFailure { failure = it.message ?: it.javaClass.simpleName }
+            }
+            val message = if (failure == null) {
+                resources.getQuantityString(R.plurals.offline_brought_back, restored, restored)
+            } else {
+                getString(R.string.offline_bring_back_failed, restored, uris.size, failure)
+            }
+            Toast.makeText(this@VaultBrowserActivity, message, Toast.LENGTH_LONG).show()
+        }
     }
     private var observing = false
     private var shakeSensor: ShakeSensor? = null
@@ -148,6 +182,19 @@ class VaultBrowserActivity : AppCompatActivity() {
         }
         addButton = addBtn
         list.addView(addBtn, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        list.addView(
+            MaterialButton(this).apply {
+                text = getString(R.string.offline_bring_back)
+                isAllCaps = false
+                cornerRadius = (16 * resources.displayMetrics.density).toInt()
+                setOnClickListener {
+                    AppLock.expectReturn()
+                    VaultAutoLock.expectReturn()
+                    pickOfflineFiles.launch(arrayOf("*/*"))
+                }
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 },
+        )
 
         list.addView(VaultPanicButton(this).apply { bind(panicTrigger) }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
         list.addView(
@@ -328,24 +375,39 @@ class VaultBrowserActivity : AppCompatActivity() {
         view.isFocusable = true
         view.setOnClickListener { startActivity(VaultRoutes.viewer(this, entry.id)) }
         view.setOnLongClickListener {
-            MaterialAlertDialogBuilder(this).setTitle("Delete protected file?")
-                .setMessage("The protected copy and its remote encrypted file will be deleted.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Delete") { _, _ ->
-                    lifecycleScope.launch {
-                        runCatching { fileService.remove(entry.id) }
-                            .onFailure {
-                                Toast.makeText(
-                                    this@VaultBrowserActivity,
-                                    "Could not delete protected file.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            }
+            MaterialAlertDialogBuilder(this)
+                .setItems(arrayOf(getString(R.string.offline_save_action), getString(R.string.offline_delete_action))) { _, which ->
+                    if (which == 0) {
+                        offlineEntryId = entry.id
+                        AppLock.expectReturn()
+                        VaultAutoLock.expectReturn()
+                        createOfflineFile.launch(offline.newOfflineFileName())
+                    } else {
+                        confirmDelete(entry)
                     }
                 }
                 .showFromTap()
             true
         }
+    }
+
+    private fun confirmDelete(entry: VaultEntry) {
+        MaterialAlertDialogBuilder(this).setTitle("Delete protected file?")
+            .setMessage("The protected copy and its remote encrypted file will be deleted.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Delete") { _, _ ->
+                lifecycleScope.launch {
+                    runCatching { fileService.remove(entry.id) }
+                        .onFailure {
+                            Toast.makeText(
+                                this@VaultBrowserActivity,
+                                "Could not delete protected file.",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                }
+            }
+            .showFromTap()
     }
 
     private fun px(dp: Int) = (dp * resources.displayMetrics.density).toInt()

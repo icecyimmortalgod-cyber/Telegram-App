@@ -17,4 +17,15 @@
     <string name="move_vault_action">Move to Vault</string>
     <string name="move_vault_done">Moved to Vault</string>
     <string name="move_vault_delete_failed">Saved in the Vault, but the normal copy could not be deleted: %1$s. Move it to the trash yourself.</string>
+    <string name="offline_save_action">Save offline copy</string>
+    <string name="offline_delete_action">Delete</string>
+    <string name="offline_saving">Saving an encrypted copy…</string>
+    <string name="offline_saved">Offline copy saved. Keep it with your recovery code. It cannot be opened without your passphrase.</string>
+    <string name="offline_save_failed">Could not save the offline copy: %1$s</string>
+    <string name="offline_bring_back">Bring back from offline file</string>
+    <plurals name="offline_brought_back">
+        <item quantity="one">%1$d file brought back into the Vault</item>
+        <item quantity="other">%1$d files brought back into the Vault</item>
+    </plurals>
+    <string name="offline_bring_back_failed">%1$d of %2$d files brought back. Last problem: %3$s</string>
 </resources>

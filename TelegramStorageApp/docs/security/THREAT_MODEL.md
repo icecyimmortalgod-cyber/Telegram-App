@@ -86,3 +86,14 @@ Files marked Private (upload-screen switch, or videos chosen from a private fold
 - While a private upload is queued, its URI is in `pending_uploads` (encrypted database, removed when the upload finishes). Videos waiting for a choice from a private folder are listed by URI in app-private preferences (`private_review`) until resolved.
 
 **Rules for new code:** log nothing about private files; never add a `FileCategory` for them; never insert a `telegram_files` row for them.
+
+## Offline Vault copies (`.vd` files)
+
+"Save offline" (long-press a Vault file) writes a `.vd` file to a place the user picks; "Bring back" reads one and uploads it to the Vault channel of the Telegram account signed in at that moment. A `.vd` holds the same encrypted blob that is in Telegram plus the entry's details (name, type, size, wrapped file key) sealed under the Vault key. Its file name is random. Nothing in it is readable without the passphrase and recovery code.
+
+**Purpose:** the Vault survives a banned, lost or deleted Telegram account. Restore the keys (passphrase + recovery code + the offline recovery bundle), unlock, then Bring back each `.vd`.
+
+**Does not protect against:**
+- Losing the recovery code or passphrase: the `.vd` is then unreadable for good.
+- A `.vd` is only as safe as the place it is kept. It is encrypted, but anyone holding it can try to guess the passphrase offline, so use a long passphrase.
+- Bring back checks the file's structure and that it opens with this Vault's key, but not every encrypted chunk; a damaged copy is only caught when the file is opened in the viewer.
