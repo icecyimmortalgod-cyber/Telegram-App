@@ -62,6 +62,7 @@ class TelegramStorageApplication : Application() {
         SafeShareExpiryWorker.schedule(this) // ends expired safe shares and deletes their temporary copies
         PhotoTextWorker.schedule(this) // finds words inside photos so they can be searched (Wi-Fi + battery ok)
         if (AutoBackup.isEnabled(this) && AutoBackup.hasPermission(this)) AutoBackup.schedule(this)
+        com.example.telegramstorage.backup.FolderBackup.schedule(this) // picked folders: check for new files every 15 minutes
         sweepStaleUploadCopies()
         // A queue that stopped for no Wi-Fi starts again as soon as uploads are allowed, not after a long backoff.
         com.example.telegramstorage.upload.UploadResume.start(this, appScope, uploadQueue, authService)

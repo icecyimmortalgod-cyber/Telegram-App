@@ -129,6 +129,10 @@ data class TelegramFile(
      */
     @ColumnInfo(name = "ocr_text")
     val ocrText: String? = null,
+
+    /** Where the file came from on the phone ("Camera", "Screenshots", "Snapchat"...). Null = unknown. Also in the Telegram caption. */
+    @ColumnInfo(name = "source_tag")
+    val sourceTag: String? = null,
 ) {
     /** The date dust is measured from: last opened in the app, else when it was uploaded. */
     val dustReference: Date get() = lastOpenedAt ?: uploadedAt

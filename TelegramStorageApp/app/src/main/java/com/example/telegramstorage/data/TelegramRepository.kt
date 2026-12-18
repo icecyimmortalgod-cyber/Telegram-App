@@ -147,6 +147,61 @@ class TelegramRepository @Inject constructor(
     suspend fun markOpened(id: Long) = dao.setLastOpened(id, System.currentTimeMillis())
 
     /** Mark [files] "keep forever" (never flagged as dusty), or clear that mark. */
+    /** Files and bytes per source tag and category, kept up to date (the Sources screen). */
+    fun sourceStats(): Flow<List<SourceStat>> = dao.observeSourceStats()
+
+    /**
+     * Gives [file] the source [tag] (null removes it). The local row changes first; then the Telegram caption is
+     * updated so the tag also reaches other phones and survives a reinstall. If Telegram cannot be reached the
+     * local tag still stands, and false is returned for the remote part.
+     */
+    suspend fun setSourceTag(file: TelegramFile, tag: String?): Boolean {
+        val clean = SourceTag.clean(tag)
+        dao.setSourceTag(listOf(file.id), clean)
+        return try {
+            ensureChat(file.channelId)
+            val message = transport.sendRequest(TdApi.GetMessage(file.channelId, file.messageId))
+            val old = when (val c = message.content) {
+                is TdApi.MessageDocument -> c.caption?.text
+                is TdApi.MessageVideo -> c.caption?.text
+                is TdApi.MessagePhoto -> c.caption?.text
+                else -> return false
+            }
+            val updated = SourceTag.captionWithSource(old, clean)
+            if (updated != old.orEmpty()) {
+                transport.sendRequest(TdApi.EditMessageCaption().also {
+                    it.chatId = file.channelId
+                    it.messageId = file.messageId
+                    it.caption = formattedText(updated)
+                })
+            }
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * One-time pass for files uploaded before tags existed: tags each untagged file the file name clearly points to
+     * (WhatsApp, Screenshots, Recordings, Snapchat, camera names). Local only, so it is fast and never hits Telegram's
+     * rate limits; opening a file's Source row writes the tag to Telegram too. Returns how many files got a tag.
+     */
+    suspend fun tagExistingFromNames(): Int = withContext(Dispatchers.IO) {
+        val byTag = HashMap<String, MutableList<Long>>()
+        for (row in dao.untaggedNames()) {
+            val tag = SourceTag.fromFileName(row.name) ?: continue
+            byTag.getOrPut(tag) { ArrayList() } += row.id
+        }
+        var count = 0
+        for ((tag, ids) in byTag) {
+            ids.chunked(500).forEach { dao.setSourceTag(it, tag) }
+            count += ids.size
+        }
+        count
+    }
+
     suspend fun setKeepForever(files: List<TelegramFile>, keep: Boolean) {
         files.map { it.id }.chunked(500).forEach { dao.setKeepForever(it, keep) }
     }
@@ -444,6 +499,7 @@ class TelegramRepository @Inject constructor(
                 newFiles += copy.copy(
                     uploadedAt = old.uploadedAt,
                     takenAt = copy.takenAt ?: old.takenAt,
+                    sourceTag = copy.sourceTag ?: old.sourceTag,
                     contentHash = copy.contentHash ?: old.contentHash,
                     localPath = old.localPath,
                     status = if (old.localPath != null) FileStatus.DOWNLOADED else FileStatus.UPLOADED,
@@ -1164,10 +1220,11 @@ class TelegramRepository @Inject constructor(
      * survive a re-sync and reach other devices. The hash is what lets a second phone recognise a
      * file that was uploaded from this one (see [parseHash]).
      */
-    private fun captionText(name: String?, taken: Date?, hash: String?): String =
+    private fun captionText(name: String?, taken: Date?, hash: String?, source: String? = null): String =
         listOfNotNull(
             name,
             taken?.let { "Taken: " + java.text.SimpleDateFormat(TAKEN_FORMAT, java.util.Locale.US).format(it) },
+            source?.let { SOURCE_LINE_PREFIX + it },
             hash?.let { HASH_LINE_PREFIX + it },
         ).joinToString("\n")
 
@@ -1214,6 +1271,7 @@ class TelegramRepository @Inject constructor(
         val pickedName: String,
         val mime: String,
         val takenAt: Date?,
+        val sourceTag: String?,
         val localThumb: LocalThumb?,
         val copyHashMs: Long,
         val thumbMs: Long,
@@ -1239,15 +1297,16 @@ class TelegramRepository @Inject constructor(
         val t1 = SystemClock.elapsedRealtime()
         try {
             val existing = dao.findByHash(hash)
-            if (existing != null) return Prepared(cacheFile, hash, pickedName, mime, null, null, t1 - t0, 0L, existing)
+            if (existing != null) return Prepared(cacheFile, hash, pickedName, mime, null, null, null, t1 - t0, 0L, existing)
             // When the photo/video was taken (EXIF, gallery date, last-modified); null for other files.
             val takenAt = withContext(Dispatchers.IO) { CaptureDate.find(context, fileUri, cacheFile, category) }
+            val sourceTag = withContext(Dispatchers.IO) { SourceTagResolver.forUri(context, fileUri) }
             // Small preview (~10-25 KB) so the gallery can show a picture instead of a file icon.
             val localThumb = withContext(Dispatchers.IO) {
                 ThumbMaker.make(context, fileUri, category, cacheFile.parentFile!!)
             }
             return Prepared(
-                cacheFile, hash, pickedName, mime, takenAt, localThumb,
+                cacheFile, hash, pickedName, mime, takenAt, sourceTag, localThumb,
                 t1 - t0, SystemClock.elapsedRealtime() - t1, null,
             )
         } catch (e: Throwable) {
@@ -1353,6 +1412,7 @@ class TelegramRepository @Inject constructor(
         val cacheFile = p.cacheFile
         val hash = p.hash
         val takenAt = p.takenAt
+        val sourceTag = p.sourceTag
         val localThumb = p.localThumb
         val mime = p.mime
         val t2 = SystemClock.elapsedRealtime()
@@ -1363,7 +1423,7 @@ class TelegramRepository @Inject constructor(
 
         var name = p.pickedName
         var storedMime = mime
-        val plan = if (UploadFormat.asMedia(context)) planMedia(cacheFile, category, mime, p.pickedName, takenAt, hash) else null
+        val plan = if (UploadFormat.asMedia(context)) planMedia(cacheFile, category, mime, p.pickedName, takenAt, hash, sourceTag) else null
         val finalMessage: TdApi.Message = if (plan != null) {
             try {
                 sendAndWait(channelId, plan.build(localThumb), size, onProgress).also {
@@ -1374,10 +1434,10 @@ class TelegramRepository @Inject constructor(
                 // Wi-Fi/charging loss and network problems are not the format's fault; a 400 is
                 // Telegram refusing the media, so send the original file instead.
                 if (e.code != 400) throw e
-                sendAndWait(channelId, documentContent(cacheFile, localThumb, takenAt, hash), size, onProgress)
+                sendAndWait(channelId, documentContent(cacheFile, localThumb, takenAt, hash, sourceTag), size, onProgress)
             }
         } else {
-            sendAndWait(channelId, documentContent(cacheFile, localThumb, takenAt, hash), size, onProgress)
+            sendAndWait(channelId, documentContent(cacheFile, localThumb, takenAt, hash, sourceTag), size, onProgress)
         }
 
         val t4 = SystemClock.elapsedRealtime()
@@ -1404,6 +1464,7 @@ class TelegramRepository @Inject constructor(
             miniThumb = mini,
             takenAt = takenAt,
             contentHash = hash,
+            sourceTag = sourceTag,
         )
         val dbId = dao.insertIfAbsent(file)
         if (dbId == -1L) {
@@ -1430,18 +1491,18 @@ class TelegramRepository @Inject constructor(
     private fun formattedText(text: String) = TdApi.FormattedText(text, emptyArray<TdApi.TextEntity>())
 
     /** The original bytes as a file (never re-encoded). */
-    private fun documentContent(file: File, thumb: LocalThumb?, taken: Date?, hash: String): TdApi.InputMessageContent =
+    private fun documentContent(file: File, thumb: LocalThumb?, taken: Date?, hash: String, source: String?): TdApi.InputMessageContent =
         TdApi.InputMessageDocument().also {
             it.document = localFile(file)
             it.disableContentTypeDetection = true
             it.thumbnail = thumbInput(thumb)
             // The caption holds the taken date (photos/videos only) and the content hash; the file
             // name is the document's own name, so it is not repeated here.
-            it.caption = formattedText(captionText(null, taken, hash))
+            it.caption = formattedText(captionText(null, taken, hash, source))
         }
 
     /** Decide whether [file] can go out as a photo or a video; null means "send as a file". */
-    private suspend fun planMedia(file: File, category: FileCategory, mime: String, name: String, taken: Date?, hash: String): MediaPlan? =
+    private suspend fun planMedia(file: File, category: FileCategory, mime: String, name: String, taken: Date?, hash: String, source: String?): MediaPlan? =
         withContext(Dispatchers.IO) {
             when (category) {
                 FileCategory.IMAGES -> {
@@ -1457,7 +1518,7 @@ class TelegramRepository @Inject constructor(
                             m.addedStickerFileIds = IntArray(0)
                             m.width = w
                             m.height = h
-                            m.caption = formattedText(captionText(storedName, taken, hash))
+                            m.caption = formattedText(captionText(storedName, taken, hash, source))
                         }
                     }
                 }
@@ -1473,7 +1534,7 @@ class TelegramRepository @Inject constructor(
                             m.width = meta.width
                             m.height = meta.height
                             m.supportsStreaming = true
-                            m.caption = formattedText(captionText(name, taken, hash))
+                            m.caption = formattedText(captionText(name, taken, hash, source))
                         }
                     }
                 }

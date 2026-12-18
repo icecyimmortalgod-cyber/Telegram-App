@@ -7,8 +7,26 @@ import kotlinx.coroutines.flow.Flow
 /** Number of files and total bytes stored for one category (see [TelegramFileDao.usageByCategory]). */
 data class CategoryUsage(val category: FileCategory, val fileCount: Int, val bytes: Long)
 
+/** Files and bytes for one source tag and category; [tag] null = no tag (see [TelegramFileDao.observeSourceStats]). */
+data class SourceStat(val tag: String?, val category: FileCategory, val fileCount: Int, val bytes: Long)
+
+/** A row id with its file name, used to tag existing files from their names. */
+data class IdAndName(val id: Long, @ColumnInfo(name = "file_name") val name: String)
+
 @Dao
 interface TelegramFileDao {
+
+    @Query(
+        "SELECT source_tag AS tag, category AS category, COUNT(*) AS fileCount, COALESCE(SUM(file_size), 0) AS bytes " +
+            "FROM telegram_files GROUP BY source_tag, category",
+    )
+    fun observeSourceStats(): Flow<List<SourceStat>>
+
+    @Query("UPDATE telegram_files SET source_tag = :tag WHERE id IN (:ids)")
+    suspend fun setSourceTag(ids: List<Long>, tag: String?)
+
+    @Query("SELECT id AS id, file_name AS file_name FROM telegram_files WHERE source_tag IS NULL")
+    suspend fun untaggedNames(): List<IdAndName>
 
     /**
      * Dusty files (older than [cutoff], not "keep forever"), their bytes, and everything stored, for the home card.
@@ -115,7 +133,7 @@ interface TelegramFileDao {
     /** Files of [category] whose name contains [escapedQuery] (already passed through escapeLike). */
     @Query(
         "SELECT * FROM telegram_files WHERE category = :category AND " +
-            "(file_name LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR ocr_text LIKE '%' || :escapedQuery || '%' ESCAPE '\\') " +
+            "(file_name LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR ocr_text LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR source_tag LIKE '%' || :escapedQuery || '%' ESCAPE '\\') " +
             "ORDER BY COALESCE(taken_at, uploaded_at) DESC, id DESC",
     )
     fun searchPagingByCategory(category: FileCategory, escapedQuery: String): PagingSource<Int, TelegramFile>
@@ -123,7 +141,7 @@ interface TelegramFileDao {
     /** Files of any category whose name contains [escapedQuery] (already passed through escapeLike). */
     @Query(
         "SELECT * FROM telegram_files WHERE " +
-            "(file_name LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR ocr_text LIKE '%' || :escapedQuery || '%' ESCAPE '\\') " +
+            "(file_name LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR ocr_text LIKE '%' || :escapedQuery || '%' ESCAPE '\\' OR source_tag LIKE '%' || :escapedQuery || '%' ESCAPE '\\') " +
             "ORDER BY COALESCE(taken_at, uploaded_at) DESC, id DESC",
     )
     fun searchPagingAll(escapedQuery: String): PagingSource<Int, TelegramFile>

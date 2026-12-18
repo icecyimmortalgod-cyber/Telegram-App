@@ -18,15 +18,19 @@ class SearchViewModel : ViewModel() {
     val biggestFirst = MutableStateFlow(false)
     val dustMonths = MutableStateFlow(DustPolicy.DEFAULT_MONTHS)
 
+    /** Only files from this source ("Camera", "Snapchat"...); SourceTag.UNTAGGED = no tag; null = all. */
+    val source = MutableStateFlow<String?>(null)
+
     /** The list definition for [category]; emits again whenever a filter changes. */
     fun specs(category: FileCategory): Flow<ListSpec> =
-        combine(query, dusty, biggestFirst, dustMonths) { q, d, b, months ->
+        combine(query, dusty, biggestFirst, dustMonths, source) { q, d, b, months, src ->
             ListSpec(
                 category = category,
                 query = q.trim(),
                 dustyOnly = d,
                 dustCutoff = DustPolicy.cutoffMillis(System.currentTimeMillis(), months),
                 biggestFirst = b,
+                sourceTag = src,
             )
         }
 }

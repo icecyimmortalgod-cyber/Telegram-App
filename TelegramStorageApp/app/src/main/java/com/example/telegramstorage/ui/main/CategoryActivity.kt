@@ -13,6 +13,7 @@ import androidx.core.view.updatePadding
 import com.example.telegramstorage.R
 import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.FileCategory
+import com.example.telegramstorage.data.SourceTag
 import com.example.telegramstorage.databinding.ActivityCategoryBinding
 import com.google.android.material.chip.Chip
 import dagger.hilt.android.AndroidEntryPoint
@@ -49,11 +50,13 @@ class CategoryActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         setUpTypeChips(category)
+        intent.getStringExtra(EXTRA_SOURCE)?.let { supportActionBar?.subtitle = sourceTitle(it) }
 
         search.dustMonths.value = DustPolicy.months(this)
         if (savedInstanceState == null) {
             // Only on first open; a rotation keeps whatever the user has since chosen.
             search.dusty.value = intent.getBooleanExtra(EXTRA_DUSTY, false)
+            search.source.value = intent.getStringExtra(EXTRA_SOURCE)
             show(category)
         }
     }
@@ -82,6 +85,9 @@ class CategoryActivity : AppCompatActivity() {
         }
     }
 
+    private fun sourceTitle(tag: String) =
+        if (tag == SourceTag.UNTAGGED) getString(R.string.source_untagged) else tag
+
     override fun onResume() {
         super.onResume()
         // The dust time may have been changed in Settings.
@@ -96,6 +102,11 @@ class CategoryActivity : AppCompatActivity() {
     companion object {
         private const val EXTRA_CATEGORY = "category"
         private const val EXTRA_DUSTY = "dusty"
+        private const val EXTRA_SOURCE = "source"
+
+        /** Intent that opens [category] showing only files from [source] (a tag, or SourceTag.UNTAGGED). */
+        fun intent(context: Context, category: FileCategory, source: String): Intent =
+            intent(context, category).putExtra(EXTRA_SOURCE, source)
 
         /** Intent that opens [category]; with [dusty] true the Dusty filter starts switched on. */
         fun intent(context: Context, category: FileCategory, dusty: Boolean = false): Intent =
