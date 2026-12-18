@@ -61,6 +61,8 @@ class UploadQueue @Inject constructor(
         category: FileCategory,
         source: String = PendingUpload.SOURCE_MANUAL,
         copyIfGrantIsTemporary: Boolean = false,
+        /** Goes to the Private channel: no files-table row, generic name everywhere (see PrivateUploader). */
+        toPrivate: Boolean = false,
     ) = withContext(Dispatchers.IO) {
         // Idempotent: the same file queued twice within 2 s (double tap, share sheet firing twice) is queued once.
         if (!recentEnqueues.tryAcquire(uri.toString(), SystemClock.elapsedRealtime())) return@withContext
@@ -89,8 +91,15 @@ class UploadQueue @Inject constructor(
             copiedToInbox = true
         }
         try {
-            val (name, size) = describe(queued)
-            dao.upsert(PendingUpload(uri = queued.toString(), category = category, displayName = name, size = size, source = source))
+            val (realName, size) = describe(queued)
+            // A private item never keeps its real name in the queue: every screen and notification shows generic text.
+            val name = if (toPrivate) PRIVATE_DISPLAY_NAME else realName
+            dao.upsert(
+                PendingUpload(
+                    uri = queued.toString(), category = category, displayName = name, size = size, source = source,
+                    privateTarget = if (toPrivate) 1 else 0,
+                ),
+            )
         } catch (e: Throwable) {
             if (copiedToInbox || tookGrant) releaseGrant(queued.toString())
             throw e
@@ -288,6 +297,9 @@ class UploadQueue @Inject constructor(
 }
 
 internal const val INBOX_DIR = "shared_inbox"
+
+/** What the queue sheet, the progress state and notifications call a private file. */
+internal const val PRIVATE_DISPLAY_NAME = "File"
 
 /**
  * Rejects non-content URIs (such as file:// pointers to private app data) and external references

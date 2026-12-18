@@ -245,13 +245,13 @@ class CategoryViewModel @Inject constructor(
      * Queue every file with its own category, then report [UploadState.Queued] once. [shared] marks
      * files that came from the share sheet (their read grant is temporary, so they are copied first).
      */
-    fun uploadAll(items: List<Pair<Uri, FileCategory>>, shared: Boolean = false) {
+    fun uploadAll(items: List<Pair<Uri, FileCategory>>, shared: Boolean = false, toPrivate: Boolean = false) {
         if (items.isEmpty()) return
         viewModelScope.launch {
             var queued = 0
             _uploadState.value = try {
                 for ((uri, category) in items) {
-                    uploadQueue.enqueue(uri, category, copyIfGrantIsTemporary = shared)
+                    uploadQueue.enqueue(uri, category, copyIfGrantIsTemporary = shared, toPrivate = toPrivate)
                     queued++
                 }
                 UploadState.Queued

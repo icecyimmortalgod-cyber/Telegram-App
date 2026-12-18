@@ -139,6 +139,18 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 upload = { item ->
                     val run: suspend () -> Unit = {
                         cancellable(queue, item) {
+                            if (item.privateTarget == 1) {
+                                // Private path: Private channel, hash ledger only, no files row, no prefetch (it would make a preview).
+                                repo.uploadPrivate(
+                                    Uri.parse(item.uri),
+                                    onPrepared = { UploadTracker.sending(item.id) },
+                                    onProgress = { percent ->
+                                        UploadTracker.progress(item.id, percent)
+                                        notifyOverall(ctx)
+                                    },
+                                )
+                                return@cancellable
+                            }
                             // "Back up existing": a file that is already in Telegram needs no upload (checked here, in parallel).
                             if (AutoBackup.isAlreadyBackedUp(ctx, repo, item)) return@cancellable
                             repo.upload(
@@ -147,7 +159,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                                 // This file is ready and going on the wire: copy/hash the next queued one meanwhile.
                                 onPrepared = {
                                     UploadTracker.sending(item.id)
-                                    queue.peek()?.let { repo.prefetch(Uri.parse(it.uri), it.category) }
+                                    queue.peek()?.takeIf { it.privateTarget == 0 }?.let { repo.prefetch(Uri.parse(it.uri), it.category) }
                                 },
                                 onProgress = { percent ->
                                     UploadTracker.progress(item.id, percent)
@@ -167,7 +179,10 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     notifyOverall(ctx)
                 },
                 onFinish = { item, succeeded ->
-                    if (succeeded) {
+                    if (succeeded && item.privateTarget == 1) {
+                        // Private files are not counted anywhere: no home card, no backup totals.
+                        UploadTracker.saved(item.id)
+                    } else if (succeeded) {
                         UploadTracker.saved(item.id)
                         savedInRun.incrementAndGet()
                         if (item.source == PendingUpload.SOURCE_BACKUP) {

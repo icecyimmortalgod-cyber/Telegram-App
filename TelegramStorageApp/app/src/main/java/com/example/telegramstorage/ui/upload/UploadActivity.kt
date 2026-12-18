@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -165,6 +166,16 @@ class UploadActivity : AppCompatActivity() {
             pickFiles.launch(arrayOf("*/*"))
         }
 
+        // Private and Vault are different destinations: turning one on turns the other off.
+        // While Private is on the screen is hidden from the recent-apps view and screenshots.
+        binding.privateSwitch.setOnPrivateChangedListener { on ->
+            if (on) binding.vaultProtectSwitch.isProtectChecked = false
+            applyPrivateScreenFlag(on)
+        }
+        binding.vaultProtectSwitch.setOnProtectChangedListener { on ->
+            if (on) binding.privateSwitch.isPrivateChecked = false
+        }
+
         binding.qualityNoticeDismiss.setOnClickListener {
             UploadFormat.markQualityNoteSeen(this)
             refreshQualityNote()
@@ -201,6 +212,7 @@ class UploadActivity : AppCompatActivity() {
         }
 
         refreshUploadButton()
+        if (binding.privateSwitch.isPrivateChecked) applyPrivateScreenFlag(true)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 selectionViewModel.selection.collect { renderSelection(it) }
@@ -303,6 +315,10 @@ class UploadActivity : AppCompatActivity() {
         binding.uploadProgress.visibility = View.VISIBLE
         binding.uploadProgress.isIndeterminate = true
         showStatus(getString(R.string.uploading))
+        if (binding.privateSwitch.isPrivateChecked) {
+            viewModel.uploadAll(ui.items, shared = ui.fromShare, toPrivate = true)
+            return
+        }
         if (!binding.vaultProtectSwitch.isProtectChecked) {
             viewModel.uploadAll(ui.items, shared = ui.fromShare)
             return
@@ -311,6 +327,20 @@ class UploadActivity : AppCompatActivity() {
             VaultLockState.NOT_SET_UP -> vaultSetupLauncher.launch(VaultRoutes.setup(this))
             VaultLockState.LOCKED, VaultLockState.PANICKED -> vaultUnlockLauncher.launch(VaultRoutes.unlock(this))
             VaultLockState.UNLOCKED -> selectionViewModel.startProtectedUpload()
+        }
+    }
+
+    private var secureSetByPrivate = false
+
+    /** FLAG_SECURE while the Private switch is on; AppLock's own "hide preview" flag is re-applied when it goes off. */
+    private fun applyPrivateScreenFlag(on: Boolean) {
+        if (on) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            secureSetByPrivate = true
+        } else if (secureSetByPrivate) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            secureSetByPrivate = false
+            com.example.telegramstorage.security.AppLock.refreshWindow(this)
         }
     }
 

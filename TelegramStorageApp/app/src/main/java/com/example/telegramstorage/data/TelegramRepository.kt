@@ -608,6 +608,13 @@ class TelegramRepository @Inject constructor(
                     UiText.of(R.string.channel_not_admin),
                 )
             }
+            if (loadPrivateChannelId() == chatId) {
+                throw TdError(
+                    -1,
+                    "That channel is reserved",
+                    UiText.of(R.string.channel_not_admin),
+                )
+            }
             val old = loadChannelId(category)
             prefs.edit().putLong(category.name, chatId).apply()
             old
@@ -1095,6 +1102,124 @@ class TelegramRepository @Inject constructor(
             prefs.edit().putLong(VAULT_CHANNEL_KEY, chat.id).putBoolean(VAULT_DISGUISE_DONE_KEY, true).apply()
             chat.id
         }
+
+    /** Stored chat id of the Private channel, if one was created (or found) on this phone. */
+    private fun loadPrivateChannelId(): Long? =
+        if (prefs.contains(PrivateChannel.PREFS_KEY)) prefs.getLong(PrivateChannel.PREFS_KEY, 0L) else null
+
+    /** True when [chatId] is the Private channel; the file sync and pickers must never touch it. */
+    fun isPrivateChannel(chatId: Long): Boolean = loadPrivateChannelId() == chatId
+
+    /**
+     * The Private channel: reuse the stored one, else one found by its neutral title (a creation that
+     * was interrupted, or a reinstall), else create it once and archive it. Never creates a second one.
+     */
+    private suspend fun getOrCreatePrivateChannelId(): Long =
+        channelMutex.withLock {
+            val id = loadPrivateChannelId()
+                ?: findExistingPrivateChannelId()?.also { prefs.edit().putLong(PrivateChannel.PREFS_KEY, it).apply() }
+                ?: transport.sendRequest(
+                    TdApi.CreateNewSupergroupChat().also {
+                        it.title = PrivateChannel.TITLE
+                        it.isChannel = true
+                        it.description = PrivateChannel.DESCRIPTION
+                    },
+                ).id.also { prefs.edit().putLong(PrivateChannel.PREFS_KEY, it).apply() }
+            if (!prefs.getBoolean(PrivateChannel.ARCHIVED_KEY, false)) {
+                // Failure is not fatal: uploads still work and the archive step is retried next time.
+                runCatching {
+                    transport.sendRequest(
+                        TdApi.AddChatToList().also {
+                            it.chatId = id
+                            it.chatList = TdApi.ChatListArchive()
+                        },
+                    )
+                }.onSuccess { prefs.edit().putBoolean(PrivateChannel.ARCHIVED_KEY, true).apply() }
+            }
+            id
+        }
+
+    private suspend fun findExistingPrivateChannelId(): Long? {
+        val channels = runCatching { listChannels() }.getOrElse { emptyList() }
+        for (choice in channels) {
+            if (PrivateChannel.isPrivateChannelTitle(choice.title) && runCatching { isAdmin(choice.chatId) }.getOrDefault(false)) {
+                return choice.chatId
+            }
+        }
+        return null
+    }
+
+    /**
+     * Send [fileUri] to the Private channel and remember it only in the hash ledger. No files-table
+     * row, no thumbnail, no caption and no log line about the file. Returns false when the ledger
+     * says this file was already sent (nothing is uploaded then). A failure part-way writes nothing
+     * to the ledger, so the next try starts clean.
+     */
+    suspend fun uploadPrivate(
+        fileUri: Uri,
+        onPrepared: (suspend () -> Unit)? = null,
+        onProgress: ((Int) -> Unit)? = null,
+    ): Boolean {
+        requireUploadAllowed()
+        val ledger = database.privateSentLedgerDao()
+        val identity = withContext(Dispatchers.IO) {
+            PrivateIdentity.hash(fileUri.toString(), querySize(fileUri), queryModifiedMillis(fileUri))
+        }
+        return withHashLock(identity) {
+            if (ledger.count(identity) > 0) return@withHashLock false
+            val (pickedName, mime) = withContext(Dispatchers.IO) {
+                queryDisplayName(fileUri) to (context.contentResolver.getType(fileUri) ?: "application/octet-stream")
+            }
+            checkUploadable(fileUri, pickedName)
+            val (cacheFile, _) = copyToCache(fileUri, pickedName)
+            try {
+                onPrepared?.invoke()
+                val channelId = getOrCreatePrivateChannelId()
+                ensureChat(channelId)
+                val size = cacheFile.length()
+                val meta = if (UploadFormat.asMedia(context) && mime in VIDEO_MIMES) videoMeta(cacheFile) else null
+                val content: TdApi.InputMessageContent = if (meta != null) {
+                    TdApi.InputMessageVideo().also { m ->
+                        m.video = localFile(cacheFile)
+                        m.addedStickerFileIds = IntArray(0)
+                        m.duration = meta.durationSec
+                        m.width = meta.width
+                        m.height = meta.height
+                        m.supportsStreaming = true
+                        m.caption = formattedText("")
+                    }
+                } else {
+                    TdApi.InputMessageDocument().also {
+                        it.document = localFile(cacheFile)
+                        it.disableContentTypeDetection = true
+                        it.caption = formattedText("")
+                    }
+                }
+                sendAndWait(channelId, content, size, onProgress)
+                ledger.insert(PrivateSentEntry(identity, System.currentTimeMillis()))
+                true
+            } finally {
+                cacheFile.parentFile?.deleteRecursively()
+            }
+        }
+    }
+
+    /** Last-modified time of [uri] in milliseconds (0 when the provider does not say). Part of the ledger identity. */
+    private fun queryModifiedMillis(uri: Uri): Long {
+        try {
+            context.contentResolver.query(
+                uri, arrayOf(android.provider.MediaStore.MediaColumns.DATE_MODIFIED), null, null, null,
+            )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) return c.getLong(0) * 1000L }
+        } catch (ignored: Exception) {
+        }
+        try {
+            context.contentResolver.query(
+                uri, arrayOf(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null,
+            )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) return c.getLong(0) }
+        } catch (ignored: Exception) {
+        }
+        return 0L
+    }
 
     /**
      * Create a private broadcast channel for [category] and remember its chat id.
@@ -1777,6 +1902,7 @@ class TelegramRepository @Inject constructor(
                         if (loadChannelId(cat) == chatId) prefs.edit().remove(cat.name).apply()
                     }
                     if (loadVaultChannelId() == chatId) prefs.edit().remove(VAULT_CHANNEL_KEY).apply()
+                    if (loadPrivateChannelId() == chatId) prefs.edit().remove(PrivateChannel.PREFS_KEY).remove(PrivateChannel.ARCHIVED_KEY).apply()
                 }
             }
             throw e

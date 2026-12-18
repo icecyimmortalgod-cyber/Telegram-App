@@ -69,3 +69,18 @@ This document states clearly what the Android **Private Vault** (`TelegramStorag
 - Location and camera details are removed from JPEG photos before sharing (other formats are shared as they are).
 - Limit: no server is involved, so once the receiving app has opened the file it may keep its own copy. Stopping cannot take that back.
 - Vault files cannot be shared this way (they would have to be decrypted first).
+
+## Private channel (videos with no in-app record)
+
+Files marked Private (upload-screen switch, or videos chosen from a private folder) go to their own Telegram channel ("TG Storage - Sync", archived) and are never recorded in the app's file list. The app keeps only a hash ledger (`private_sent_ledger`: SHA-256 of uri, size and modified time, plus the send time) so the same file is not sent twice. There is no Private screen; the files are viewed in the Telegram app.
+
+**Protects against:** someone browsing the app (Home, Recent, search, calendar, stats, widgets, trash) finding private files; names or previews of private items in the upload sheet and notifications (generic text "File"); a private-folder video reaching a normal channel.
+
+**Does not protect against:**
+- Anyone who is signed in to the Telegram account can open the channel. It is **not encrypted** (unlike the Vault). Use a separate storage account with Two-Step Verification, a Telegram passcode, and review active sessions.
+- Loss of the channel loses the files: the app cannot list, find, restore or delete them.
+- After a reinstall the ledger is gone, so the same videos may be sent again (a channel with the same title is reused if the account is an admin there).
+- Originals stay in the phone's Gallery unless "remove from phone after upload" is added (not built yet).
+- While a private upload is queued, its URI is in `pending_uploads` (encrypted database, removed when the upload finishes). Videos waiting for a choice from a private folder are listed by URI in app-private preferences (`private_review`) until resolved.
+
+**Rules for new code:** log nothing about private files; never add a `FileCategory` for them; never insert a `telegram_files` row for them.

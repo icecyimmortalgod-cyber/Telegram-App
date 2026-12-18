@@ -28,6 +28,7 @@ class LocalAccountDataCleaner @Inject constructor(
     override suspend fun clearAccountData() = withContext(Dispatchers.IO) {
         database.telegramFileDao().deleteAll()
         database.pendingUploadDao().deleteAll()
+        database.privateSentLedgerDao().clear()
         context.getSharedPreferences(PREFS_CHANNELS, Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences(PREFS_SYNC, Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences(PREFS_ACCOUNT, Context.MODE_PRIVATE).edit().clear().commit()

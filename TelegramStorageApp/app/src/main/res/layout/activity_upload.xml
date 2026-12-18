@@ -162,6 +162,14 @@
                 android:background="@drawable/bg_vault_switch_v2"
                 android:theme="@style/V2.ThemeOverlay.VaultSwitch" />
 
+            <com.example.telegramstorage.ui.upload.PrivateSwitch
+                android:id="@+id/privateSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_vault_switch_v2"
+                android:theme="@style/V2.ThemeOverlay.VaultSwitch" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/pickFileButton"
                 style="@style/V2.Button.Secondary"

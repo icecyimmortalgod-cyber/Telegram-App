@@ -120,7 +120,7 @@ object AutoBackup {
     )
 
     /** [uri] is what gets uploaded; [plainUri] is the same file without the "original bytes" request. */
-    private class Item(val id: Long, val uri: Uri, val plainUri: Uri)
+    private class Item(val id: Long, val uri: Uri, val plainUri: Uri, val inPrivateFolder: Boolean = false)
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -365,7 +365,8 @@ object AutoBackup {
                 try {
                     // Hand the file to the shared upload queue: UploadWorker sends several files at once, shows
                     // progress, and retries. Files already in Telegram are skipped there, in parallel.
-                    queue.enqueue(item.uri, src.category, PendingUpload.SOURCE_BACKUP)
+                    // A file inside a private folder never goes to a normal channel; the watermark still moves past it.
+                    if (!item.inPrivateFolder) queue.enqueue(item.uri, src.category, PendingUpload.SOURCE_BACKUP)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -602,14 +603,17 @@ object AutoBackup {
                 MediaStore.MediaColumns.DATE_ADDED,
                 MediaStore.MediaColumns.SIZE,
                 MediaStore.MediaColumns.IS_PENDING,
+                MediaStore.MediaColumns.RELATIVE_PATH,
             )
         } else {
             arrayOf(
                 MediaStore.MediaColumns._ID,
                 MediaStore.MediaColumns.DATE_ADDED,
                 MediaStore.MediaColumns.SIZE,
+                @Suppress("DEPRECATION") MediaStore.MediaColumns.DATA,
             )
         }
+        val privatePaths = com.example.telegramstorage.backup.PrivateFolders.relativePaths(ctx)
         try {
             ctx.contentResolver.query(
                 base,
@@ -636,7 +640,12 @@ object AutoBackup {
                     if (requireOriginal && Build.VERSION.SDK_INT >= 29) {
                         uri = runCatching { MediaStore.setRequireOriginal(uri) }.getOrDefault(uri)
                     }
-                    out += Item(id, uri, ContentUris.withAppendedId(base, id))
+                    val inPrivate = privatePaths.isNotEmpty() && com.example.telegramstorage.backup.PrivateFolders.matches(
+                        privatePaths,
+                        relativePath = if (Build.VERSION.SDK_INT >= 29) c.getString(4) else null,
+                        fullPath = if (Build.VERSION.SDK_INT < 29) c.getString(3) else null,
+                    )
+                    out += Item(id, uri, ContentUris.withAppendedId(base, id), inPrivate)
                 }
             }
         } catch (e: Exception) {

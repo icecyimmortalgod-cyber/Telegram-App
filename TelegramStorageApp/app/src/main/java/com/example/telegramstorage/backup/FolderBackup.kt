@@ -98,6 +98,7 @@ object FolderBackup {
         }.onFailure { Log.w(TAG, "Could not keep access to the folder (${it.javaClass.simpleName})"); return false }
         val current = prefs(app).getStringSet(KEY_TREES, emptySet()).orEmpty()
         if (tree.toString() in current) return false
+        if (PrivateFolders.overlaps(app, tree)) return false // a folder cannot be both private and backed up normally
         val edit = prefs(app).edit().putStringSet(KEY_TREES, current + tree.toString()).putString(configKey(tree), config.encode())
         if (includeExisting) edit.remove(watermarkKey(tree)) else edit.putLong(watermarkKey(tree), System.currentTimeMillis())
         edit.apply()
@@ -112,7 +113,7 @@ object FolderBackup {
         prefs(app).edit().putStringSet(KEY_TREES, rest).remove(watermarkKey(tree)).remove(configKey(tree))
             .remove(statsKey(tree) + "_at").remove(statsKey(tree) + "_err").apply()
         runCatching { app.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        if (rest.isEmpty()) WorkManager.getInstance(app).cancelUniqueWork(PERIODIC_WORK)
+        if (rest.isEmpty() && !PrivateFolders.hasAny(app)) WorkManager.getInstance(app).cancelUniqueWork(PERIODIC_WORK)
     }
 
     /** "Download/Snapchat" for display; falls back to the last path part of the folder id. */
@@ -130,7 +131,7 @@ object FolderBackup {
     /** Make sure the 15-minute check is scheduled when at least one folder is chosen (safe to call repeatedly). */
     fun schedule(ctx: Context) {
         val app = ctx.applicationContext
-        if (folders(app).isEmpty()) return
+        if (folders(app).isEmpty() && !PrivateFolders.hasAny(app)) return
         val request = PeriodicWorkRequestBuilder<FolderBackupWorker>(15, TimeUnit.MINUTES)
             .setConstraints(constraints(app)).build()
         WorkManager.getInstance(app).enqueueUniquePeriodicWork(PERIODIC_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
@@ -147,6 +148,8 @@ object FolderBackup {
         if (!NetworkPolicy.canUpload(app)) return@withLock 0
         val queue = EntryPointAccessors.fromApplication(app, BackupEntryPoint::class.java).uploadQueue()
         var count = 0
+        // Private folders are scanned separately: their videos wait for the user and never enter the normal queue.
+        PrivateFolders.scan(app)
         for (tree in folders(app)) {
             val p = prefs(app)
             val watermark = p.getLong(watermarkKey(tree), 0L)
@@ -159,7 +162,9 @@ object FolderBackup {
                 saveStats(app, tree, 0, 0, "Could not read the folder")
                 continue
             }
+            // Anything that lies inside a private folder is never queued here, even when this folder contains it.
             val chosen = FolderBackupLogic.select(entries, watermark, System.currentTimeMillis(), config = config(app, tree))
+                .filterNot { PrivateFolders.containsDoc(app, it.docId) }
             val queued = ArrayList<FolderEntry>()
             for (entry in chosen) {
                 try {
@@ -183,6 +188,8 @@ object FolderBackup {
     private fun categoryOf(e: FolderEntry): FileCategory = FolderBackupLogic.categoryOf(e)
 
     /** Every file under [tree], walking sub-folders. */
+    internal fun listEntries(ctx: Context, tree: Uri): List<FolderEntry> = list(ctx, tree)
+
     private fun list(ctx: Context, tree: Uri): List<FolderEntry> {
         val out = ArrayList<FolderEntry>()
         fun walk(parentId: String, depth: Int) {
