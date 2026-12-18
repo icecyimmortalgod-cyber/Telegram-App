@@ -248,6 +248,16 @@ class CategoryFragment : Fragment() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.refreshing.collect { binding.swipeRefresh.isRefreshing = it } }
                 launch {
+                    viewModel.moveProgress.collect { p ->
+                        val b = _binding ?: return@collect
+                        b.moveProgressBox.visibility = if (p == null) View.GONE else View.VISIBLE
+                        if (p != null) {
+                            b.moveProgressText.text = getString(R.string.move_progress_label, (p.index + 1).coerceAtMost(p.total), p.total)
+                            b.moveProgressBar.setProgressCompat(((p.index * 100 + p.percent) / p.total.coerceAtLeast(1)).coerceIn(0, 100), true)
+                        }
+                    }
+                }
+                launch {
                     viewModel.messages.collect {
                         android.widget.Toast.makeText(requireContext(), it.resolve(requireContext()), android.widget.Toast.LENGTH_SHORT).show()
                     }

@@ -16,6 +16,7 @@ import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.ui.UiText
 import com.example.telegramstorage.ui.displayText
+import com.example.telegramstorage.upload.MoveToPrivateWorker
 import com.example.telegramstorage.upload.UploadQueue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -185,29 +187,20 @@ class CategoryViewModel @Inject constructor(
 
     fun moveFilesToPrivate(files: List<TelegramFile>) {
         if (files.isEmpty()) return
-        launchGuarded(onError = { UiText.of(R.string.selection_move_failed, it.displayText()) }) {
-            var moved = 0
-            var failed = 0
-            var reason: UiText? = null
-            _messages.trySend(UiText.plural(R.plurals.selection_moving_private, files.size))
-            withContext(NonCancellable) {
-                for (file in files) {
-                    try {
-                        repository.moveToPrivate(file)
-                        moved++
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        failed++
-                        if (reason == null) reason = e.displayText()
-                    }
-                }
+        // Hand the move to a foreground WorkManager job so it keeps going if the app is closed.
+        MoveToPrivateWorker.enqueue(getApplication(), files.map { it.id })
+        _messages.trySend(UiText.plural(R.plurals.selection_moving_private, files.size))
+    }
+
+    /** Progress of the running background move (null when none), for the in-app indicator. */
+    val moveProgress: Flow<MoveToPrivateWorker.Progress?> by lazy {
+        androidx.work.WorkManager.getInstance(getApplication())
+            .getWorkInfosForUniqueWorkFlow(MoveToPrivateWorker.UNIQUE_NAME)
+            .map { infos ->
+                infos.firstOrNull { !it.state.isFinished }
+                    ?.let { MoveToPrivateWorker.Progress.from(it.progress) ?: MoveToPrivateWorker.Progress(0, 1, 0, 0) }
             }
-            _messages.trySend(
-                if (failed == 0) UiText.plural(R.plurals.selection_moved_private, moved)
-                else UiText.of(R.string.selection_moved_private_partial, moved, failed, reason ?: UiText.of(R.string.selection_move_failed, "")),
-            )
-        }
+            .distinctUntilChanged()
     }
 
     fun logout() {

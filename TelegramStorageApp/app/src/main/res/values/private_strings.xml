@@ -35,7 +35,13 @@
     </plurals>
     <string name="selection_moved_private_partial">%1$d moved to Private, %2$d failed: %3$s</string>
     <plurals name="selection_moving_private">
-        <item quantity="one">Moving %d file to Private. Keep the app open.</item>
-        <item quantity="other">Moving %d files to Private. Keep the app open.</item>
+        <item quantity="one">Moving %d file to Private in the background. You can close the app.</item>
+        <item quantity="other">Moving %d files to Private in the background. You can close the app.</item>
     </plurals>
+    <string name="move_channel_name">Moving to Private</string>
+    <string name="move_notification_title">Moving files to Private</string>
+    <string name="move_notification_starting">Starting…</string>
+    <string name="move_notification_progress">File %1$d of %2$d</string>
+    <string name="move_done_with_failures">%1$d moved to Private, %2$d failed. Open the app and try again.</string>
+    <string name="move_progress_label">Moving to Private: %1$d of %2$d</string>
 </resources>
