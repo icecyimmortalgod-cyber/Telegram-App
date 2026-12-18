@@ -9,3 +9,31 @@ plugins {
 tasks.register("clean", Delete) {
     delete(rootProject.layout.buildDirectory)
 }
+
+// TEMP DIAGNOSTIC (ci-diagnose branch only): print build errors as a GitHub annotation.
+def diagBuf = new StringBuffer()
+def diagListener = { CharSequence c -> diagBuf.append(c) } as org.gradle.api.logging.StandardOutputListener
+logging.addStandardOutputListener(diagListener)
+logging.addStandardErrorListener(diagListener)
+gradle.buildFinished { r ->
+    if (r.failure != null) {
+        def all = diagBuf.toString().readLines()
+        def out = []
+        all.eachWithIndex { l, i ->
+            if (l =~ /^e: |FAILED|What went wrong|Execution failed|error:|Error:|AssertionError|Lint found|\.kt:\d+|\.xml:\d+/) {
+                out << l
+                if (l.contains('FAILED') && i + 2 < all.size()) { out << all[i + 1]; out << all[i + 2] }
+            }
+        }
+        def lint = file('app/build/reports/lint-results-debug.txt')
+        if (lint.exists()) out << '--- LINT REPORT ---' << lint.readLines().take(80).join('\n')
+        def f = r.failure; def causes = []
+        while (f != null && causes.size() < 6) { causes << String.valueOf(f.message).take(600); f = f.cause }
+        out << '--- FAILURE CAUSES ---' << causes.join('\n')
+        def msg = out.unique().take(160).join('\n')
+        if (msg.length() > 30000) msg = msg.substring(0, 30000)
+        msg = msg.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+        System.out.println('::error title=GRADLE-DIAG::' + msg)
+        System.out.flush()
+    }
+}
