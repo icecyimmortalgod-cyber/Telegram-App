@@ -1256,11 +1256,13 @@ class TelegramRepository @Inject constructor(
     }
 
     /**
-     * Move a file the app lists into the Private channel: download it, send it, and only after Telegram
-     * confirms the send, delete the normal copy (Telegram message and list row, no trash). The ledger row
-     * is written before the delete, so if the delete fails (offline, no rights) a retry skips the upload
-     * and just finishes the delete. The file never exists only in a half-moved state: it is in the list
-     * until the Private copy is confirmed.
+     * Move a file the app lists into the Private channel. Fast path: Telegram copies the message to the
+     * Private channel on its own servers (no download, no upload, no data through the phone), and only
+     * after Telegram confirms the copy is the normal copy deleted (Telegram message and list row, no
+     * trash). If Telegram refuses the copy (for example the source channel restricts forwarding) the old
+     * path is used: download, send, then delete. The ledger row is written before the delete, so if the
+     * delete fails (offline, no rights) a retry skips the copy and just finishes the delete. The file
+     * never exists only in a half-moved state: it is in the list until the Private copy is confirmed.
      */
     suspend fun moveToPrivate(file: TelegramFile, onProgress: ((Int) -> Unit)? = null) {
         requireUploadAllowed()
@@ -1269,20 +1271,97 @@ class TelegramRepository @Inject constructor(
         val identity = PrivateIdentity.hash("library:${file.channelId}:${file.messageId}", file.fileSize, 0L)
         withHashLock(identity) {
             if (ledger.count(identity) == 0) {
-                val source = File(fetchForViewing(file, onProgress))
-                val dir = File(context.cacheDir, "uploads/${UUID.randomUUID()}").apply { mkdirs() }
                 try {
-                    val copy = File(dir, FileNames.sanitize(file.fileName))
-                    withContext(Dispatchers.IO) {
-                        source.inputStream().use { src -> copy.outputStream().use { dst -> copyWithCancellation(src, dst) } }
-                    }
-                    sendFileToPrivateChannel(copy, file.mimeType, onProgress)
-                    ledger.insert(PrivateSentEntry(identity, System.currentTimeMillis()))
-                } finally {
-                    dir.deleteRecursively()
+                    copyToPrivateOnServer(file)
+                    onProgress?.invoke(100)
+                } catch (e: TdError) {
+                    // Copy refused or not confirmed: the orphan (if any) is already cleaned up. Fall back.
+                    moveToPrivateByReupload(file, onProgress)
                 }
+                ledger.insert(PrivateSentEntry(identity, System.currentTimeMillis()))
             }
             deleteFiles(listOf(file))
+        }
+    }
+
+    /**
+     * Copies [file]'s message into the Private channel inside Telegram (forward as a copy, so there is no
+     * "Forwarded from" header, and without the caption) and waits until Telegram confirms it. On any
+     * failure the unconfirmed copy is deleted again and the error is rethrown; the original is untouched.
+     */
+    private suspend fun copyToPrivateOnServer(file: TelegramFile) {
+        val privateChannel = getOrCreatePrivateChannelId()
+        ensureChat(privateChannel)
+        ensureChat(file.channelId)
+        // Subscribe BEFORE forwarding so a "send succeeded" that beats the response is not missed.
+        val events = Channel<SendEvent>(Channel.UNLIMITED)
+        val collector = uploadScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            transport.updates.collect { u ->
+                when (u) {
+                    is TdApi.UpdateMessageSendSucceeded -> events.trySend(SendEvent.Succeeded(u.oldMessageId, u.message))
+                    is TdApi.UpdateMessageSendFailed -> events.trySend(
+                        SendEvent.Failed(u.oldMessageId, TdError(u.error?.code ?: -1, u.error?.message ?: "Message send failed")),
+                    )
+                    else -> Unit
+                }
+            }
+        }
+        var pendingId = 0L
+        var confirmed = false
+        try {
+            val forwarded = transport.sendRequest(
+                TdApi.ForwardMessages().also {
+                    it.chatId = privateChannel
+                    it.fromChatId = file.channelId
+                    it.messageIds = longArrayOf(file.messageId)
+                    it.sendCopy = true
+                    it.removeCaption = true // Private items carry no caption (name, date and hash stay out)
+                },
+            )
+            // The entry is null when Telegram refused to copy this message.
+            val sent = forwarded.messages?.firstOrNull()?.takeIf { it.id != 0L }
+                ?: throw TdError(-1, "Telegram could not copy the file", UiText.of(R.string.move_not_confirmed))
+            pendingId = sent.id
+            val finished = withTimeoutOrNull(MOVE_CONFIRM_TIMEOUT_MS) {
+                var done = false
+                while (!done) {
+                    val event = events.receive()
+                    if (event.oldMessageId != pendingId) continue
+                    when (event) {
+                        is SendEvent.Failed -> throw event.error
+                        is SendEvent.Aborted -> throw event.error
+                        is SendEvent.Succeeded -> done = true
+                    }
+                }
+                true
+            }
+            if (finished == null) {
+                throw TdError(-1, "Telegram did not confirm the move in time", UiText.of(R.string.move_not_confirmed))
+            }
+            confirmed = true
+        } catch (e: Throwable) {
+            if (!confirmed && pendingId != 0L) {
+                withContext(NonCancellable) { deleteMessageIdsQuietly(privateChannel, longArrayOf(pendingId)) }
+            }
+            throw e
+        } finally {
+            collector.cancel()
+            events.close()
+        }
+    }
+
+    /** Slow fallback for [moveToPrivate]: download the file, send it to Private, wait for confirmation. */
+    private suspend fun moveToPrivateByReupload(file: TelegramFile, onProgress: ((Int) -> Unit)?) {
+        val source = File(fetchForViewing(file, onProgress))
+        val dir = File(context.cacheDir, "uploads/${UUID.randomUUID()}").apply { mkdirs() }
+        try {
+            val copy = File(dir, FileNames.sanitize(file.fileName))
+            withContext(Dispatchers.IO) {
+                source.inputStream().use { src -> copy.outputStream().use { dst -> copyWithCancellation(src, dst) } }
+            }
+            sendFileToPrivateChannel(copy, file.mimeType, onProgress)
+        } finally {
+            dir.deleteRecursively()
         }
     }
 
