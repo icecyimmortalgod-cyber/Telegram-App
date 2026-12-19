@@ -18,6 +18,13 @@
     <string name="move_vault_done">Moved to Vault</string>
     <string name="move_vault_delete_failed">Saved in the Vault, but the normal copy could not be deleted: %1$s. Move it to the trash yourself.</string>
     <string name="offline_save_action">Save offline copy</string>
+    <string name="private_filter_any">All types</string>
+    <string name="private_filter_videos">Videos</string>
+    <string name="private_filter_photos">Photos</string>
+    <string name="private_range_any">Any time</string>
+    <string name="private_range_day">Last 24 hours</string>
+    <string name="private_range_week">Last 7 days</string>
+    <string name="private_range_month">Last 30 days</string>
     <string name="offline_wipe_action">Wipe all offline copies</string>
     <string name="offline_wipe_confirm">Delete every offline copy this app saved? The files in your Vault stay.</string>
     <string name="offline_wiped">Offline copies deleted: %1$d</string>

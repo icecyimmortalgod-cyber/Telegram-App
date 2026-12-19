@@ -67,11 +67,30 @@ class HomeViewModel @Inject constructor(
         .flatMapLatest { q -> if (q.isEmpty()) flowOf(PagingData.empty()) else repository.pagedSearchAll(q) }
         .cachedIn(viewModelScope)
 
+    private val privateKind = MutableStateFlow(com.example.telegramstorage.search.PrivateKind.ANY)
+    private val privateRange = MutableStateFlow(com.example.telegramstorage.search.PrivateDateRange.ANY)
+
+    /** The type and date chips shown above the private results. */
+    val privateFilterChoice: Flow<Pair<com.example.telegramstorage.search.PrivateKind, com.example.telegramstorage.search.PrivateDateRange>> =
+        combine(privateKind, privateRange) { kind, range -> kind to range }
+
+    fun setPrivateFilter(kind: com.example.telegramstorage.search.PrivateKind, range: com.example.telegramstorage.search.PrivateDateRange) {
+        privateKind.value = kind
+        privateRange.value = range
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-    val privateHits: Flow<List<PrivateHit>> = query
-        .debounce(150)
-        .distinctUntilChanged()
-        .flatMapLatest { q -> flow { emit(if (q.isEmpty()) emptyList() else runCatching { privateSearch.search(q) }.getOrDefault(emptyList())) } }
+    val privateHits: Flow<List<PrivateHit>> = combine(
+        query.debounce(150).distinctUntilChanged(), privateKind, privateRange,
+    ) { q, kind, range -> Triple(q, kind, range) }
+        .flatMapLatest { (q, kind, range) ->
+            flow {
+                emit(
+                    if (q.isEmpty()) emptyList()
+                    else runCatching { privateSearch.search(q, range.filter(kind, System.currentTimeMillis())) }.getOrDefault(emptyList()),
+                )
+            }
+        }
 
     fun privateDeepLink(hit: PrivateHit) = privateSearch.deepLink(hit)
 

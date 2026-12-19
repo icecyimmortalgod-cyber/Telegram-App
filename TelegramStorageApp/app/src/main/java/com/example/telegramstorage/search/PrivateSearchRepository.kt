@@ -1,6 +1,7 @@
 package com.example.telegramstorage.search
 
 import android.net.Uri
+import com.example.telegramstorage.data.PrivateIndexBackup
 import com.example.telegramstorage.data.PrivateIndexDao
 import com.example.telegramstorage.data.PrivateIndexEntry
 import javax.inject.Inject
@@ -33,7 +34,37 @@ data class PrivateSearchFilter(
             }
 }
 
-class PrivateSearchRepository @Inject constructor(private val dao: PrivateIndexDao) {
+/** Quick date windows for the search chips; each counts back from now. */
+enum class PrivateDateRange(private val windowMs: Long?) {
+    ANY(null), DAY(24L * 3_600_000L), WEEK(7L * 24L * 3_600_000L), MONTH(30L * 24L * 3_600_000L);
+
+    fun filter(kind: PrivateKind, now: Long): PrivateSearchFilter =
+        PrivateSearchFilter(fromMs = windowMs?.let { now - it }, kind = kind)
+}
+
+class PrivateSearchRepository @Inject constructor(
+    private val dao: PrivateIndexDao,
+    private val backup: PrivateIndexBackup,
+) {
+    @Volatile private var backupChecked = false
+
+    /**
+     * Once per run: an empty index is refilled from the encrypted backup (the database was recreated),
+     * and an index that has no backup yet gets one (rows written before the backup existed).
+     */
+    private suspend fun syncBackup() {
+        if (backupChecked) return
+        try {
+            if (dao.count() == 0) {
+                for (row in backup.readAll()) dao.insert(row.copy(id = 0L))
+            } else if (!backup.exists()) {
+                backup.replaceAll(dao.all())
+            }
+            backupChecked = true
+        } catch (e: android.database.sqlite.SQLiteException) {
+            // Unreadable database: search() handles it below.
+        }
+    }
 
     /**
      * Finds Private items by label words (see [QueryParser]) and the optional [filter]. If the local index
@@ -43,10 +74,12 @@ class PrivateSearchRepository @Inject constructor(private val dao: PrivateIndexD
     suspend fun search(q: String, filter: PrivateSearchFilter = PrivateSearchFilter()): List<PrivateHit> {
         val groups = QueryParser.parse(q)
         if (groups.isEmpty()) return emptyList()
+        syncBackup()
         val rows = try {
             dao.search(groups.flatten())
         } catch (e: android.database.sqlite.SQLiteException) {
             runCatching { dao.clear() }
+            backupChecked = false // the next search refills the emptied index from the encrypted backup
             return emptyList()
         }
         return rank(rows, groups, filter)

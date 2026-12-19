@@ -86,4 +86,14 @@ class QueryParserTest {
         val hits = PrivateSearchRepository.rank(rows, listOf(listOf("size:large")), PrivateSearchFilter(kind = PrivateKind.VIDEO))
         assertEquals(listOf(1L), hits.map { it.messageId })
     }
+
+    @Test
+    fun dateRangeChipsCountBackFromNow() {
+        val now = 10_000_000_000L
+        assertEquals(null, PrivateDateRange.ANY.filter(PrivateKind.ANY, now).fromMs)
+        assertEquals(now - 86_400_000L, PrivateDateRange.DAY.filter(PrivateKind.ANY, now).fromMs)
+        assertEquals(now - 7 * 86_400_000L, PrivateDateRange.WEEK.filter(PrivateKind.ANY, now).fromMs)
+        assertEquals(now - 30 * 86_400_000L, PrivateDateRange.MONTH.filter(PrivateKind.VIDEO, now).fromMs)
+        assertEquals(PrivateKind.VIDEO, PrivateDateRange.MONTH.filter(PrivateKind.VIDEO, now).kind)
+    }
 }

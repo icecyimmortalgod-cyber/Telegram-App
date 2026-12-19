@@ -549,6 +549,31 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    /** Screenshots and the recent-apps preview are blocked while private search results are on screen. */
+    private fun secureWhilePrivateHitsShow(on: Boolean) {
+        if (on) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else if (!com.example.telegramstorage.security.AppLock.isHidePreview()) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) // AppLock's own "hide preview" keeps its flag
+        }
+    }
+
+    /**
+     * Leaving the app (home button, another app, screen off) while private results are showing clears the search
+     * text, the results and the filters, so they are not there when someone else picks up the phone.
+     * Skipped for a rotation, which only recreates this screen.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && privateAdapter.itemCount > 0) {
+            binding.searchInput.setText("")
+            search.query.value = ""
+            home.setPrivateFilter(com.example.telegramstorage.search.PrivateKind.ANY, com.example.telegramstorage.search.PrivateDateRange.ANY)
+            privateAdapter.submit(emptyList(), emptySet())
+            secureWhilePrivateHitsShow(false)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         selectTab(binding.bottomBar, Tab.HOME)
@@ -714,9 +739,10 @@ class MainActivity : AppCompatActivity() {
     private var lastSubmittedQuery = ""
 
     private val recentAdapter = RecentAdapter(onTap = { openFile(it) }, onMenu = { file, anchor -> showFileMenu(file, anchor) })
-    private val privateAdapter = com.example.telegramstorage.ui.search.PrivateResultsAdapter(onTap = { hit ->
-        runCatching { startActivity(Intent(Intent.ACTION_VIEW, home.privateDeepLink(hit))) }
-    })
+    private val privateAdapter = com.example.telegramstorage.ui.search.PrivateResultsAdapter(
+        onTap = { hit -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, home.privateDeepLink(hit))) } },
+        onFilterChanged = { kind, range -> home.setPrivateFilter(kind, range) },
+    )
     private val searchAdapter = SearchAdapter(onTap = { openFile(it) }, onMenu = { file, anchor -> showFileMenu(file, anchor) })
 
     private fun setupLists() {
@@ -751,9 +777,11 @@ class MainActivity : AppCompatActivity() {
                 launch {
                     home.privateHits.collect { hits ->
                         privateAdapter.submit(hits, com.example.telegramstorage.search.QueryParser.parse(search.query.value).flatten().toSet())
+                        secureWhilePrivateHitsShow(hits.isNotEmpty())
                         renderSearchPanel()
                     }
                 }
+                launch { home.privateFilterChoice.collect { (kind, range) -> privateAdapter.setFilter(kind, range) } }
                 launch { viewModel.messages.collect { Toast.makeText(this@MainActivity, it.resolve(this@MainActivity), Toast.LENGTH_SHORT).show() } }
                 launch {
                     UploadTracker.state.collect { snap ->

@@ -40,6 +40,9 @@ abstract class PrivateIndexDao {
     @Query("SELECT * FROM private_index ORDER BY indexed_at DESC")
     abstract suspend fun all(): List<PrivateIndexEntry>
 
+    @Query("SELECT COUNT(*) FROM private_index")
+    abstract suspend fun count(): Int
+
     @Query("SELECT COUNT(*) FROM private_index WHERE chat_id = :chatId AND message_id = :messageId")
     abstract suspend fun countByMessage(chatId: Long, messageId: Long): Int
 
