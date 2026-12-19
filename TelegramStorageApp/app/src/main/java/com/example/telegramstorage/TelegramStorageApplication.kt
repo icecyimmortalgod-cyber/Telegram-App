@@ -31,6 +31,8 @@ class TelegramStorageApplication : Application() {
     @Inject lateinit var linkShareManager: Lazy<LinkShareManager>
     @Inject lateinit var repository: Lazy<com.example.telegramstorage.data.TelegramRepository>
     @Inject lateinit var appScope: CoroutineScope
+    @Inject lateinit var vaultPanic: Lazy<com.example.telegramstorage.vault.VaultPanic>
+    @Inject lateinit var vaultOffline: Lazy<com.example.telegramstorage.vault.offline.VaultOfflineService>
     @Inject lateinit var uploadQueue: Lazy<com.example.telegramstorage.upload.UploadQueue>
 
     override fun onCreate() {
@@ -55,6 +57,7 @@ class TelegramStorageApplication : Application() {
         // Building it pulls in Telegram and the Vault keys, so it waits until the first screen is on its way.
         Looper.myQueue().addIdleHandler {
             remoteLockAgent.get().start()
+            vaultPanic.get().register(vaultOffline.get().panicListener) // hard panic also deletes the .vd copies
             recoverSharesOnLogin()
             false
         }

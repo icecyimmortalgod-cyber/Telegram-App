@@ -18,6 +18,9 @@
     <string name="move_vault_done">Moved to Vault</string>
     <string name="move_vault_delete_failed">Saved in the Vault, but the normal copy could not be deleted: %1$s. Move it to the trash yourself.</string>
     <string name="offline_save_action">Save offline copy</string>
+    <string name="offline_wipe_action">Wipe all offline copies</string>
+    <string name="offline_wipe_confirm">Delete every offline copy this app saved? The files in your Vault stay.</string>
+    <string name="offline_wiped">Offline copies deleted: %1$d</string>
     <string name="offline_delete_action">Delete</string>
     <string name="offline_saving">Saving an encrypted copy…</string>
     <string name="offline_saved">Offline copy saved. Keep it with your recovery code. It cannot be opened without your passphrase.</string>

@@ -57,4 +57,33 @@ class QueryParserTest {
         val hit = PrivateHit(7L, -1001L, emptyList(), 0f, null, 0L)
         assertEquals("tg://openmessage?chat_id=-1001&message_id=7", PrivateSearchRepository.deepLinkText(hit))
     }
+
+    private fun media(id: Long, labels: String, durationMs: Long, at: Long) =
+        PrivateIndexEntry(id, id, 1L, labels, 0.5f, durationMs, at, null)
+
+    @Test
+    fun filterByKindUsesDuration() {
+        val rows = listOf(media(1, "size:large", 0, 10), media(2, "size:large", 5000, 20))
+        val groups = listOf(listOf("size:large"))
+        assertEquals(listOf(2L), PrivateSearchRepository.rank(rows, groups, PrivateSearchFilter(kind = PrivateKind.VIDEO)).map { it.messageId })
+        assertEquals(listOf(1L), PrivateSearchRepository.rank(rows, groups, PrivateSearchFilter(kind = PrivateKind.IMAGE)).map { it.messageId })
+        assertEquals(setOf(1L, 2L), PrivateSearchRepository.rank(rows, groups).map { it.messageId }.toSet())
+    }
+
+    @Test
+    fun filterByDateIsInclusiveAndEitherEndMayBeOpen() {
+        val rows = listOf(media(1, "size:large", 0, 10), media(2, "size:large", 0, 20), media(3, "size:large", 0, 30))
+        val groups = listOf(listOf("size:large"))
+        fun ids(f: PrivateSearchFilter) = PrivateSearchRepository.rank(rows, groups, f).map { it.messageId }.toSet()
+        assertEquals(setOf(2L, 3L), ids(PrivateSearchFilter(fromMs = 20)))
+        assertEquals(setOf(1L, 2L), ids(PrivateSearchFilter(toMs = 20)))
+        assertEquals(setOf(2L), ids(PrivateSearchFilter(fromMs = 20, toMs = 20)))
+    }
+
+    @Test
+    fun labelFilterAndOtherFiltersCombine() {
+        val rows = listOf(media(1, "size:large", 5000, 10), media(2, "anatomy:tits", 5000, 10))
+        val hits = PrivateSearchRepository.rank(rows, listOf(listOf("size:large")), PrivateSearchFilter(kind = PrivateKind.VIDEO))
+        assertEquals(listOf(1L), hits.map { it.messageId })
+    }
 }

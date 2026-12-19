@@ -8,6 +8,7 @@ import com.example.telegramstorage.data.VaultDisguise
 import com.example.telegramstorage.vault.VaultCrypto
 import com.example.telegramstorage.vault.VaultEntry
 import com.example.telegramstorage.vault.VaultKeyManager
+import com.example.telegramstorage.vault.PanicListener
 import com.example.telegramstorage.vault.VaultLockedException
 import com.example.telegramstorage.vault.VaultStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -17,6 +18,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -40,7 +42,45 @@ class VaultOfflineService @Inject constructor(
     private val store: VaultStore,
     private val keyManager: VaultKeyManager,
     private val telegram: TelegramRepository,
+    private val registry: VaultOfflineRegistry,
 ) {
+    /**
+     * Registered with the panic button at app start. A hard panic deletes every `.vd` this app wrote;
+     * a soft panic (lock only) leaves them, since they are unreadable without the Vault keys.
+     */
+    val panicListener: PanicListener = object : PanicListener {
+        override suspend fun onPanic(hard: Boolean) {
+            if (hard) wipeAllOfflineCopies()
+        }
+    }
+
+    /** Number of `.vd` copies this app has written and not yet removed. */
+    fun offlineCopyCount(): Int = registry.all().size
+
+    /**
+     * Deletes every `.vd` this app wrote. Returns how many are gone. A copy that can no longer be reached
+     * (already deleted, folder removed) counts as gone. A copy that is still there but refuses to delete
+     * stays on the list so it can be tried again.
+     */
+    suspend fun wipeAllOfflineCopies(): Int = withContext(Dispatchers.IO + NonCancellable) {
+        var gone = 0
+        for (address in registry.all()) {
+            val uri = Uri.parse(address)
+            val deleted = try {
+                DocumentsContract.deleteDocument(context.contentResolver, uri)
+            } catch (_: java.io.FileNotFoundException) {
+                true
+            } catch (_: Exception) {
+                false
+            }
+            if (deleted) {
+                registry.remove(address)
+                gone++
+            }
+        }
+        gone
+    }
+
     /** Writes a `.vd` of [entryId] to [target] (a document the user just created). Deletes it again on failure. */
     suspend fun saveOffline(entryId: String, target: Uri) = withContext(Dispatchers.IO) {
         val key = keyManager.currentKey() ?: throw VaultLockedException()
@@ -48,9 +88,11 @@ class VaultOfflineService @Inject constructor(
         val remote = entry.remote ?: throw IOException("This file has no copy in Telegram to save")
         val ciphertext = telegram.downloadVaultCiphertext(remote, entry.remoteName)
         try {
+            // Integrity tag: the digest goes inside the sealed record, so it is covered by the Vault key.
+            val digest = sha256Of(ciphertext)
             val record = VaultOfflineCodec.Record(
                 entry.id, entry.displayName, entry.mimeType, entry.category,
-                entry.plainSize, entry.createdAt, entry.wrappedFileKey,
+                entry.plainSize, entry.createdAt, entry.wrappedFileKey, digest,
             )
             val plain = VaultOfflineCodec.encodeRecord(record)
             val sealed = try {
@@ -73,6 +115,13 @@ class VaultOfflineService @Inject constructor(
                         }
                     }
                 }
+                // Keep the right to delete this copy later (Wipe all / panic), after the app restarts.
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        target, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    )
+                }
+                registry.add(target.toString())
             } catch (failure: Throwable) {
                 withContext(NonCancellable) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) } }
                 throw failure
@@ -80,6 +129,19 @@ class VaultOfflineService @Inject constructor(
         } finally {
             ciphertext.delete()
         }
+    }
+
+    private fun sha256Of(file: File): ByteArray {
+        val md = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { src ->
+            val buffer = ByteArray(BUFFER)
+            while (true) {
+                val n = src.read(buffer)
+                if (n < 0) break
+                md.update(buffer, 0, n)
+            }
+        }
+        return md.digest()
     }
 
     /**
@@ -105,6 +167,7 @@ class VaultOfflineService @Inject constructor(
                 } finally {
                     plain.fill(0)
                 }
+                val md = MessageDigest.getInstance("SHA-256")
                 blob.outputStream().buffered().use { dst ->
                     val buffer = ByteArray(BUFFER)
                     var left = header.cipherLength
@@ -113,10 +176,15 @@ class VaultOfflineService @Inject constructor(
                         val n = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
                         if (n < 0) throw IOException("The offline file is incomplete")
                         dst.write(buffer, 0, n)
+                        md.update(buffer, 0, n)
                         left -= n
                     }
                 }
                 if (input.read() != -1) throw IOException("Invalid offline file")
+                // Version 2 files carry the digest of the ciphertext: a changed or swapped blob stops here, before any upload.
+                decoded.cipherSha256?.let { expected ->
+                    if (!MessageDigest.isEqual(expected, md.digest())) throw IOException("The offline file was changed and cannot be trusted")
+                }
                 decoded
             }
             val previous = store.get(record.id)?.remote

@@ -62,4 +62,60 @@ class VaultOfflineCodecTest {
         val text = String(bytes, Charsets.ISO_8859_1).replace("VIDEOS", "VIDEOX")
         assertThrows(IOException::class.java) { VaultOfflineCodec.decodeRecord(text.toByteArray(Charsets.ISO_8859_1)) }
     }
+
+    private val digest = ByteArray(VaultOfflineCodec.DIGEST_LENGTH) { it.toByte() }
+
+    @Test fun integrityTagRoundTrips() {
+        val withTag = VaultOfflineCodec.Record("e", "n", null, FileCategory.VIDEOS, 1L, 2L, byteArrayOf(9), digest)
+        val back = VaultOfflineCodec.decodeRecord(VaultOfflineCodec.encodeRecord(withTag))
+        assertArrayEquals(digest, back.cipherSha256)
+        assertArrayEquals(byteArrayOf(9), back.wrappedFileKey)
+    }
+
+    @Test fun versionOneRecordWithoutTagStillReads() {
+        assertNull(VaultOfflineCodec.decodeRecord(VaultOfflineCodec.encodeRecord(record)).cipherSha256)
+    }
+
+    @Test fun recordWithAPartialTagIsRejected() {
+        val withTag = VaultOfflineCodec.encodeRecord(
+            VaultOfflineCodec.Record("e", "n", null, FileCategory.VIDEOS, 1L, 2L, byteArrayOf(9), digest),
+        )
+        assertThrows(IOException::class.java) { VaultOfflineCodec.decodeRecord(withTag.copyOf(withTag.size - 5)) }
+    }
+
+    @Test fun wrongSizedTagIsNotWritten() {
+        assertThrows(IllegalArgumentException::class.java) {
+            VaultOfflineCodec.encodeRecord(VaultOfflineCodec.Record("e", "n", null, FileCategory.VIDEOS, 1L, 2L, byteArrayOf(9), ByteArray(5)))
+        }
+    }
+
+    @Test fun newerVersionIsRejectedAndOlderStillOpens() {
+        fun fileWithVersion(v: Int): ByteArray {
+            val out = ByteArrayOutputStream()
+            VaultOfflineCodec.writeHeader(out, ByteArray(40), 5L)
+            return out.toByteArray().also { it[4] = v.toByte() }
+        }
+        assertThrows(IOException::class.java) { VaultOfflineCodec.readHeader(ByteArrayInputStream(fileWithVersion(VaultOfflineCodec.VERSION + 1))) }
+        assertThrows(IOException::class.java) { VaultOfflineCodec.readHeader(ByteArrayInputStream(fileWithVersion(0))) }
+        assertEquals(5L, VaultOfflineCodec.readHeader(ByteArrayInputStream(fileWithVersion(1))).cipherLength)
+    }
+
+    @Test fun fullFileRoundTripsHeaderRecordAndCiphertext() {
+        val cipher = ByteArray(300) { (it * 7).toByte() }
+        val sealed = VaultOfflineCodec.encodeRecord(
+            VaultOfflineCodec.Record("e", "n.mp4", "video/mp4", FileCategory.VIDEOS, 3L, 4L, byteArrayOf(1, 2), java.security.MessageDigest.getInstance("SHA-256").digest(cipher)),
+        )
+        val out = ByteArrayOutputStream()
+        VaultOfflineCodec.writeHeader(out, sealed, cipher.size.toLong())
+        out.write(cipher)
+        val input = ByteArrayInputStream(out.toByteArray())
+        val header = VaultOfflineCodec.readHeader(input)
+        val rec = VaultOfflineCodec.decodeRecord(header.sealedRecord)
+        val body = input.readBytes()
+        assertEquals(header.cipherLength, body.size.toLong())
+        assertArrayEquals(java.security.MessageDigest.getInstance("SHA-256").digest(body), rec.cipherSha256)
+        // One flipped byte in the ciphertext no longer matches the tag.
+        body[10] = (body[10].toInt() xor 1).toByte()
+        org.junit.Assert.assertFalse(java.security.MessageDigest.isEqual(rec.cipherSha256, java.security.MessageDigest.getInstance("SHA-256").digest(body)))
+    }
 }

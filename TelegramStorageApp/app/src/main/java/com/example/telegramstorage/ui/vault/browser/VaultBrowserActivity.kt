@@ -376,8 +376,10 @@ class VaultBrowserActivity : AppCompatActivity() {
         view.setOnClickListener { startActivity(VaultRoutes.viewer(this, entry.id)) }
         view.setOnLongClickListener {
             MaterialAlertDialogBuilder(this)
-                .setItems(arrayOf(getString(R.string.offline_save_action), getString(R.string.offline_delete_action))) { _, which ->
-                    if (which == 0) {
+                .setItems(arrayOf(getString(R.string.offline_save_action), getString(R.string.offline_delete_action), getString(R.string.offline_wipe_action))) { _, which ->
+                    if (which == 2) {
+                        confirmWipeOfflineCopies()
+                    } else if (which == 0) {
                         offlineEntryId = entry.id
                         AppLock.expectReturn()
                         VaultAutoLock.expectReturn()
@@ -389,6 +391,19 @@ class VaultBrowserActivity : AppCompatActivity() {
                 .showFromTap()
             true
         }
+    }
+
+    private fun confirmWipeOfflineCopies() {
+        MaterialAlertDialogBuilder(this)
+            .setMessage(R.string.offline_wipe_confirm)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.offline_wipe_action) { _, _ ->
+                lifecycleScope.launch {
+                    val gone = offline.wipeAllOfflineCopies()
+                    Toast.makeText(this@VaultBrowserActivity, getString(R.string.offline_wiped, gone), Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
     }
 
     private fun confirmDelete(entry: VaultEntry) {

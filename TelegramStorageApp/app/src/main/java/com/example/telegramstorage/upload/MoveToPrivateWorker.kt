@@ -75,6 +75,9 @@ class MoveToPrivateWorker(context: Context, params: WorkerParameters) : Coroutin
             }
             publish(index + 1, ids.size, failed, 0)
         }
+        // A network drop or a Telegram hiccup fails single files. Try the whole list again a few times:
+        // finished files are skipped (gone from the library or in the sent ledger), so nothing uploads twice.
+        if (failed > 0 && runAttemptCount < MAX_RETRIES) return Result.retry()
         notifyDone(applicationContext, done, failed)
         return Result.success(workDataOf(KEY_DONE to done, KEY_FAILED to failed, KEY_REASON to reason))
     }
@@ -95,6 +98,7 @@ class MoveToPrivateWorker(context: Context, params: WorkerParameters) : Coroutin
 
     companion object {
         const val UNIQUE_NAME = "move_to_private"
+        private const val MAX_RETRIES = 3
         private const val KEY_IDS = "ids"
         const val KEY_INDEX = "index"
         const val KEY_TOTAL = "total"

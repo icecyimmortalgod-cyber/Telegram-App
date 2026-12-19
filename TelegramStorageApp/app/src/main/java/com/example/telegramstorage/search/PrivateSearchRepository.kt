@@ -14,12 +14,42 @@ data class PrivateHit(
     val indexedAt: Long,
 )
 
+/** What kind of item a hit is. The index stores a duration only for videos. */
+enum class PrivateKind { ANY, VIDEO, IMAGE }
+
+/** Optional narrowing of a search: indexed between [fromMs] and [toMs] (inclusive, either may be null) and/or by [kind]. */
+data class PrivateSearchFilter(
+    val fromMs: Long? = null,
+    val toMs: Long? = null,
+    val kind: PrivateKind = PrivateKind.ANY,
+) {
+    fun accepts(row: PrivateIndexEntry): Boolean =
+        (fromMs == null || row.indexedAt >= fromMs) &&
+            (toMs == null || row.indexedAt <= toMs) &&
+            when (kind) {
+                PrivateKind.ANY -> true
+                PrivateKind.VIDEO -> row.durationMs > 0
+                PrivateKind.IMAGE -> row.durationMs <= 0
+            }
+}
+
 class PrivateSearchRepository @Inject constructor(private val dao: PrivateIndexDao) {
 
-    suspend fun search(q: String): List<PrivateHit> {
+    /**
+     * Finds Private items by label words (see [QueryParser]) and the optional [filter]. If the local index
+     * cannot be read (a damaged database file), it is emptied so the next rebuild starts clean, and the
+     * search returns nothing instead of crashing.
+     */
+    suspend fun search(q: String, filter: PrivateSearchFilter = PrivateSearchFilter()): List<PrivateHit> {
         val groups = QueryParser.parse(q)
         if (groups.isEmpty()) return emptyList()
-        return rank(dao.search(groups.flatten()), groups)
+        val rows = try {
+            dao.search(groups.flatten())
+        } catch (e: android.database.sqlite.SQLiteException) {
+            runCatching { dao.clear() }
+            return emptyList()
+        }
+        return rank(rows, groups, filter)
     }
 
     fun deepLink(hit: PrivateHit): Uri = Uri.parse(deepLinkText(hit))
@@ -30,8 +60,13 @@ class PrivateSearchRepository @Inject constructor(private val dao: PrivateIndexD
         fun deepLinkText(hit: PrivateHit): String =
             "tg://openmessage?chat_id=${hit.chatId}&message_id=${hit.messageId}"
 
-        fun rank(rows: List<PrivateIndexEntry>, groups: List<List<String>>): List<PrivateHit> =
+        fun rank(
+            rows: List<PrivateIndexEntry>,
+            groups: List<List<String>>,
+            filter: PrivateSearchFilter = PrivateSearchFilter(),
+        ): List<PrivateHit> =
             rows.asSequence()
+                .filter(filter::accepts)
                 .map { it to it.labels.split(' ').filter(String::isNotEmpty).toSet() }
                 .filter { (_, have) -> groups.all { group -> group.any { it in have } } }
                 .sortedWith(
