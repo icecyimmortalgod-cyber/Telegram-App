@@ -68,7 +68,7 @@ object PrivateFolders {
         }.onFailure { return false }
         val current = prefs(app).getStringSet(KEY_TREES, emptySet()).orEmpty()
         if (tree.toString() in current || overlapsNormal(app, tree)) return false
-        prefs(app).edit().putStringSet(KEY_TREES, current + tree.toString()).remove(watermarkKey(tree)).commit()
+        prefs(app).edit().putStringSet(KEY_TREES, current + tree.toString()).remove(watermarkKey(tree)).remove(seenKey(tree)).commit()
         FolderBackup.schedule(app)
         FolderBackup.runNow(app)
         FolderBackup.schedulePrivateScan(app, chain = false)
@@ -78,7 +78,7 @@ object PrivateFolders {
     fun remove(ctx: Context, tree: Uri) {
         val app = ctx.applicationContext
         val rest = prefs(app).getStringSet(KEY_TREES, emptySet()).orEmpty() - tree.toString()
-        prefs(app).edit().putStringSet(KEY_TREES, rest).remove(watermarkKey(tree)).commit()
+        prefs(app).edit().putStringSet(KEY_TREES, rest).remove(watermarkKey(tree)).remove(seenKey(tree)).commit()
         runCatching { app.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
     }
 
@@ -111,29 +111,40 @@ object PrivateFolders {
      * scan, no waiting list). Each file is remembered for deletion and removed from the phone only after
      * Telegram confirmed the private send (see [deleteAfterUpload]). Returns how many files were queued.
      */
+    private fun seenKey(tree: Uri) = "seen_" + tree.toString().hashCode()
+    private fun sig(e: FolderEntry) = "${e.docId}|${e.size}|${e.lastModified}"
+
     internal suspend fun uploadNew(ctx: Context, queue: UploadQueue): Int {
         val app = ctx.applicationContext
         val p = prefs(app)
         var count = 0
         for (tree in folders(app)) {
-            val watermark = p.getLong(watermarkKey(tree), 0L)
+            // Files are tracked by identity, not by a time watermark: a file moved into the folder keeps its
+            // old modified date, so a watermark would skip it forever.
+            val seen = p.getStringSet(seenKey(tree), emptySet()).orEmpty()
             val entries = runCatching { FolderBackup.listEntries(app, tree) }.getOrNull() ?: continue
-            val chosen = FolderBackupLogic.select(entries, watermark, System.currentTimeMillis(), config = ALL_FILES)
-            val queued = ArrayList<FolderEntry>()
+            val now = System.currentTimeMillis()
+            val chosen = entries.filter {
+                FolderBackupLogic.isBackupCandidate(it) &&
+                    it.lastModified <= now - FolderBackupLogic.SETTLE_MS &&
+                    sig(it) !in seen
+            }.take(FolderBackupLogic.BATCH)
+            val newSeen = seen.toMutableSet()
             for (entry in chosen) {
                 try {
                     val uri = DocumentsContract.buildDocumentUriUsingTree(tree, entry.docId)
                     markForDeletion(app, uri.toString())
                     queue.enqueue(uri, FolderBackupLogic.categoryOf(entry), PendingUpload.SOURCE_FOLDER, toPrivate = true)
-                    queued += entry
+                    newSeen += sig(entry)
+                    count++
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    break // keep the watermark before this file so it is tried again next run
+                    break // not marked as seen, so it is tried again next run
                 }
             }
-            p.edit().putLong(watermarkKey(tree), FolderBackupLogic.nextWatermark(watermark, queued)).apply()
-            count += queued.size
+            newSeen.retainAll(entries.map(::sig).toSet()) // forget files that are gone so the set stays small
+            p.edit().putStringSet(seenKey(tree), newSeen).apply()
         }
         return count
     }
