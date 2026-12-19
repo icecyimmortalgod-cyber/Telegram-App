@@ -69,3 +69,31 @@ This document states clearly what the Android **Private Vault** (`TelegramStorag
 - Location and camera details are removed from JPEG photos before sharing (other formats are shared as they are).
 - Limit: no server is involved, so once the receiving app has opened the file it may keep its own copy. Stopping cannot take that back.
 - Vault files cannot be shared this way (they would have to be decrypted first).
+
+## Private channel (videos with no in-app record)
+
+Files marked Private (upload-screen switch, or videos chosen from a private folder) go to their own Telegram channel ("TG Storage - Sync", archived) and are never recorded in the app's file list. The app keeps only a hash ledger (`private_sent_ledger`: SHA-256 of uri, size and modified time, plus the send time) so the same file is not sent twice. There is no Private screen; the files are viewed in the Telegram app.
+
+**Protects against:** someone browsing the app (Home, Recent, search, calendar, stats, widgets, trash) finding private files; names or previews of private items in the upload sheet and notifications (generic text "File"); a private-folder video reaching a normal channel.
+
+**Does not protect against:**
+- Anyone who is signed in to the Telegram account can open the channel. It is **not encrypted** (unlike the Vault). Use a separate storage account with Two-Step Verification, a Telegram passcode, and review active sessions.
+- Loss of the channel loses the files: the app cannot list, find, restore or delete them.
+- After a reinstall the ledger is gone, so the same videos may be sent again (a channel with the same title is reused if the account is an admin there).
+- Originals stay in the phone's Gallery unless "remove from phone after upload" is ticked on the upload screen (Android 11+, media-store files only). Even then, deleted originals can remain recoverable on flash storage, and the app asks for a system confirmation first. The URIs waiting for that confirmation are in app-private preferences (`remove_after_upload`).
+- **Move to Private** (file screen): a file the app lists is downloaded, sent to the Private channel, then deleted from its normal channel and the list (no trash). A copy may remain in TDLib's preview cache until "Clear preview cache". Its original name is kept on the Private copy so it can be found in Telegram.
+- **Frame scan:** the on-device scorer (not chosen yet) can only route a video to Private or leave it waiting. It never routes to a normal channel.
+- While a private upload is queued, its URI is in `pending_uploads` (encrypted database, removed when the upload finishes). Videos waiting for a choice from a private folder are listed by URI in app-private preferences (`private_review`) until resolved.
+
+**Rules for new code:** log nothing about private files; never add a `FileCategory` for them; never insert a `telegram_files` row for them.
+
+## Offline Vault copies (`.vd` files)
+
+"Save offline" (long-press a Vault file) writes a `.vd` file to a place the user picks; "Bring back" reads one and uploads it to the Vault channel of the Telegram account signed in at that moment. A `.vd` holds the same encrypted blob that is in Telegram plus the entry's details (name, type, size, wrapped file key) sealed under the Vault key. Its file name is random. Nothing in it is readable without the passphrase and recovery code.
+
+**Purpose:** the Vault survives a banned, lost or deleted Telegram account. Restore the keys (passphrase + recovery code + the offline recovery bundle), unlock, then Bring back each `.vd`.
+
+**Does not protect against:**
+- Losing the recovery code or passphrase: the `.vd` is then unreadable for good.
+- A `.vd` is only as safe as the place it is kept. It is encrypted, but anyone holding it can try to guess the passphrase offline, so use a long passphrase.
+- Bring back checks the file's structure and that it opens with this Vault's key, but not every encrypted chunk; a damaged copy is only caught when the file is opened in the viewer.

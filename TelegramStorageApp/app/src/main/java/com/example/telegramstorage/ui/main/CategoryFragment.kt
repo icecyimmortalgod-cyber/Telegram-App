@@ -149,6 +149,7 @@ class CategoryFragment : Fragment() {
                     mode.finish()
                 }
                 R.id.action_move -> chooseMoveTarget()
+                R.id.action_move_private -> confirmMoveSelectedToPrivate()
                 else -> return false
             }
             return true
@@ -170,6 +171,20 @@ class CategoryFragment : Fragment() {
             actionMode = (requireActivity() as AppCompatActivity).startSupportActionMode(actionModeCallback)
         }
         actionMode?.title = resources.getQuantityString(R.plurals.selection_count, count, count)
+    }
+
+    private fun confirmMoveSelectedToPrivate() {
+        val files = adapter.selectedFiles()
+        if (files.isEmpty()) return
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.move_private_title)
+            .setMessage(R.string.move_private_message_many)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.move_private_confirm) { _, _ ->
+                viewModel.moveFilesToPrivate(files)
+                actionMode?.finish()
+            }
+            .show()
     }
 
     private fun chooseMoveTarget() {
@@ -232,6 +247,16 @@ class CategoryFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.refreshing.collect { binding.swipeRefresh.isRefreshing = it } }
+                launch {
+                    viewModel.moveProgress.collect { p ->
+                        val b = _binding ?: return@collect
+                        b.moveProgressBox.visibility = if (p == null) View.GONE else View.VISIBLE
+                        if (p != null) {
+                            b.moveProgressText.text = getString(R.string.move_progress_label, (p.index + 1).coerceAtMost(p.total), p.total)
+                            b.moveProgressBar.setProgressCompat(((p.index * 100 + p.percent) / p.total.coerceAtLeast(1)).coerceIn(0, 100), true)
+                        }
+                    }
+                }
                 launch {
                     viewModel.messages.collect {
                         android.widget.Toast.makeText(requireContext(), it.resolve(requireContext()), android.widget.Toast.LENGTH_SHORT).show()

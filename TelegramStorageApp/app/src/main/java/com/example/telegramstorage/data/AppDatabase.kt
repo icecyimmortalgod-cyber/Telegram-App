@@ -28,15 +28,17 @@ import java.util.Date
  *    "SHA-256: ..." line (written by uploads since cross-device duplicate detection was added).
  *    Older files have no such line, so re-picking one of those uploads it a second time.
  */
-@Database(entities = [TelegramFile::class, PendingUpload::class], version = AppDatabase.VERSION, exportSchema = true)
+@Database(entities = [TelegramFile::class, PendingUpload::class, PrivateSentEntry::class, PrivateIndexEntry::class], version = AppDatabase.VERSION, exportSchema = true)
 @TypeConverters(FileCategoryTypeConverter::class, FileStatusTypeConverter::class, DateTypeConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun telegramFileDao(): TelegramFileDao
     abstract fun pendingUploadDao(): PendingUploadDao
+    abstract fun privateSentLedgerDao(): PrivateSentLedgerDao
+    abstract fun privateIndexDao(): PrivateIndexDao
 
     companion object {
         /** Current schema version. Keep in step with [ALL_MIGRATIONS]. */
-        const val VERSION = 8
+        const val VERSION = 10
 
         /** v2: preview thumbnails. Keeps existing rows. */
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
@@ -111,9 +113,35 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v9: Private channel uploads: a private flag on queued uploads and the hash-only sent ledger. Keeps existing rows. */
+        val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE pending_uploads ADD COLUMN private_target INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS private_sent_ledger (" +
+                        "identity_hash TEXT NOT NULL, sent_at INTEGER NOT NULL, PRIMARY KEY(identity_hash))",
+                )
+            }
+        }
+
+        /** v10: searchable index of Private channel uploads (codes, score, duration). Keeps existing rows. */
+        val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `private_index` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `message_id` INTEGER NOT NULL, " +
+                        "`chat_id` INTEGER NOT NULL, `labels` TEXT NOT NULL, `score` REAL NOT NULL, " +
+                        "`duration_ms` INTEGER NOT NULL, `indexed_at` INTEGER NOT NULL, `thumb_path` TEXT, `scanner_version` INTEGER NOT NULL DEFAULT 0)",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_private_index_labels` ON `private_index` (`labels`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_private_index_indexed_at` ON `private_index` (`indexed_at`)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_private_index_chat_id_message_id` ON `private_index` (`chat_id`, `message_id`)")
+            }
+        }
+
         /** Every migration, oldest first. `AppModule` registers exactly this list. */
         val ALL_MIGRATIONS: Array<androidx.room.migration.Migration> =
-            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
     }
 }
 

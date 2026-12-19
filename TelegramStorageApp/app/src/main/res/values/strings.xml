@@ -569,4 +569,19 @@
     <string name="detail_row_source">Source</string>
     <string name="detail_row_edit_source">Change source</string>
     <string name="detail_source_none">Not set</string>
+    <string name="private_switch_label">Private</string>
+    <string name="private_switch_description">Send this upload to the Private channel</string>
+    <string name="private_folders">Private folders</string>
+    <string name="private_folders_title">Private folders</string>
+    <string name="private_folders_empty">No private folders. Videos in a private folder never go to a normal channel: they wait here for your choice.</string>
+    <string name="private_folders_waiting">%1$d waiting for your choice</string>
+    <string name="private_folders_choose">Choose</string>
+    <string name="private_folders_choose_title">Where should the waiting videos go?</string>
+    <string name="private_choice_private">Private</string>
+    <string name="private_choice_normal">Normal</string>
+    <string name="private_choice_skip">Skip</string>
+    <string name="private_folders_added">Folder marked private.</string>
+    <string name="private_folders_not_added">Could not mark that folder. It may already be listed, overlap a backed-up folder, or access was refused.</string>
+    <string name="private_folders_removed">Folder is no longer private.</string>
+    <string name="private_folders_routed">Done.</string>
 </resources>

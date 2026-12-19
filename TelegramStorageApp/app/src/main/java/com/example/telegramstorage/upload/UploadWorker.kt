@@ -26,6 +26,7 @@ import com.example.telegramstorage.R
 import com.example.telegramstorage.api.AuthService
 import com.example.telegramstorage.api.AuthState
 import com.example.telegramstorage.backup.AutoBackup
+import com.example.telegramstorage.backup.PrivateFolders
 import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.data.PendingUpload
 import com.example.telegramstorage.data.TelegramRepository
@@ -139,6 +140,18 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 upload = { item ->
                     val run: suspend () -> Unit = {
                         cancellable(queue, item) {
+                            if (item.privateTarget == 1) {
+                                // Private path: Private channel, hash ledger only, no files row, no prefetch (it would make a preview).
+                                repo.uploadPrivate(
+                                    Uri.parse(item.uri),
+                                    onPrepared = { UploadTracker.sending(item.id) },
+                                    onProgress = { percent ->
+                                        UploadTracker.progress(item.id, percent)
+                                        notifyOverall(ctx)
+                                    },
+                                )
+                                return@cancellable
+                            }
                             // "Back up existing": a file that is already in Telegram needs no upload (checked here, in parallel).
                             if (AutoBackup.isAlreadyBackedUp(ctx, repo, item)) return@cancellable
                             repo.upload(
@@ -147,7 +160,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                                 // This file is ready and going on the wire: copy/hash the next queued one meanwhile.
                                 onPrepared = {
                                     UploadTracker.sending(item.id)
-                                    queue.peek()?.let { repo.prefetch(Uri.parse(it.uri), it.category) }
+                                    queue.peek()?.takeIf { it.privateTarget == 0 }?.let { repo.prefetch(Uri.parse(it.uri), it.category) }
                                 },
                                 onProgress = { percent ->
                                     UploadTracker.progress(item.id, percent)
@@ -167,7 +180,13 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     notifyOverall(ctx)
                 },
                 onFinish = { item, succeeded ->
-                    if (succeeded) {
+                    if (succeeded && item.privateTarget == 1) {
+                        // Private files are not counted anywhere: no home card, no backup totals.
+                        UploadTracker.saved(item.id)
+                        RemoveAfterUpload.onUploaded(ctx, item.uri) // only armed files; the user is asked later
+                        // Private-folder files: delete the phone copy now that Telegram confirmed the send.
+                        if (item.source == PendingUpload.SOURCE_FOLDER) PrivateFolders.deleteAfterUpload(ctx, item.uri)
+                    } else if (succeeded) {
                         UploadTracker.saved(item.id)
                         savedInRun.incrementAndGet()
                         if (item.source == PendingUpload.SOURCE_BACKUP) {
@@ -176,6 +195,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         }
                     } else {
                         UploadTracker.drop(item.id)
+                        if (item.privateTarget == 1 && item.source == PendingUpload.SOURCE_FOLDER) PrivateFolders.cancelDeletion(ctx, item.uri)
                     }
                     notifyOverall(ctx)
                 },

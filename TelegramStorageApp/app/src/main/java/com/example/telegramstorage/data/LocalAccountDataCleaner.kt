@@ -22,12 +22,16 @@ class LocalAccountDataCleaner @Inject constructor(
     private val releaseMetadata: LibraryMetadataStore,
     private val recycleBin: RecycleBinStore,
     private val linkShares: LinkShareManager,
+    private val indexBackup: PrivateIndexBackup,
 ) : AccountDataCleaner {
     override suspend fun beforeLogout() = linkShares.deleteAll()
 
     override suspend fun clearAccountData() = withContext(Dispatchers.IO) {
         database.telegramFileDao().deleteAll()
         database.pendingUploadDao().deleteAll()
+        database.privateSentLedgerDao().clear()
+        database.privateIndexDao().clear()
+        indexBackup.wipe()
         context.getSharedPreferences(PREFS_CHANNELS, Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences(PREFS_SYNC, Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences(PREFS_ACCOUNT, Context.MODE_PRIVATE).edit().clear().commit()
