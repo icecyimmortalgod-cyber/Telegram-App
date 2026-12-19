@@ -47,18 +47,25 @@ class PrivateSearchRepository @Inject constructor(
     private val backup: PrivateIndexBackup,
 ) {
     @Volatile private var backupChecked = false
+    @Volatile private var rewriteTried = false
 
     /**
      * Once per run: an empty index is refilled from the encrypted backup (the database was recreated),
-     * and an index that has no backup yet gets one (rows written before the backup existed).
+     * and an index that has no backup yet gets one (rows written before the backup existed). If an earlier
+     * write to the backup failed, it is rewritten once per run from the database and the old backup together,
+     * never from the database alone: the backup may hold labels that the database lost.
      */
     private suspend fun syncBackup() {
-        if (backupChecked) return
+        val rewrite = backup.needsRewrite() && !rewriteTried
+        if (backupChecked && !rewrite) return
         try {
             if (dao.count() == 0) {
                 for (row in backup.readAll()) dao.insert(row.copy(id = 0L))
             } else if (!backup.exists()) {
                 backup.replaceAll(dao.all())
+            } else if (rewrite) {
+                rewriteTried = true
+                backup.replaceAll((dao.all() + backup.readAll()).distinctBy { it.chatId to it.messageId })
             }
             backupChecked = true
         } catch (e: android.database.sqlite.SQLiteException) {

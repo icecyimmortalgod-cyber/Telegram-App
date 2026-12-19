@@ -30,4 +30,21 @@ class PrivateIndexBackupFormatTest {
         assertNull(PrivateIndexBackupFormat.decode("a\tb\tc\td\te\tf\tg".toByteArray()))
         assertNull(PrivateIndexBackupFormat.decode(ByteArray(0)))
     }
+
+    @Test fun aCutShortWriteDamagesOnlyItsOwnLine() {
+        // The first write is whole, the second was cut off by a crash (it had already written its newline), a third came later.
+        val text = PrivateIndexBackupFormat.frame("gcm:aaa:bbb") + "\ngcm:cu" + PrivateIndexBackupFormat.frame("gcm:ccc:ddd")
+        assertEquals(listOf("gcm:aaa:bbb", "gcm:cu", "gcm:ccc:ddd"), PrivateIndexBackupFormat.lines(text))
+    }
+
+    @Test fun aTailFromTheOldFormatWithNoNewlineDoesNotSwallowTheNextLine() {
+        // Old files ended every line with a newline, but a crash could still leave a tail without one.
+        val text = "gcm:aaa:bbb\ngcm:cu" + PrivateIndexBackupFormat.frame("gcm:ccc:ddd")
+        assertEquals(listOf("gcm:aaa:bbb", "gcm:cu", "gcm:ccc:ddd"), PrivateIndexBackupFormat.lines(text))
+    }
+
+    @Test fun blankLinesAndAnOldTrailingNewlineAreIgnored() {
+        assertEquals(listOf("x", "y"), PrivateIndexBackupFormat.lines("x\ny\n"))
+        assertEquals(emptyList<String>(), PrivateIndexBackupFormat.lines(""))
+    }
 }
