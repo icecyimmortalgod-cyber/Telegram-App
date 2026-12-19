@@ -1195,7 +1195,7 @@ class TelegramRepository @Inject constructor(
         return withHashLock(identity) {
             if (ledger.count(identity) > 0) return@withHashLock false
             val (pickedName, mime) = withContext(Dispatchers.IO) {
-                queryDisplayName(fileUri) to (context.contentResolver.getType(fileUri) ?: "application/octet-stream")
+                queryDisplayName(fileUri).let { it to resolveMime(fileUri, it) }
             }
             checkUploadable(fileUri, pickedName)
             val (cacheFile, _) = copyToCache(fileUri, pickedName)
@@ -1233,7 +1233,12 @@ class TelegramRepository @Inject constructor(
         val channelId = getOrCreatePrivateChannelId()
         ensureChat(channelId)
         val size = cacheFile.length()
-        val meta = if (UploadFormat.asMedia(context) && mime in VIDEO_MIMES) videoMeta(cacheFile) else null
+        val asMedia = UploadFormat.asMedia(context)
+        val meta = if (asMedia && mime in VIDEO_MIMES) videoMeta(cacheFile) else null
+        if (meta == null && mime.startsWith("video/")) {
+            // No file name here on purpose: this is the Private path.
+            Log.w(TAG, "Private: video sent as a document (asMedia=$asMedia, mime=$mime, listed=${mime in VIDEO_MIMES})")
+        }
         val content: TdApi.InputMessageContent = if (meta != null) {
             TdApi.InputMessageVideo().also { m ->
                 m.video = localFile(cacheFile)
@@ -1574,8 +1579,7 @@ class TelegramRepository @Inject constructor(
         val t0 = SystemClock.elapsedRealtime()
         val (pickedName, mime) = withContext(Dispatchers.IO) {
             val name = queryDisplayName(fileUri)
-            val m = context.contentResolver.getType(fileUri) ?: "application/octet-stream"
-            name to m
+            name to resolveMime(fileUri, name)
         }
         // Refuse early (before any copying) if the file is over Telegram's limit or won't fit on disk.
         checkUploadable(fileUri, pickedName)
@@ -1809,8 +1813,14 @@ class TelegramRepository @Inject constructor(
                     }
                 }
                 FileCategory.VIDEOS -> {
-                    if (mime !in VIDEO_MIMES) return@withContext null
-                    val meta = videoMeta(file) ?: return@withContext null
+                    if (mime !in VIDEO_MIMES) {
+                        Log.w(TAG, "Video sent as a document: type not supported as video (mime=$mime)")
+                        return@withContext null
+                    }
+                    val meta = videoMeta(file) ?: run {
+                        Log.w(TAG, "Video sent as a document: could not read its duration/size (mime=$mime)")
+                        return@withContext null
+                    }
                     MediaPlan(name, mime) { thumb ->
                         TdApi.InputMessageVideo().also { m ->
                             m.video = localFile(file)
@@ -1850,6 +1860,25 @@ class TelegramRepository @Inject constructor(
     }
 
     private class VideoMeta(val durationSec: Int, val width: Int, val height: Int)
+
+    /**
+     * The file's type for deciding photo / video / document. The provider's own answer is used when it is
+     * specific, but document-tree and some MediaStore URIs report nothing or `application/octet-stream`,
+     * and that used to turn real videos into plain documents. In that case (or when the provider names a
+     * non-video type for a known video extension) the type is taken from the file extension instead.
+     */
+    private fun resolveMime(uri: Uri, name: String): String {
+        val reported = try { context.contentResolver.getType(uri)?.lowercase() } catch (e: Exception) { null }
+        val generic = reported == null || reported == "application/octet-stream" || reported == "binary/octet-stream"
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val byExt = if (ext.isEmpty()) null else android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+        return when {
+            reported != null && reported in VIDEO_MIMES -> reported
+            byExt != null && byExt in VIDEO_MIMES -> byExt
+            generic -> byExt ?: "application/octet-stream"
+            else -> reported ?: "application/octet-stream"
+        }
+    }
 
     private fun videoMeta(file: File): VideoMeta? {
         val r = MediaMetadataRetriever()
@@ -2613,6 +2642,7 @@ class TelegramRepository @Inject constructor(
         private const val STREAM_PRIORITY = 32
         private const val STREAM_CHUNK_BYTES = 1L * 1024 * 1024
         private const val VAULT_DISGUISE_MAX_PAGES = 200
+        private const val TAG = "TelegramRepository"
         private const val TAG_VAULT_DISGUISE = "VaultDisguise"
         private const val VAULT_BACKUP_MAX_BYTES = 64L * 1024 * 1024 + 32_768L
         private val VAULT_REMOTE_NAME_REGEX = Regex("^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.enc|[a-z0-9]{24}(\\.enc|\\.bin)?)$")
@@ -2625,7 +2655,9 @@ class TelegramRepository @Inject constructor(
         /** Telegram only takes photos up to 10 MB, and only common formats are sent as photos. */
         private const val MAX_PHOTO_BYTES = 10L * 1024 * 1024
         private val PHOTO_MIMES = setOf("image/jpeg", "image/png", "image/webp")
-        private val VIDEO_MIMES = setOf("video/mp4", "video/quicktime", "video/3gpp")
+        private val VIDEO_MIMES = setOf(
+            "video/mp4", "video/quicktime", "video/3gpp", "video/3gpp2", "video/x-m4v", "video/webm", "video/x-matroska",
+        )
         /** Telegram's per-file limits: 4000 / 8000 parts of 512 KiB. */
         private const val UPLOAD_LIMIT = 2000L * 1024 * 1024
         private const val PREMIUM_UPLOAD_LIMIT = 4000L * 1024 * 1024
