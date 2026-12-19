@@ -575,6 +575,7 @@
     <string name="private_folders_title">Private folders</string>
     <string name="private_folders_empty">No private folders. Videos in a private folder never go to a normal channel: they wait here for your choice.</string>
     <string name="private_folders_waiting">%1$d waiting for your choice</string>
+    <string name="private_folders_left_on_phone">%1$d private files still on this phone (too big for Telegram, or could not be removed). Check the folder.</string>
     <string name="private_folders_choose">Choose</string>
     <string name="private_folders_choose_title">Where should the waiting videos go?</string>
     <string name="private_choice_private">Private</string>

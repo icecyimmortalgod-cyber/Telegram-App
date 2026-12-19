@@ -42,6 +42,34 @@ object FolderBackupLogic {
         return if (byMime == FileCategory.OTHER || e.mime == "application/octet-stream") FileCategory.fromExtension(e.name) else byMime
     }
 
+    /** Names the system or gallery apps create next to media; they are never the user's own files. */
+    private fun isSystemName(lower: String): Boolean =
+        lower == ".nomedia" || lower.startsWith(".thumbnails") || lower.startsWith(".pending-") || lower.startsWith(".trashed-")
+
+    /**
+     * Which files in a PRIVATE folder go to the Private channel. Unlike [isBackupCandidate] a file whose
+     * name starts with a dot is included: people hide private videos exactly that way (".clip.mp4").
+     */
+    fun isPrivateCandidate(e: FolderEntry): Boolean {
+        if (e.mime == "vnd.android.document/directory") return false
+        val lower = e.name.lowercase()
+        if (isSystemName(lower)) return false
+        if (partialSuffixes.any { lower.endsWith(it) }) return false
+        return e.size in 1..MAX_FILE_BYTES
+    }
+
+    /**
+     * A real file in a private folder that [isPrivateCandidate] refuses (too large for Telegram, or named
+     * like a half-finished download). It stays on the phone, so the user must be told instead of it
+     * being skipped without a word.
+     */
+    fun isLeftBehind(e: FolderEntry): Boolean {
+        if (e.mime == "vnd.android.document/directory") return false
+        val lower = e.name.lowercase()
+        if (isSystemName(lower) || e.size <= 0L) return false
+        return e.size > MAX_FILE_BYTES || partialSuffixes.any { lower.endsWith(it) }
+    }
+
     fun isBackupCandidate(e: FolderEntry): Boolean {
         if (e.mime == "vnd.android.document/directory") return false
         if (e.name.startsWith(".")) return false // hidden files such as .nomedia or .thumbnails

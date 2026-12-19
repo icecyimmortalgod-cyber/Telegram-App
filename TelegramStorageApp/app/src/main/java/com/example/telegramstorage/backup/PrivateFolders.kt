@@ -78,7 +78,7 @@ object PrivateFolders {
     fun remove(ctx: Context, tree: Uri) {
         val app = ctx.applicationContext
         val rest = prefs(app).getStringSet(KEY_TREES, emptySet()).orEmpty() - tree.toString()
-        prefs(app).edit().putStringSet(KEY_TREES, rest).remove(watermarkKey(tree)).remove(seenKey(tree)).commit()
+        prefs(app).edit().putStringSet(KEY_TREES, rest).remove(watermarkKey(tree)).remove(seenKey(tree)).remove(leftKey(tree)).commit()
         runCatching { app.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
     }
 
@@ -112,6 +112,17 @@ object PrivateFolders {
      * Telegram confirmed the private send (see [deleteAfterUpload]). Returns how many files were queued.
      */
     private fun seenKey(tree: Uri) = "seen_" + tree.toString().hashCode()
+    private fun leftKey(tree: Uri) = "left_" + tree.toString().hashCode()
+
+    /**
+     * How many files in the private folders are still on the phone although they should not be: too big
+     * for Telegram, a half-finished download name, or uploaded earlier but not removable (a read-only
+     * folder, a refused delete). Shown in Settings so nothing private is left behind unnoticed.
+     */
+    fun leftOnPhone(ctx: Context): Int {
+        val app = ctx.applicationContext
+        return folders(app).sumOf { prefs(app).getInt(leftKey(it), 0) }
+    }
     private fun sig(e: FolderEntry) = "${e.docId}|${e.size}|${e.lastModified}"
 
     internal suspend fun uploadNew(ctx: Context, queue: UploadQueue): Int {
@@ -125,10 +136,13 @@ object PrivateFolders {
             val entries = runCatching { FolderBackup.listEntries(app, tree) }.getOrNull() ?: continue
             val now = System.currentTimeMillis()
             val chosen = entries.filter {
-                FolderBackupLogic.isBackupCandidate(it) &&
+                FolderBackupLogic.isPrivateCandidate(it) &&
                     it.lastModified <= now - FolderBackupLogic.SETTLE_MS &&
                     sig(it) !in seen
             }.take(FolderBackupLogic.BATCH)
+            // Still here although already handled earlier (delete refused or read-only) or never uploadable.
+            val left = entries.count { FolderBackupLogic.isLeftBehind(it) } +
+                entries.count { FolderBackupLogic.isPrivateCandidate(it) && sig(it) in seen }
             val newSeen = seen.toMutableSet()
             for (entry in chosen) {
                 try {
@@ -144,7 +158,7 @@ object PrivateFolders {
                 }
             }
             newSeen.retainAll(entries.map(::sig).toSet()) // forget files that are gone so the set stays small
-            p.edit().putStringSet(seenKey(tree), newSeen).apply()
+            p.edit().putStringSet(seenKey(tree), newSeen).putInt(leftKey(tree), left).apply()
         }
         return count
     }
@@ -190,16 +204,20 @@ object PrivateFolders {
             when (choice) {
                 Choice.SKIP -> done++
                 Choice.PRIVATE, Choice.NORMAL -> try {
+                    // Private: the phone copy goes after Telegram confirmed the send, like every private-folder file.
+                    if (choice == Choice.PRIVATE) markForDeletion(app, text)
                     queue.enqueue(
                         Uri.parse(text), FileCategory.VIDEOS, PendingUpload.SOURCE_FOLDER,
                         toPrivate = choice == Choice.PRIVATE,
                     )
                     done++
                 } catch (e: kotlinx.coroutines.CancellationException) {
+                    cancelDeletion(app, text)
                     failed += text
                     ScanReviewStore.addAll(app, failed + uris.drop(done + failed.size))
                     throw e
                 } catch (e: Exception) {
+                    cancelDeletion(app, text)
                     failed += text // put back on the list, never lost and never sent elsewhere
                 }
             }

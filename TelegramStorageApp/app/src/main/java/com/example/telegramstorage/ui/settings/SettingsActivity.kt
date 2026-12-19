@@ -429,11 +429,13 @@ class SettingsActivity : AppCompatActivity() {
     private fun showPrivateFolders() {
         val folders = PrivateFolders.folders(this)
         val waiting = ScanReviewStore.count(this)
+        val left = PrivateFolders.leftOnPhone(this)
         val dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.private_folders_title)
         if (folders.isEmpty()) {
             dialog.setMessage(R.string.private_folders_empty)
         } else {
-            val lines = folders.map { PrivateFolders.label(it) } + getString(R.string.private_folders_waiting, waiting)
+            val lines = folders.map { PrivateFolders.label(it) } + getString(R.string.private_folders_waiting, waiting) +
+                listOfNotNull(if (left > 0) getString(R.string.private_folders_left_on_phone, left) else null)
             dialog.setItems(lines.toTypedArray()) { _, which ->
                 if (which == folders.size && waiting > 0) {
                     chooseWaitingRoute()

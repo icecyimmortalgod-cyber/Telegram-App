@@ -20,6 +20,22 @@ class FolderBackupLogicTest {
         assertTrue(FolderBackupLogic.isBackupCandidate(e("a")))
     }
 
+    @Test fun privateFolderKeepsHiddenVideosButNotSystemFiles() {
+        assertTrue(FolderBackupLogic.isPrivateCandidate(e("a", name = ".clip.mp4", mime = "video/mp4")))
+        assertFalse(FolderBackupLogic.isPrivateCandidate(e("a", name = ".nomedia")))
+        assertFalse(FolderBackupLogic.isPrivateCandidate(e("a", name = ".trashed-1700000000-a.mp4", mime = "video/mp4")))
+        assertFalse(FolderBackupLogic.isPrivateCandidate(e("a", name = "movie.mp4.crdownload")))
+        assertFalse(FolderBackupLogic.isPrivateCandidate(e("a", size = FolderBackupLogic.MAX_FILE_BYTES + 1)))
+    }
+
+    @Test fun oversizedAndPartialFilesAreReportedAsLeftBehind() {
+        assertTrue(FolderBackupLogic.isLeftBehind(e("a", name = "big.mp4", mime = "video/mp4", size = FolderBackupLogic.MAX_FILE_BYTES + 1)))
+        assertTrue(FolderBackupLogic.isLeftBehind(e("a", name = "movie.mp4.part")))
+        assertFalse(FolderBackupLogic.isLeftBehind(e("a", name = ".nomedia")))
+        assertFalse(FolderBackupLogic.isLeftBehind(e("a", name = ".clip.mp4", mime = "video/mp4")))
+        assertFalse(FolderBackupLogic.isLeftBehind(e("a", mime = "vnd.android.document/directory", size = FolderBackupLogic.MAX_FILE_BYTES + 1)))
+    }
+
     @Test fun selectsOldestFirstAtOrAfterWatermark() {
         val list = listOf(e("c", lm = 300), e("a", lm = 100), e("b", lm = 200))
         assertEquals(listOf("b", "c"), FolderBackupLogic.select(list, 200, now).map { it.docId })
