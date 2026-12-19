@@ -28,6 +28,8 @@
     <string name="offline_wipe_action">Wipe all offline copies</string>
     <string name="offline_wipe_confirm">Delete every offline copy this app saved? The files in your Vault stay.</string>
     <string name="offline_wiped">Offline copies deleted: %1$d</string>
+    <string name="offline_wiped_with_left">Offline copies deleted: %1$d. Could not delete %2$d. They stay on the list: try again later, or delete them by hand.</string>
+    <string name="offline_saved_not_wipeable">Offline copy saved, but this place does not let the app delete it later, so Wipe all and the panic button cannot remove it. Delete it by hand when you no longer need it.</string>
     <string name="offline_delete_action">Delete</string>
     <string name="offline_saving">Saving an encrypted copy…</string>
     <string name="offline_saved">Offline copy saved. Keep it with your recovery code. It cannot be opened without your passphrase.</string>

@@ -8,8 +8,9 @@ import javax.inject.Singleton
 /**
  * Remembers where this app has written `.vd` copies, so "Wipe all offline copies" and the panic button
  * can delete them. It stores only the document addresses (random ids chosen by the file picker), never a
- * file name or anything about the content. A copy the user moved or deleted by hand simply fails to
- * delete and is dropped from the list.
+ * file name or anything about the content. A copy deleted by hand from the phone's own storage is dropped
+ * from the list at the next wipe. One in a cloud folder stays listed until the provider confirms it is gone
+ * (see [OfflineWipeRules]).
  */
 @Singleton
 class VaultOfflineRegistry @Inject constructor(@ApplicationContext context: Context) {

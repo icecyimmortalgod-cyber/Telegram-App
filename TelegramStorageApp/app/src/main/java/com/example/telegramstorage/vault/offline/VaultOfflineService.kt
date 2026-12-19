@@ -58,9 +58,11 @@ class VaultOfflineService @Inject constructor(
     fun offlineCopyCount(): Int = registry.all().size
 
     /**
-     * Deletes every `.vd` this app wrote. Returns how many are gone. A copy that can no longer be reached
-     * (already deleted, folder removed) counts as gone. A copy that is still there but refuses to delete
-     * stays on the list so it can be tried again.
+     * Deletes every `.vd` this app wrote. Returns how many are gone. A copy missing from the phone's own
+     * storage (already deleted by hand) counts as gone. A cloud provider that says "not found" may only be
+     * offline (see [OfflineWipeRules]), so that copy stays on the list, like one that refuses to delete,
+     * and the next wipe tries again. The saved access to a deleted copy is released, so old grants do not
+     * pile up against Android's limit on saved folder and file permissions.
      */
     suspend fun wipeAllOfflineCopies(): Int = withContext(Dispatchers.IO + NonCancellable) {
         var gone = 0
@@ -69,20 +71,33 @@ class VaultOfflineService @Inject constructor(
             val deleted = try {
                 DocumentsContract.deleteDocument(context.contentResolver, uri)
             } catch (_: java.io.FileNotFoundException) {
-                true
+                OfflineWipeRules.missingMeansGone(uri.authority)
             } catch (_: Exception) {
                 false
             }
             if (deleted) {
                 registry.remove(address)
+                releaseGrant(uri)
                 gone++
             }
         }
         gone
     }
 
-    /** Writes a `.vd` of [entryId] to [target] (a document the user just created). Deletes it again on failure. */
-    suspend fun saveOffline(entryId: String, target: Uri) = withContext(Dispatchers.IO) {
+    private fun releaseGrant(uri: Uri) {
+        runCatching {
+            context.contentResolver.releasePersistableUriPermission(
+                uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
+    }
+
+    /**
+     * Writes a `.vd` of [entryId] to [target] (a document the user just created). Deletes it again on failure.
+     * Returns true when the app also kept the right to delete the copy later (after a restart). False means the
+     * chosen place did not allow it: the copy is saved, but Wipe all and the panic button may not be able to remove it.
+     */
+    suspend fun saveOffline(entryId: String, target: Uri): Boolean = withContext(Dispatchers.IO) {
         val key = keyManager.currentKey() ?: throw VaultLockedException()
         val entry = store.get(entryId) ?: throw IOException("Vault entry not found")
         val remote = entry.remote ?: throw IOException("This file has no copy in Telegram to save")
@@ -116,12 +131,13 @@ class VaultOfflineService @Inject constructor(
                     }
                 }
                 // Keep the right to delete this copy later (Wipe all / panic), after the app restarts.
-                runCatching {
+                val persisted = runCatching {
                     context.contentResolver.takePersistableUriPermission(
                         target, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                     )
-                }
+                }.isSuccess
                 registry.add(target.toString())
+                persisted
             } catch (failure: Throwable) {
                 withContext(NonCancellable) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) } }
                 throw failure

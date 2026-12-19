@@ -83,7 +83,7 @@ class VaultBrowserActivity : AppCompatActivity() {
         lifecycleScope.launch {
             Toast.makeText(this@VaultBrowserActivity, R.string.offline_saving, Toast.LENGTH_SHORT).show()
             val message = runCatching { offline.saveOffline(id, target) }
-                .fold({ getString(R.string.offline_saved) }, { getString(R.string.offline_save_failed, it.message ?: it.javaClass.simpleName) })
+                .fold({ wipeable -> getString(if (wipeable) R.string.offline_saved else R.string.offline_saved_not_wipeable) }, { getString(R.string.offline_save_failed, it.message ?: it.javaClass.simpleName) })
             Toast.makeText(this@VaultBrowserActivity, message, Toast.LENGTH_LONG).show()
         }
     }
@@ -400,7 +400,9 @@ class VaultBrowserActivity : AppCompatActivity() {
             .setPositiveButton(R.string.offline_wipe_action) { _, _ ->
                 lifecycleScope.launch {
                     val gone = offline.wipeAllOfflineCopies()
-                    Toast.makeText(this@VaultBrowserActivity, getString(R.string.offline_wiped, gone), Toast.LENGTH_LONG).show()
+                    val left = offline.offlineCopyCount()
+                    val text = if (left == 0) getString(R.string.offline_wiped, gone) else getString(R.string.offline_wiped_with_left, gone, left)
+                    Toast.makeText(this@VaultBrowserActivity, text, Toast.LENGTH_LONG).show()
                 }
             }
             .show()

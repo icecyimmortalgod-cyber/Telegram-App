@@ -1,6 +1,7 @@
 package com.example.telegramstorage.data
 
 import android.content.Context
+import android.util.Log
 import com.example.telegramstorage.api.KeystoreCrypto
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -15,6 +16,15 @@ object PrivateIndexBackupFormat {
     fun encode(e: PrivateIndexEntry): ByteArray =
         listOf(e.chatId, e.messageId, e.labels, e.score, e.durationMs, e.indexedAt, e.scannerVersion)
             .joinToString(SEP).toByteArray(Charsets.UTF_8)
+
+    /**
+     * One backup line. Every line starts with a newline, so a write cut short by a crash can only damage
+     * its own line: the next line starts fresh instead of being glued to the broken tail.
+     */
+    fun frame(encryptedLine: String): String = "\n" + encryptedLine
+
+    /** The non-blank lines of the backup text, damaged tails included (they fail to decrypt and are skipped). */
+    fun lines(text: String): List<String> = text.split('\n').filter { it.isNotBlank() }
 
     /** The row, or null when the bytes are not a valid row. The thumbnail path is never kept. */
     fun decode(bytes: ByteArray): PrivateIndexEntry? {
@@ -46,23 +56,54 @@ object PrivateIndexBackupFormat {
 @Singleton
 class PrivateIndexBackup @Inject constructor(@ApplicationContext context: Context) {
     private val file = File(context.filesDir, "private_index.bak")
+    private val dirtyMarker = File(context.filesDir, "private_index.bak.dirty")
     private val cipher by lazy { KeystoreCrypto(KEY_ALIAS) }
+    @Volatile private var dirtyInMemory = false
+
+    /**
+     * True when a write to the backup failed (disk full, Keystore problem) and the file may be missing rows.
+     * Kept as a marker file as well, so it survives a restart. The Private search then rewrites the backup
+     * from the database and the old backup together (see PrivateSearchRepository).
+     */
+    fun needsRewrite(): Boolean = dirtyInMemory || dirtyMarker.exists()
+
+    private fun markDirty(error: Throwable) {
+        dirtyInMemory = true
+        runCatching { dirtyMarker.writeText("1") }
+        Log.w(TAG, "Private index backup write failed (${error.javaClass.simpleName})") // never the row or any label
+    }
+
+    private fun clearDirty() {
+        dirtyInMemory = false
+        runCatching { dirtyMarker.delete() }
+    }
 
     @Synchronized
     fun exists(): Boolean = file.isFile && file.length() > 0
 
     @Synchronized
     fun append(entry: PrivateIndexEntry) {
-        runCatching { file.appendText(cipher.encrypt(PrivateIndexBackupFormat.encode(entry)) + "\n") }
+        try {
+            file.appendText(PrivateIndexBackupFormat.frame(cipher.encrypt(PrivateIndexBackupFormat.encode(entry))))
+        } catch (e: Exception) {
+            markDirty(e)
+        }
     }
 
     /** Replaces the whole backup with [rows] (used once, to cover rows written before the backup existed). */
     @Synchronized
     fun replaceAll(rows: List<PrivateIndexEntry>) {
-        runCatching {
+        try {
             val tmp = File(file.path + ".tmp")
-            tmp.writeText(rows.joinToString("") { cipher.encrypt(PrivateIndexBackupFormat.encode(it)) + "\n" })
-            if (!tmp.renameTo(file)) { tmp.delete() }
+            tmp.writeText(rows.joinToString("") { PrivateIndexBackupFormat.frame(cipher.encrypt(PrivateIndexBackupFormat.encode(it))) })
+            if (tmp.renameTo(file)) {
+                clearDirty()
+            } else {
+                tmp.delete()
+                markDirty(java.io.IOException("rename failed"))
+            }
+        } catch (e: Exception) {
+            markDirty(e)
         }
     }
 
@@ -71,8 +112,8 @@ class PrivateIndexBackup @Inject constructor(@ApplicationContext context: Contex
     fun readAll(): List<PrivateIndexEntry> {
         if (!file.isFile) return emptyList()
         return runCatching {
-            file.readLines().mapNotNull { line ->
-                if (line.isBlank()) null else runCatching { PrivateIndexBackupFormat.decode(cipher.decrypt(line)) }.getOrNull()
+            PrivateIndexBackupFormat.lines(file.readText()).mapNotNull { line ->
+                runCatching { PrivateIndexBackupFormat.decode(cipher.decrypt(line)) }.getOrNull()
             }
         }.getOrDefault(emptyList())
     }
@@ -81,10 +122,12 @@ class PrivateIndexBackup @Inject constructor(@ApplicationContext context: Contex
     fun wipe() {
         runCatching { file.delete() }
         runCatching { File(file.path + ".tmp").delete() }
+        clearDirty()
         runCatching { cipher.deleteKey() }
     }
 
     private companion object {
         const val KEY_ALIAS = "private_index_backup_key"
+        const val TAG = "PrivateIndexBackup"
     }
 }
