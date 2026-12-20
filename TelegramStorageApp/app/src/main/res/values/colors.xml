@@ -79,7 +79,7 @@
     <color name="ink_70">#B3FFF3EE</color>
     <color name="mute">@color/cool_grey</color>
     <color name="nav_black">@color/pal_ink</color>
-    <color name="nav_unselected">#8A94AB</color>
+    <color name="nav_unselected">#B4C8BE</color>
     <color name="error_bg">#4A1F1A</color>
     <color name="error_text">@color/red_tint</color>
 

@@ -71,6 +71,8 @@ class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
     private val fillet = 9f * density // soft shoulder where the notch meets the flat top
     private val notchCy = 3f * density // notch and bubble centre, below the bar's top edge
     private val bubbleCy = overhang + notchCy
+    // The icons sit this far above the slot centre so each label fits under them (see bar_v2.xml paddingBottom).
+    private val iconShift = 6f * density
 
     // Fillet circle tangent to the bar top and to the notch circle.
     private val dx = sqrt((notchR + fillet) * (notchR + fillet) - (fillet - notchCy) * (fillet - notchCy))
@@ -140,7 +142,9 @@ class GlassBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
             if (button.id == R.id.navUpload || slot.width == 0) continue
             val distance = abs((centreOf(button) ?: continue) - dotX)
             val near = if (dotX < 0f) 0f else (1f - distance / slot.width).coerceAtLeast(0f)
-            button.translationY = rise * near
+            button.translationY = (rise + iconShift) * near
+            // The label under the icon takes the same colour state as the icon.
+            (slot.getChildAt(1) as? android.widget.TextView)?.isSelected = button.isSelected
         }
     }
 

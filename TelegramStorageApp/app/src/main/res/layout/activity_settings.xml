@@ -309,7 +309,7 @@
             android:textAppearance="@style/Text.Section" />
 
         <com.google.android.material.card.MaterialCardView
-            style="@style/App.Card"
+            style="@style/V2.Card.Private"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
@@ -325,17 +325,22 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:settingsRowTitle="@string/settings_row_vault"
-                app:settingsRowSubtitle="@string/settings_row_vault_sub" />
+                app:settingsRowSubtitle="@string/settings_row_vault_sub"
+                app:settingsRowIcon="@drawable/ic_line_lock"
+                app:settingsRowPrivate="true" />
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="18dp"
-                android:background="@color/divider_hair" />
+                android:layout_marginStart="70dp"
+                android:background="@color/v2_private_stroke" />
                 <com.example.telegramstorage.ui.settings.SettingsRowView
                 android:id="@+id/securityToolsButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:settingsRowTitle="@string/settings_row_recovery" />
+                app:settingsRowTitle="@string/settings_row_recovery"
+                app:settingsRowSubtitle="@string/settings_row_recovery_sub"
+                app:settingsRowIcon="@drawable/ic_line_shield"
+                app:settingsRowPrivate="true" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

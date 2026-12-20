@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_label_home">Home</string>
+    <string name="nav_label_files">Files</string>
+    <string name="nav_label_storage">Storage</string>
+    <string name="nav_label_settings">Settings</string>
+</resources>

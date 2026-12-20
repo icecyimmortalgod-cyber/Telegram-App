@@ -61,6 +61,8 @@
     <style name="App.PopupMenu" parent="Widget.MaterialComponents.PopupMenu">
         <item name="android:popupBackground">@drawable/bg_popup</item>
         <item name="android:overlapAnchor">false</item>
+        <item name="android:popupElevation">8dp</item>
+        <item name="android:dropDownVerticalOffset">4dp</item>
     </style>
 
     <!-- Text fields: the hint sits inside until you type, then moves to the border. -->

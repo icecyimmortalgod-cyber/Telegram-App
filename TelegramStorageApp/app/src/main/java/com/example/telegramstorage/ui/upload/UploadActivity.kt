@@ -73,11 +73,22 @@ class UploadActivity : AppCompatActivity() {
         refreshQualityNote()
     }
 
+    /** Shows which single destination is chosen. Private wins if state restore ever leaves both on. */
+    private fun renderDestination() {
+        val toPrivate = binding.privateSwitch.isPrivateChecked
+        val vault = binding.vaultProtectSwitch.isProtectChecked && !toPrivate
+        binding.destNormalRadio.isChecked = !toPrivate && !vault
+        binding.destPrivateRadio.isChecked = toPrivate
+        binding.destVaultRadio.isChecked = vault
+    }
+
     /** The one-time "Telegram recompresses photos" note: only for a selection with photos, and only until it was acknowledged. */
     private fun refreshQualityNote() {
         val hasPhotos = selectionViewModel.selection.value.items.any { it.second == FileCategory.IMAGES }
+        // One banner at a time: the Wi-Fi notice has priority over the one-time quality note.
         binding.qualityNotice.visibility =
-            if (UploadFormat.shouldShowQualityNote(this, hasPhotos)) View.VISIBLE else View.GONE
+            if (binding.wifiNotice.visibility != View.VISIBLE && UploadFormat.shouldShowQualityNote(this, hasPhotos)) View.VISIBLE
+            else View.GONE
     }
 
     override fun onResume() {
@@ -147,6 +158,7 @@ class UploadActivity : AppCompatActivity() {
     private fun refreshUploadButton() {
         val ok = NetworkPolicy.canUpload(this)
         binding.wifiNotice.visibility = if (ok) View.GONE else View.VISIBLE
+        refreshQualityNote()
         val ui = selectionViewModel.selection.value
         val vaultBusy = selectionViewModel.vaultProtectState.value is UploadSelectionViewModel.VaultProtectState.Running
         binding.uploadButton.isEnabled = ui.items.isNotEmpty() && !ui.loading && ok && !uploading && !vaultBusy
@@ -175,10 +187,27 @@ class UploadActivity : AppCompatActivity() {
             // The option only exists while Private is on, and only where Android lets the app ask to delete.
             binding.removeAfterCheck.visibility = if (on && RemoveAfterUpload.isSupported()) View.VISIBLE else View.GONE
             if (!on) binding.removeAfterCheck.isChecked = false
+            renderDestination()
         }
         binding.vaultProtectSwitch.setOnProtectChangedListener { on ->
             if (on) binding.privateSwitch.isPrivateChecked = false
+            renderDestination()
         }
+        // The visible "Where should it go?" group drives the two switches above: exactly one place is chosen.
+        binding.destNormalRow.setOnClickListener {
+            binding.privateSwitch.isPrivateChecked = false
+            binding.vaultProtectSwitch.isProtectChecked = false
+            renderDestination()
+        }
+        binding.destPrivateRow.setOnClickListener {
+            binding.privateSwitch.isPrivateChecked = true // turns Vault off through its listener
+            renderDestination()
+        }
+        binding.destVaultRow.setOnClickListener {
+            binding.vaultProtectSwitch.isProtectChecked = true // turns Private off through its listener
+            renderDestination()
+        }
+        renderDestination()
 
         binding.qualityNoticeDismiss.setOnClickListener {
             UploadFormat.markQualityNoteSeen(this)

@@ -116,35 +116,61 @@ class ReleaseHubActivity : AppCompatActivity() {
             },
             LinearLayout.LayoutParams(dp(48), dp(48)),
         )
-        addText("Recovery and security", 26f, true).setPadding(0, dp(16), 0, 0)
+        content.addView(
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(16), 0, dp(4))
+                addView(
+                    ImageView(this@ReleaseHubActivity).apply {
+                        setImageResource(R.drawable.ic_line_shield)
+                        imageTintList = ColorStateList.valueOf(getColor(R.color.v2_private))
+                        setBackgroundResource(R.drawable.bg_lock_badge)
+                        setPadding(dp(11), dp(11), dp(11), dp(11))
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    },
+                    LinearLayout.LayoutParams(dp(48), dp(48)),
+                )
+                addView(
+                    TextView(this@ReleaseHubActivity).apply {
+                        text = "Recovery and security"
+                        textSize = 24f
+                        setTextColor(getColor(R.color.ink))
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                    },
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) },
+                )
+            },
+            matchWrap(),
+        )
         status = addText("Loading your library\u2026", 14f, false)
 
-        section("Protect your Vault")
-        card().apply {
-            row("Security health check", "Vault state, encryption self-test, device warnings", ::runHealthCheck)
-            row("Change passphrase", "Your files are not re-encrypted", ::showChangePassphraseDialog)
-            guestRow = row("Guest mode", null, ::toggleGuestMode)
-            row("Pair remote lock", "Share one code between your phones", ::pairRemoteLock)
-            row("Lock my other phones", "Sends a signed command to Saved Messages", ::sendRemoteLock)
+        section("Protect your Vault", isPrivate = true)
+        card(privateCard = true).apply {
+            iconRow(R.drawable.ic_line_shield, true, "Security health check", "Vault state, encryption self-test, device warnings", ::runHealthCheck)
+            iconRow(R.drawable.ic_line_lock, true, "Change passphrase", "Your files are not re-encrypted", ::showChangePassphraseDialog)
+            guestRow = iconRow(R.drawable.ic_line_fingerprint, true, "Guest mode", null, ::toggleGuestMode)
+            iconRow(R.drawable.ic_line_hash, true, "Pair remote lock", "Share one code between your phones", ::pairRemoteLock)
+            iconRow(R.drawable.ic_line_send, true, "Lock my other phones", "Sends a signed command to Saved Messages", ::sendRemoteLock)
         }
         renderGuestMode()
 
-        section("Back up and restore")
-        card().apply {
-            row("Back up Vault index", "Encrypted copy in your Telegram", ::confirmBackupVaultToTelegram)
-            row("Restore from Telegram", "Needs your recovery code", ::restoreVaultFromTelegram)
-            row("Save offline recovery file", "Encrypted file you keep yourself", ::confirmOfflineExport)
-            row("Move to a new phone", "Export or import a recovery bundle", ::showRecoveryActions)
-            row("Test the backup", "Checks the Vault index without changing anything", ::restoreDrill)
+        section("Back up and restore", isPrivate = true)
+        card(privateCard = true).apply {
+            iconRow(R.drawable.ic_line_cloud, true, "Back up Vault index", "Encrypted copy in your Telegram", ::confirmBackupVaultToTelegram)
+            iconRow(R.drawable.ic_line_download, true, "Restore from Telegram", "Needs your recovery code", ::restoreVaultFromTelegram)
+            iconRow(R.drawable.ic_line_doc, true, "Save offline recovery file", "Encrypted file you keep yourself", ::confirmOfflineExport)
+            iconRow(R.drawable.ic_line_copy, true, "Move to a new phone", "Export or import a recovery bundle", ::showRecoveryActions)
+            iconRow(R.drawable.ic_line_sparkle, true, "Test the backup", "Checks the Vault index without changing anything", ::restoreDrill)
         }
 
         section("Look after your files")
         card().apply {
-            row("Recycle bin", "Files are kept for 30 days", ::showRecycleBin)
-            row("Verify stored files", "Downloads and checks each file", ::verifyFiles)
-            row("Find duplicates", "Review copies before removing any", ::reviewDuplicates)
-            row("Free up preview cache", "Clears downloaded previews from this phone", ::freePreviewCache)
-            row("Large files", "How splitting works today", ::showSplitStatus)
+            iconRow(R.drawable.ic_line_trash, false, "Recycle bin", "Files are kept for 30 days", ::showRecycleBin)
+            iconRow(R.drawable.ic_line_star, false, "Verify stored files", "Downloads and checks each file", ::verifyFiles)
+            iconRow(R.drawable.ic_line_copy, false, "Find duplicates", "Review copies before removing any", ::reviewDuplicates)
+            iconRow(R.drawable.ic_line_image, false, "Free up preview cache", "Clears downloaded previews from this phone", ::freePreviewCache)
+            iconRow(R.drawable.ic_line_folder, false, "Large files", "How splitting works today", ::showSplitStatus)
             val charging = SwitchMaterial(this@ReleaseHubActivity).apply {
                 text = "Upload only while charging"
                 setTextColor(getColor(R.color.ink))
@@ -165,7 +191,7 @@ class ReleaseHubActivity : AppCompatActivity() {
         card().apply {
             row("Show all files", null) { showList(favoritesOnly = false) }
             row("Show favorites", null) { showList(favoritesOnly = true) }
-            row("Albums and tags", null, ::showAlbumsAndTags)
+            iconRow(R.drawable.ic_line_hash, false, "Albums and tags", null, ::showAlbumsAndTags)
         }
         val (box, searchInput) = field("Search names, tags and albums", InputType.TYPE_CLASS_TEXT)
         searchBox = box
@@ -203,14 +229,16 @@ class ReleaseHubActivity : AppCompatActivity() {
         content.addView(it, matchWrap())
     }
 
-    private fun section(name: String) {
-        addText(name, 16f, true).setPadding(dp(4), dp(24), 0, dp(8))
+    private fun section(name: String, isPrivate: Boolean = false) {
+        val label = addText(name, 16f, true)
+        label.setPadding(dp(4), dp(24), 0, dp(8))
+        if (isPrivate) label.setTextColor(getColor(R.color.v2_private))
     }
 
     /** A glass panel that holds one group of rows. */
-    private fun card() = LinearLayout(this).also {
+    private fun card(privateCard: Boolean = false) = LinearLayout(this).also {
         it.orientation = LinearLayout.VERTICAL
-        it.setBackgroundResource(R.drawable.bg_glass)
+        it.setBackgroundResource(if (privateCard) R.drawable.bg_card_private else R.drawable.bg_card_v2)
         content.addView(it, matchWrap())
     }
 
@@ -218,11 +246,15 @@ class ReleaseHubActivity : AppCompatActivity() {
         if (childCount > 0) {
             addView(
                 View(context).apply { setBackgroundColor(getColor(R.color.divider_hair)) },
-                LinearLayout.LayoutParams(-1, 1).apply { marginStart = dp(18); marginEnd = dp(18) },
+                LinearLayout.LayoutParams(-1, 1).apply { marginStart = dp(if ((child as? SettingsRowView)?.hasIcon == true) 70 else 18); marginEnd = dp(18) },
             )
         }
         addView(child, matchWrap())
     }
+
+    /** A row with a leading icon tile; lilac when it belongs to the Vault, peach otherwise. */
+    private fun LinearLayout.iconRow(icon: Int, isPrivate: Boolean, title: String, subtitle: String?, run: () -> Unit) =
+        row(title, subtitle, run).also { it.setIcon(icon, isPrivate) }
 
     private fun LinearLayout.row(title: String, subtitle: String?, run: () -> Unit) = SettingsRowView(context).also {
         it.title = title

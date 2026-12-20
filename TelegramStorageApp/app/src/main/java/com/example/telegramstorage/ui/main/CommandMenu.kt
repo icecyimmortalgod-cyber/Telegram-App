@@ -48,15 +48,32 @@ class CommandMenu(private val activity: Activity, private val commands: List<Com
                 val row = LinearLayout(activity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    minimumHeight = (48 * d).toInt()
-                    setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0)
+                    minimumHeight = (52 * d).toInt()
+                    setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
+                    // Rows are tappable cards: ripple, rounded corners.
+                    val ripple = android.util.TypedValue()
+                    activity.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+                    setBackgroundResource(ripple.resourceId)
                 }
                 row.addView(
-                    TextView(activity).apply { text = c.title; textSize = 16f },
+                    TextView(activity).apply {
+                        text = c.title
+                        textSize = 15f
+                        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                    },
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
                 )
                 if (c.hint != null) {
-                    row.addView(TextView(activity).apply { text = c.hint; textSize = 12f; alpha = 0.6f })
+                    // The keyboard shortcut sits in a small rounded chip instead of loose faded text.
+                    row.addView(
+                        TextView(activity).apply {
+                            text = c.hint
+                            textSize = 12f
+                            setTextColor(activity.getColor(R.color.v2_secondary))
+                            setBackgroundResource(R.drawable.bg_dest_icon_normal)
+                            setPadding((8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt())
+                        },
+                    )
                 }
                 return row
             }

@@ -11,5 +11,11 @@
     <color name="v2_on_accent">#2A1408</color>
     <color name="v2_error">#FFB4AB</color>
     <color name="v2_outline">#6F8F84</color>
+    <color name="v2_raised">#1D3A33</color>
+    <!-- Lilac = Private and Vault, everywhere (chips, thumbnails, rows, switches, unlock screen). -->
+    <color name="v2_private">#B7A3E3</color>
+    <color name="v2_private_bg">#2B2547</color>
+    <color name="v2_private_stroke">#5A4E8C</color>
+    <color name="v2_success">#8FD0C2</color>
     <bool name="v2_light_bars">false</bool>
 </resources>

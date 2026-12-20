@@ -145,7 +145,33 @@ class VaultBrowserActivity : AppCompatActivity() {
         list.translationY = 16 * resources.displayMetrics.density
         list.animate().alpha(1f).translationY(0f).setDuration(280L)
             .setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start()
-        addText("Private Vault", 30f, true)
+        // Lilac lock badge + title: the Vault looks like Private everywhere.
+        list.addView(
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                addView(
+                    ImageView(this@VaultBrowserActivity).apply {
+                        setImageResource(R.drawable.ic_line_lock)
+                        imageTintList = ColorStateList.valueOf(getColor(R.color.v2_private))
+                        setBackgroundResource(R.drawable.bg_lock_badge)
+                        setPadding(px(11), px(11), px(11), px(11))
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    },
+                    LinearLayout.LayoutParams(px(48), px(48)),
+                )
+                addView(
+                    TextView(this@VaultBrowserActivity).apply {
+                        text = "Private Vault"
+                        textSize = 24f
+                        setTextColor(getColor(R.color.warm_white))
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    },
+                    LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(12) },
+                )
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(6) },
+        )
         addText(getString(R.string.vault_d_home_subtitle), 13f, false)
         val summaryCount = TextView(this).apply {
             textSize = 34f
@@ -157,7 +183,7 @@ class VaultBrowserActivity : AppCompatActivity() {
         }
         val summary = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            Glass.apply(this, 24f)
+            setBackgroundResource(R.drawable.bg_card_private)
             setPadding(px(20), px(16), px(20), px(16))
             addView(summaryCount)
             addView(summarySize)
@@ -365,8 +391,8 @@ class VaultBrowserActivity : AppCompatActivity() {
 
     private fun heading(res: Int) = TextView(this).apply {
         text = getString(res)
-        textSize = 18f
-        setTextColor(getColor(R.color.warm_white))
+        textSize = 16f
+        setTextColor(getColor(R.color.v2_private))
         setPadding(0, px(16), 0, px(8))
     }
 

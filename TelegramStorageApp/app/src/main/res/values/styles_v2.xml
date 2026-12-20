@@ -141,6 +141,12 @@
         <item name="strokeWidth">1dp</item>
     </style>
 
+    <!-- Private and Vault surfaces: lilac outline on a lilac-tinted card. -->
+    <style name="V2.Card.Private">
+        <item name="cardBackgroundColor">@color/v2_private_bg</item>
+        <item name="strokeColor">@color/v2_private_stroke</item>
+    </style>
+
     <!-- VaultProtectSwitch (protected code) draws a near-white label, so it sits on a dark panel in both modes. -->
     <style name="V2.ThemeOverlay.VaultSwitch" parent="ThemeOverlay.MaterialComponents.Dark">
         <item name="colorSecondary">#C4E456</item>

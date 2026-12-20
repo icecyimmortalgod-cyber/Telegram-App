@@ -48,12 +48,14 @@ class SettingsRowView @JvmOverloads constructor(
         context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
         foreground = ContextCompat.getDrawable(context, ripple.resourceId)
 
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+        titleView.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         titleView.setTextColor(ContextCompat.getColor(context, R.color.ink))
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         subtitleView.setTextColor(ContextCompat.getColor(context, R.color.mute))
         subtitleView.visibility = GONE
 
+        // Leading icon tile, added by setIcon(); index 0 of this row.
         val texts = LinearLayout(context).apply { orientation = VERTICAL }
         texts.addView(titleView, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         texts.addView(
@@ -73,9 +75,32 @@ class SettingsRowView @JvmOverloads constructor(
         try {
             title = a.getString(R.styleable.SettingsRowView_settingsRowTitle)
             text = a.getString(R.styleable.SettingsRowView_settingsRowSubtitle)
+            val icon = a.getResourceId(R.styleable.SettingsRowView_settingsRowIcon, 0)
+            if (icon != 0) setIcon(icon, a.getBoolean(R.styleable.SettingsRowView_settingsRowPrivate, false))
         } finally {
             a.recycle()
         }
+    }
+
+    private var iconTile: ImageView? = null
+
+    /** True once an icon tile was added; lists use it to indent their dividers under the text. */
+    val hasIcon: Boolean get() = iconTile != null
+
+    /** A 40dp rounded tile before the title. [isPrivate] paints it lilac (Private and Vault); otherwise peach. */
+    fun setIcon(@androidx.annotation.DrawableRes icon: Int, isPrivate: Boolean = false) {
+        val tile = iconTile ?: ImageView(context).also {
+            it.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            it.setPadding(dp(9), dp(9), dp(9), dp(9))
+            iconTile = it
+            addView(it, 0, LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+        }
+        tile.setImageResource(icon)
+        tile.setBackgroundResource(if (isPrivate) R.drawable.bg_dest_icon_private else R.drawable.bg_dest_icon_normal)
+        ImageViewCompat.setImageTintList(
+            tile,
+            ColorStateList.valueOf(ContextCompat.getColor(context, if (isPrivate) R.color.v2_private else R.color.v2_accent)),
+        )
     }
 
     override fun setEnabled(enabled: Boolean) {

@@ -3,5 +3,6 @@
     <string name="settings_row_vault">Private Vault</string>
     <string name="settings_row_vault_sub">Encrypted files and recovery</string>
     <string name="settings_row_recovery">Recovery &amp; security tools</string>
+    <string name="settings_row_recovery_sub">Passphrase, backups, remote lock</string>
     <string name="settings_row_credentials_sub">Credentials from my.telegram.org</string>
 </resources>
