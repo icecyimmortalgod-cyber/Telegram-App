@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Glass liquid bottom bar. -->
-    <color name="liquid_glass_top">#B31C2740</color>
-    <color name="liquid_glass_bottom">#E00E1526</color>
+    <color name="liquid_glass_top">#9E1F3B35</color>
+    <color name="liquid_glass_bottom">#D90B1613</color>
     <color name="liquid_glass_edge">#47FFFFFF</color>
     <color name="liquid_bubble_top">#73FFFFFF</color>
     <color name="liquid_bubble_bottom">#1FFFFFFF</color>
