@@ -52,26 +52,26 @@ class CloudBuddyView @JvmOverloads constructor(
     /** Position in the loop, 0..1. */
     private var t = STILL_PHASE
 
-    private val bodyColorNormal = context.getColor(R.color.buddy_body)
-    private val bodyColorDusty = context.getColor(R.color.buddy_body_dusty)
-    private val primaryColor = context.getColor(R.color.primary)
+    private val bodyColorNormal = context.getColor(R.color.v2_text)
+    private val bodyColorDusty = context.getColor(R.color.v2_muted)
+    private val primaryColor = context.getColor(R.color.v2_accent)
 
     private val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL_AND_STROKE; strokeWidth = 3f; color = context.getColor(R.color.buddy_outline)
+        style = Paint.Style.FILL_AND_STROKE; strokeWidth = 3f; color = context.getColor(R.color.v2_sunken)
     }
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = 3f; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
-        color = context.getColor(R.color.buddy_face)
+        color = context.getColor(R.color.v2_bg)
     }
-    private val inkFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = context.getColor(R.color.buddy_face) }
-    private val cheek = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = context.getColor(R.color.buddy_cheek); alpha = 150 }
-    private val drop = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = context.getColor(R.color.buddy_drop) }
+    private val inkFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = context.getColor(R.color.v2_bg) }
+    private val cheek = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = context.getColor(R.color.v2_accent); alpha = 150 }
+    private val drop = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = context.getColor(R.color.v2_accent) }
     private val dust = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = bodyColorDusty }
     private val dots = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = primaryColor }
     private val sparkle = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val zee = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL; color = context.getColor(R.color.text_secondary); textAlign = Paint.Align.CENTER
+        style = Paint.Style.FILL; color = context.getColor(R.color.v2_muted); textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
     private val oval = RectF()
@@ -82,11 +82,11 @@ class CloudBuddyView @JvmOverloads constructor(
     private val sparkleYs = floatArrayOf(30f, 24f, 58f, 62f, 6f)
 
     private val sparkleColors = intArrayOf(
-        context.getColor(R.color.progress),
+        context.getColor(R.color.v2_accent),
         primaryColor,
-        context.getColor(R.color.accent),
-        context.getColor(R.color.buddy_drop),
-        context.getColor(R.color.success),
+        context.getColor(R.color.v2_accent),
+        context.getColor(R.color.v2_accent),
+        context.getColor(R.color.v2_success),
     )
 
     private val loop = ValueAnimator.ofFloat(0f, 1f).apply {

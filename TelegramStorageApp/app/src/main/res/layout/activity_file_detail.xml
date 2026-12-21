@@ -148,7 +148,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="middle"
                 android:maxLines="2"
-                android:textAppearance="@style/Text.Section"
+                android:textAppearance="@style/V2.Text.Section"
                 android:breakStrategy="balanced"
                 android:textColor="@color/detail_text"
                 tools:text="IMG_20251112_1843.jpg" />
@@ -166,7 +166,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_item"
-                    android:textAppearance="@style/Text.Body"
+                    android:textAppearance="@style/V2.Text.Body"
                     android:textColor="@color/detail_text"
                     android:visibility="gone"
                     tools:text="Downloading… 37%" />
@@ -192,7 +192,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:text="@string/detail_cancel_download"
-                    android:textAppearance="@style/Text.Button"
+                    android:textAppearance="@style/V2.Text.Button"
                     android:textColor="@color/detail_text"
                     android:visibility="gone" />
 
@@ -255,7 +255,7 @@
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="4dp"
                     android:text="@string/detail_info_title"
-                    android:textAppearance="@style/Text.Section"
+                    android:textAppearance="@style/V2.Text.Section"
                     android:breakStrategy="balanced"
                     android:textColor="@color/detail_text" />
 

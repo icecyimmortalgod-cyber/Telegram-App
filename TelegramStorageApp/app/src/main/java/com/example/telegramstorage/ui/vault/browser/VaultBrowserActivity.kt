@@ -164,7 +164,7 @@ class VaultBrowserActivity : AppCompatActivity() {
                     TextView(this@VaultBrowserActivity).apply {
                         text = "Private Vault"
                         textSize = 24f
-                        setTextColor(getColor(R.color.warm_white))
+                        setTextColor(getColor(R.color.v2_text))
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
                     },
                     LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(12) },
@@ -175,11 +175,11 @@ class VaultBrowserActivity : AppCompatActivity() {
         addText(getString(R.string.vault_d_home_subtitle), 13f, false)
         val summaryCount = TextView(this).apply {
             textSize = 34f
-            setTextColor(getColor(R.color.warm_white))
+            setTextColor(getColor(R.color.v2_text))
         }
         val summarySize = TextView(this).apply {
             textSize = 13f
-            setTextColor(getColor(R.color.cool_grey))
+            setTextColor(getColor(R.color.v2_muted))
         }
         val summary = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -190,7 +190,7 @@ class VaultBrowserActivity : AppCompatActivity() {
             // No countdown: the vault only locks after the app is left, so this states that rule.
             addView(TextView(this@VaultBrowserActivity).apply {
                 textSize = 13f
-                setTextColor(getColor(R.color.cool_grey))
+                setTextColor(getColor(R.color.v2_muted))
                 text = lockRule()
                 setPadding(0, px(8), 0, 0)
             })
@@ -200,8 +200,8 @@ class VaultBrowserActivity : AppCompatActivity() {
         val addBtn = MaterialButton(this).apply {
             text = "+ Add private file to Vault"
             isAllCaps = false
-            backgroundTintList = ColorStateList.valueOf(getColor(R.color.pal_peach))
-            setTextColor(getColor(R.color.pal_ink))
+            backgroundTintList = ColorStateList.valueOf(getColor(R.color.v2_accent))
+            setTextColor(getColor(R.color.v2_bg))
             cornerRadius = (26 * resources.displayMetrics.density).toInt()
             minHeight = (52 * resources.displayMetrics.density).toInt()
             setOnClickListener { launchPrivatePicker() }
@@ -237,7 +237,7 @@ class VaultBrowserActivity : AppCompatActivity() {
         val warningBanner = TextView(this).apply {
             visibility = android.view.View.GONE
             textSize = 13f
-            setTextColor(getColor(R.color.warm_white))
+            setTextColor(getColor(R.color.v2_text))
             Glass.apply(this, 20f)
             setPadding(32, 28, 32, 28)
         }
@@ -248,8 +248,8 @@ class VaultBrowserActivity : AppCompatActivity() {
             MaterialButton(this).apply {
                 text = getString(R.string.vault_d_lock_now)
                 isAllCaps = false
-                backgroundTintList = ColorStateList.valueOf(getColor(R.color.pal_peach))
-                setTextColor(getColor(R.color.pal_ink))
+                backgroundTintList = ColorStateList.valueOf(getColor(R.color.v2_accent))
+                setTextColor(getColor(R.color.v2_bg))
                 cornerRadius = px(26)
                 minHeight = px(52)
                 setOnClickListener { keyManager.lock() }
@@ -323,7 +323,7 @@ class VaultBrowserActivity : AppCompatActivity() {
             container.addView(TextView(this).apply {
                 text = "No protected files yet. Tap \"+ Add private file to Vault\" above to upload one."
                 textSize = 15f
-                setTextColor(getColor(R.color.warm_white))
+                setTextColor(getColor(R.color.v2_text))
                 setPadding(0, px(8), 0, px(8))
             })
             return
@@ -350,7 +350,7 @@ class VaultBrowserActivity : AppCompatActivity() {
                         addView(TextView(context).apply {
                             text = if (entry.category == FileCategory.VIDEOS) "▶ 🔒" else "🔒"
                             textSize = 12f
-                            setTextColor(getColor(R.color.warm_white))
+                            setTextColor(getColor(R.color.v2_text))
                         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, px(6), px(4)) })
                     }
                     openOrDelete(tile, entry)
@@ -374,12 +374,12 @@ class VaultBrowserActivity : AppCompatActivity() {
                     addView(TextView(context).apply {
                         text = entry.displayName
                         textSize = 16f
-                        setTextColor(getColor(R.color.warm_white))
+                        setTextColor(getColor(R.color.v2_text))
                     })
                     addView(TextView(context).apply {
                         text = "${android.text.format.Formatter.formatShortFileSize(context, entry.plainSize.coerceAtLeast(0L))}  •  ${DateFormat.getDateInstance().format(entry.createdAt)}"
                         textSize = 12f
-                        setTextColor(getColor(R.color.cool_grey))
+                        setTextColor(getColor(R.color.v2_muted))
                     })
                 }
                 openOrDelete(row, entry)
@@ -479,7 +479,7 @@ class VaultBrowserActivity : AppCompatActivity() {
         list.addView(TextView(this).apply {
             text = value
             textSize = size
-            setTextColor(getColor(R.color.warm_white))
+            setTextColor(getColor(R.color.v2_text))
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
             setPadding(0, 0, 0, 14)
         })

@@ -47,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="middle"
                 android:maxLines="1"
-                android:textAppearance="@style/Text.Row"
+                android:textAppearance="@style/V2.Text.Row"
                 tools:text="Invoice-November.pdf" />
 
             <com.example.telegramstorage.ui.widget.RollingNumberTextView
@@ -55,8 +55,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:textAppearance="@style/Text.Meta"
-                android:textColor="@color/ink_70"
+                android:textAppearance="@style/V2.Text.Meta"
+                android:textColor="@color/v2_ink_70"
                 tools:text="4.2 MB · Today" />
 
             <com.google.android.material.progressindicator.LinearProgressIndicator
@@ -65,8 +65,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:visibility="gone"
-                app:indicatorColor="@color/gauge_dot_on"
-                app:trackColor="@color/progress_track"
+                app:indicatorColor="@color/v2_accent"
+                app:trackColor="@color/v2_progress_track"
                 app:trackCornerRadius="2dp"
                 app:trackThickness="3dp" />
         </LinearLayout>
@@ -81,8 +81,8 @@
             android:paddingTop="1dp"
             android:paddingEnd="6dp"
             android:paddingBottom="1dp"
-            android:textAppearance="@style/Text.Tile"
-            android:textColor="@color/chip_text"
+            android:textAppearance="@style/V2.Text.Tile"
+            android:textColor="@color/v2_accent"
             android:visibility="gone" />
 
         <!-- 48x52dp touch area around the 16dp dots (the kebab is nominally 32dp). -->
@@ -95,6 +95,6 @@
             android:padding="14dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_kebab"
-            app:tint="@color/ink_70" />
+            app:tint="@color/v2_ink_70" />
     </LinearLayout>
 </FrameLayout>

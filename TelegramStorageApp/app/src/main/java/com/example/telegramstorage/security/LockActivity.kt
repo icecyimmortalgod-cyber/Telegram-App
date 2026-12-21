@@ -78,7 +78,7 @@ class LockActivity : AppCompatActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(getColor(R.color.background))
+            setBackgroundColor(getColor(R.color.v2_bg))
             setPadding(dp(32), dp(32), dp(32), dp(32))
         }
         root.applySystemBarPadding()
@@ -93,7 +93,7 @@ class LockActivity : AppCompatActivity() {
         root.addView(
             TextView(this).apply {
                 textSize = 22f
-                setTextColor(getColor(R.color.on_surface))
+                setTextColor(getColor(R.color.v2_text))
                 gravity = Gravity.CENTER
                 setText(if (mode == MODE_UNLOCK) R.string.lock_title else R.string.lock_confirm_title)
             },
@@ -101,7 +101,7 @@ class LockActivity : AppCompatActivity() {
         )
         messageView = TextView(this).apply {
             textSize = 14f
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(getColor(R.color.v2_muted))
             gravity = Gravity.CENTER
             setText(R.string.lock_hint)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -119,12 +119,12 @@ class LockActivity : AppCompatActivity() {
 
     private fun showError(text: CharSequence) {
         messageView.text = text
-        messageView.setTextColor(getColor(R.color.error))
+        messageView.setTextColor(getColor(R.color.v2_error))
     }
 
     private fun showNeutralHint() {
         messageView.setText(R.string.lock_hint)
-        messageView.setTextColor(getColor(R.color.text_secondary))
+        messageView.setTextColor(getColor(R.color.v2_muted))
     }
 
     // ---- System prompt -------------------------------------------------------

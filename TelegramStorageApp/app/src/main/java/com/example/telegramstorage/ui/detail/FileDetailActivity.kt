@@ -618,7 +618,7 @@ class FileDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 maxLines = 1
                 setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
-                setTextAppearance(R.style.Text_Tile)
+                setTextAppearance(R.style.V2_Text_Tile)
                 textSize = 12f
                 setBackgroundResource(if (ok) R.drawable.bg_detail_chip_ok else R.drawable.bg_detail_chip)
                 setTextColor(getColor(if (ok) R.color.detail_ok_text else R.color.detail_text))

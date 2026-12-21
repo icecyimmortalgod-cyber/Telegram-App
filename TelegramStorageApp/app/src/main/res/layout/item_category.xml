@@ -19,7 +19,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceHeadline6"
-            android:textColor="@color/on_surface"
+            android:textColor="@color/v2_text"
             android:textStyle="bold"
             tools:text="Images" />
 
@@ -30,7 +30,7 @@
             android:layout_marginTop="4dp"
             android:text="@string/channel_not_set"
             android:textAppearance="?attr/textAppearanceCaption"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/v2_muted"
             tools:text="Not set up" />
 
         <LinearLayout
@@ -45,7 +45,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textAppearance="?attr/textAppearanceCaption"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/v2_muted"
                 tools:text="0 files" />
 
             <View

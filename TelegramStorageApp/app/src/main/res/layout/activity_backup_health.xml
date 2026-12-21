@@ -13,9 +13,9 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@android:color/transparent"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/on_surface"
+        app:navigationIconTint="@color/v2_text"
         app:title="@string/health_title"
-        app:titleTextColor="@color/on_surface" />
+        app:titleTextColor="@color/v2_text" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -32,7 +32,7 @@
             android:orientation="vertical">
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/App.Card"
+                style="@style/V2.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp">
@@ -48,7 +48,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/health_not_checked"
-                        android:textColor="@color/on_surface"
+                        android:textColor="@color/v2_text"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -58,12 +58,12 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="@string/health_intro"
-                        android:textColor="@color/text_secondary"
+                        android:textColor="@color/v2_muted"
                         android:textSize="14sp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/checkButton"
-                        style="@style/App.Button.Tonal"
+                        style="@style/V2.Button.Tonal"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
@@ -83,7 +83,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:text="@string/health_note"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/v2_muted"
                 android:textSize="13sp" />
         </LinearLayout>
     </ScrollView>

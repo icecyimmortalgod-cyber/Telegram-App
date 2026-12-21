@@ -70,12 +70,12 @@ class IntruderPhotosActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
         }
-        root.addView(text(getString(R.string.intruder_title), 26f, R.color.warm_white, bold = true))
-        root.addView(text(getString(R.string.intruder_intro), 14f, R.color.warm_white).apply { setPadding(0, pad / 2, 0, pad) })
+        root.addView(text(getString(R.string.intruder_title), 26f, R.color.v2_text, bold = true))
+        root.addView(text(getString(R.string.intruder_intro), 14f, R.color.v2_text).apply { setPadding(0, pad / 2, 0, pad) })
 
         toggle = MaterialSwitch(this).apply {
             text = getString(R.string.intruder_toggle)
-            setTextColor(getColor(R.color.warm_white))
+            setTextColor(getColor(R.color.v2_text))
             setOnCheckedChangeListener { button, checked ->
                 if (!button.isPressed) return@setOnCheckedChangeListener
                 if (checked) turnOn() else store.enabled = false
@@ -115,7 +115,7 @@ class IntruderPhotosActivity : AppCompatActivity() {
         photoList.removeAllViews()
         val times = store.list()
         if (times.isEmpty()) {
-            photoList.addView(text(getString(R.string.intruder_none), 14f, R.color.warm_white))
+            photoList.addView(text(getString(R.string.intruder_none), 14f, R.color.v2_text))
             return
         }
         lifecycleScope.launch {
@@ -129,7 +129,7 @@ class IntruderPhotosActivity : AppCompatActivity() {
             val pad = (8 * resources.displayMetrics.density).toInt()
             for ((time, bitmap) in decoded) {
                 photoList.addView(
-                    text(DateFormat.format("d MMM yyyy, HH:mm:ss", Date(time)).toString(), 14f, R.color.warm_white).apply {
+                    text(DateFormat.format("d MMM yyyy, HH:mm:ss", Date(time)).toString(), 14f, R.color.v2_text).apply {
                         setPadding(0, pad, 0, pad / 2)
                     },
                 )

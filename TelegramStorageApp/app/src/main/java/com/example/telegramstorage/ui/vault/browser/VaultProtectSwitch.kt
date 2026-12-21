@@ -17,7 +17,7 @@ class VaultProtectSwitch @JvmOverloads constructor(
 ) : LinearLayout(context, attrs) {
     private val label = TextView(context).apply {
         text = "Protect in Vault"
-        setTextColor(context.getColor(com.example.telegramstorage.R.color.warm_white))
+        setTextColor(context.getColor(com.example.telegramstorage.R.color.v2_text))
         textSize = 15f
         layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
     }

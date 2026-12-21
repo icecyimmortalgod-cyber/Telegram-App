@@ -13,9 +13,9 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@android:color/transparent"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/on_surface"
+        app:navigationIconTint="@color/v2_text"
         app:title="@string/sources_title"
-        app:titleTextColor="@color/on_surface" />
+        app:titleTextColor="@color/v2_text" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -36,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:text="@string/sources_section_files"
-                android:textAppearance="@style/Text.Section" />
+                android:textAppearance="@style/V2.Text.Section" />
 
             <LinearLayout
                 android:id="@+id/sourceList"
@@ -46,7 +46,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/tagOlderButton"
-                style="@style/App.Button.Tonal"
+                style="@style/V2.Button.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -57,7 +57,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
                 android:text="@string/sources_section_folders"
-                android:textAppearance="@style/Text.Section" />
+                android:textAppearance="@style/V2.Text.Section" />
 
             <LinearLayout
                 android:id="@+id/folderList"

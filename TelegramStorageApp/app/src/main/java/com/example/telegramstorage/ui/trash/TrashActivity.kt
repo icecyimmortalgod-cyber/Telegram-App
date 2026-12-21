@@ -229,7 +229,7 @@ class TrashActivity : AppCompatActivity() {
     private fun label(value: String, sizeSp: Float, bold: Boolean = false, secondary: Boolean = false) = TextView(this).apply {
         text = value
         textSize = sizeSp
-        setTextColor(getColor(if (secondary) R.color.text_secondary else R.color.on_surface))
+        setTextColor(getColor(if (secondary) R.color.v2_muted else R.color.v2_text))
         if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
     }
 

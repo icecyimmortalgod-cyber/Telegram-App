@@ -18,11 +18,11 @@ import kotlin.math.roundToInt
 /** Colour of a file type in the liquid glass design. */
 fun FileCategory.designColor(context: Context): Int = context.getColor(
     when (this) {
-        FileCategory.IMAGES -> R.color.tile_images_icon
-        FileCategory.VIDEOS -> R.color.tile_videos_icon
-        FileCategory.PDFS -> R.color.tile_pdfs_icon
-        FileCategory.DOCUMENTS -> R.color.tile_docs_icon
-        FileCategory.OTHER -> R.color.tile_other_icon
+        FileCategory.IMAGES -> R.color.v2_tile_images_icon
+        FileCategory.VIDEOS -> R.color.v2_tile_videos_icon
+        FileCategory.PDFS -> R.color.v2_tile_pdfs_icon
+        FileCategory.DOCUMENTS -> R.color.v2_tile_docs_icon
+        FileCategory.OTHER -> R.color.v2_tile_other_icon
     }
 )
 
@@ -33,7 +33,7 @@ class StorageTapeView @JvmOverloads constructor(context: Context, attrs: Attribu
     private var labels: List<String> = emptyList()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.peach_pale)
+        color = context.getColor(R.color.v2_secondary)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
     }
     private val density = resources.displayMetrics.density
@@ -163,7 +163,7 @@ class HatchBarView @JvmOverloads constructor(context: Context, attrs: AttributeS
         rect.set(end - pill - 4 * density, 4 * density, end - 4 * density, h - 4 * density)
         paint.shader = null
         canvas.drawRoundRect(rect, h / 2, h / 2, paint)
-        text.color = context.getColor(R.color.pal_ink)
+        text.color = context.getColor(R.color.v2_bg)
         canvas.drawText(label, rect.centerX(), rect.centerY() - (text.ascent() + text.descent()) / 2, text)
     }
 }

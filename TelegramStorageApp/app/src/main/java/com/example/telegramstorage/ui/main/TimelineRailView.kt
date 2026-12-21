@@ -46,12 +46,12 @@ class TimelineRailView @JvmOverloads constructor(
         return if (context.theme.resolveAttribute(attr, value, true)) value.data else context.getColor(fallback)
     }
 
-    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = themed(R.attr.v2RailTrack, R.color.divider) }
-    private val tint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = themed(R.attr.v2RailTint, R.color.progress) }
-    private val handle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = themed(R.attr.v2RailHandle, R.color.primary) }
-    private val bubbleBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = themed(R.attr.v2RailBubble, R.color.on_surface) }
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = themed(R.attr.v2RailTrack, R.color.v2_sunken) }
+    private val tint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = themed(R.attr.v2RailTint, R.color.v2_accent) }
+    private val handle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = themed(R.attr.v2RailHandle, R.color.v2_accent) }
+    private val bubbleBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = themed(R.attr.v2RailBubble, R.color.v2_text) }
     private val bubbleText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = themed(R.attr.v2RailBubbleText, R.color.surface); textSize = 14 * d
+        color = themed(R.attr.v2RailBubbleText, R.color.v2_card); textSize = 14 * d
     }
     private val rect = RectF()
     private val exclusionRect = Rect()

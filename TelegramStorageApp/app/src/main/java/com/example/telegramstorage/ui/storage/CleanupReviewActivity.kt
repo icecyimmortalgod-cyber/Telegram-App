@@ -122,9 +122,9 @@ class CleanupReviewActivity : AppCompatActivity() {
 
         val toolbar = MaterialToolbar(this).apply {
             title = getString(kindTitle(kind))
-            setTitleTextColor(getColor(R.color.on_surface))
+            setTitleTextColor(getColor(R.color.v2_text))
             setNavigationIcon(R.drawable.ic_line_back)
-            setNavigationIconTint(getColor(R.color.on_surface))
+            setNavigationIconTint(getColor(R.color.v2_text))
             setNavigationContentDescription(R.string.cd_back)
             setNavigationOnClickListener { finish() }
             setBackgroundColor(0)
@@ -132,12 +132,12 @@ class CleanupReviewActivity : AppCompatActivity() {
         val hint = TextView(this).apply {
             text = getString(R.string.cleanup_review_tap_hint)
             textSize = 14f
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(getColor(R.color.v2_muted))
             setPadding(pad, 0, pad, pad / 2)
         }
         summary = TextView(this).apply {
             textSize = 14f
-            setTextColor(getColor(R.color.on_surface))
+            setTextColor(getColor(R.color.v2_text))
         }
         toggleAll = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             isAllCaps = false
@@ -413,17 +413,17 @@ class CleanupReviewActivity : AppCompatActivity() {
         val name = TextView(this).apply {
             textSize = 15f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(getColor(R.color.on_surface))
+            setTextColor(getColor(R.color.v2_text))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         }
         val detail = TextView(this).apply {
             textSize = 13f
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(getColor(R.color.v2_muted))
         }
         val extra = TextView(this).apply {
             textSize = 13f
-            setTextColor(getColor(R.color.text_secondary))
+            setTextColor(getColor(R.color.v2_muted))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         }

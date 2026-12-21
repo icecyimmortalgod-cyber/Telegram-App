@@ -367,7 +367,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(px(20), px(20), px(20), px(24))
         }
         column.addView(TextView(this).apply {
-            TextViewCompat.setTextAppearance(this, R.style.Text_Section)
+            TextViewCompat.setTextAppearance(this, R.style.V2_Text_Section)
             setText(R.string.upload_sheet_title)
             setPadding(0, 0, 0, px(12))
         })
@@ -543,9 +543,9 @@ class MainActivity : AppCompatActivity() {
             else -> getString(R.string.chip_preparing)
         }
         binding.uploadChip.backgroundTintList =
-            ColorStateList.valueOf(getColor(if (waitingForWifi) R.color.chip_bg else R.color.fab_bg))
+            ColorStateList.valueOf(getColor(if (waitingForWifi) R.color.v2_sunken else R.color.v2_accent))
         binding.uploadChip.setTextColor(
-            getColor(if (waitingForWifi) R.color.chip_text else R.color.fab_icon),
+            getColor(if (waitingForWifi) R.color.v2_accent else R.color.v2_on_accent),
         )
     }
 
@@ -697,14 +697,14 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val percent = (HomeState.gaugeFraction(state.bytes[category] ?: 0L, state.totalBytes) * 100).roundToInt()
         val name = TextView(this).apply {
-            TextViewCompat.setTextAppearance(this, R.style.Text_Body)
+            TextViewCompat.setTextAppearance(this, R.style.V2_Text_Body)
             text = category.label(resources)
-            setTextColor(getColor(R.color.peach_pale))
+            setTextColor(getColor(R.color.v2_secondary))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
         val value = TextView(this).apply {
-            TextViewCompat.setTextAppearance(this, R.style.Text_StorageTotal)
+            TextViewCompat.setTextAppearance(this, R.style.V2_Text_StorageTotal)
             text = getString(R.string.home_percent, percent)
         }
         return LinearLayout(this).apply {
@@ -716,7 +716,7 @@ class MainActivity : AppCompatActivity() {
                 intArrayOf(ColorUtils.setAlphaComponent(category.designColor(context), 56), 0x05FFFFFF),
             ).apply {
                 cornerRadius = 20 * d
-                setStroke(d.toInt().coerceAtLeast(1), getColor(R.color.glass_edge))
+                setStroke(d.toInt().coerceAtLeast(1), getColor(R.color.v2_glass_edge))
             }
             addView(name)
             addView(Space(context), LinearLayout.LayoutParams(0, 0, 1f))

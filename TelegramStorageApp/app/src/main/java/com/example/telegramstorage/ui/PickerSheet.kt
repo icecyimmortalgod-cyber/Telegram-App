@@ -23,7 +23,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 private const val SHEET_ENTER_MS = 300L
 
 /** One choice in a picker sheet. */
-data class PickerItem(val label: String, val hint: String? = null, val icon: Int? = null, val tint: Int = R.color.warm_white)
+data class PickerItem(val label: String, val hint: String? = null, val icon: Int? = null, val tint: Int = R.color.v2_text)
 
 /** A folder row for [category]: its line icon in its own colour. */
 fun Context.categoryItem(category: FileCategory, hint: String? = getString(R.string.upload_sheet_own_channel)) = PickerItem(
@@ -37,11 +37,11 @@ fun Context.categoryItem(category: FileCategory, hint: String? = getString(R.str
         FileCategory.OTHER -> R.drawable.ic_line_folder
     },
     tint = when (category) {
-        FileCategory.IMAGES -> R.color.tile_images_icon
-        FileCategory.VIDEOS -> R.color.tile_videos_icon
-        FileCategory.PDFS -> R.color.tile_pdfs_icon
-        FileCategory.DOCUMENTS -> R.color.tile_docs_icon
-        FileCategory.OTHER -> R.color.tile_other_icon
+        FileCategory.IMAGES -> R.color.v2_tile_images_icon
+        FileCategory.VIDEOS -> R.color.v2_tile_videos_icon
+        FileCategory.PDFS -> R.color.v2_tile_pdfs_icon
+        FileCategory.DOCUMENTS -> R.color.v2_tile_docs_icon
+        FileCategory.OTHER -> R.color.v2_tile_other_icon
     },
 )
 
@@ -64,8 +64,8 @@ fun Context.showPickerSheet(title: CharSequence, message: CharSequence? = null, 
         View(this).apply { setBackgroundResource(R.drawable.bg_detail_handle) },
         LinearLayout.LayoutParams(px(36), px(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = px(16) },
     )
-    column.addView(text(title, 20f, R.color.warm_white).apply { setTypeface(typeface, Typeface.BOLD) })
-    if (message != null) column.addView(text(message, 14f, R.color.cool_grey).apply { setPadding(0, px(6), 0, 0) })
+    column.addView(text(title, 20f, R.color.v2_text).apply { setTypeface(typeface, Typeface.BOLD) })
+    if (message != null) column.addView(text(message, 14f, R.color.v2_muted).apply { setPadding(0, px(6), 0, 0) })
 
     items.forEachIndexed { index, item ->
         val row = LinearLayout(this).apply {
@@ -95,8 +95,8 @@ fun Context.showPickerSheet(title: CharSequence, message: CharSequence? = null, 
             )
         }
         val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        words.addView(text(item.label, 16f, R.color.warm_white))
-        item.hint?.let { words.addView(text(it, 13f, R.color.cool_grey)) }
+        words.addView(text(item.label, 16f, R.color.v2_text))
+        item.hint?.let { words.addView(text(it, 13f, R.color.v2_muted)) }
         row.addView(words, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         column.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(if (index == 0) 16 else 8) })
     }

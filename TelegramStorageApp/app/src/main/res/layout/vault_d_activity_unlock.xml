@@ -54,7 +54,7 @@
             android:layout_marginTop="12dp"
             android:gravity="center"
             android:text="Panic mode is active. Use your passphrase to unlock."
-            android:textColor="@color/peach_pale"
+            android:textColor="@color/v2_secondary"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
@@ -86,7 +86,7 @@
             android:padding="16dp">
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Glass.Field.Secret"
+                style="@style/V2.Field.Secret"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
@@ -121,6 +121,6 @@
             android:layout_marginTop="16dp"
             android:accessibilityLiveRegion="polite"
             android:gravity="center"
-            android:textColor="@color/error_text" />
+            android:textColor="@color/v2_error" />
     </LinearLayout>
 </ScrollView>

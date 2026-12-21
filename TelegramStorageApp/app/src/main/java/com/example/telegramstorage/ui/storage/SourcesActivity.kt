@@ -147,7 +147,7 @@ class SourcesActivity : AppCompatActivity() {
     private fun text(value: String, size: Float, secondary: Boolean) = TextView(this).apply {
         text = value
         textSize = size
-        setTextColor(getColor(if (secondary) R.color.text_secondary else R.color.on_surface))
+        setTextColor(getColor(if (secondary) R.color.v2_muted else R.color.v2_text))
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

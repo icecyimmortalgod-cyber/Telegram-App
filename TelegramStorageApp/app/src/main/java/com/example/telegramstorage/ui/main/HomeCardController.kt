@@ -26,22 +26,22 @@ class HomeCardController(
         val textColor: Int
         when (state) {
             is HomeCardState.Worried -> {
-                Glass.solid(binding.root, R.color.error_bg, 16f)
-                textColor = context.getColor(R.color.error_text)
+                Glass.solid(binding.root, R.color.v2_error_bg, 16f)
+                textColor = context.getColor(R.color.v2_error)
             }
             HomeCardState.Sleepy, is HomeCardState.Cluttered -> {
-                Glass.solid(binding.root, R.color.chip_bg, 16f)
-                textColor = context.getColor(R.color.chip_text)
+                Glass.solid(binding.root, R.color.v2_sunken, 16f)
+                textColor = context.getColor(R.color.v2_accent)
             }
             else -> {
                 Glass.apply(binding.root, 16f)
-                textColor = context.getColor(R.color.ink)
+                textColor = context.getColor(R.color.v2_text)
             }
         }
         binding.homeCardText.setTextColor(textColor)
         binding.homeCardButton.setTextColor(
             if (state is HomeCardState.Worried || state is HomeCardState.Cluttered || state == HomeCardState.Sleepy) textColor
-            else context.getColor(R.color.chip_text),
+            else context.getColor(R.color.v2_accent),
         )
         binding.homeCardClose.imageTintList = ColorStateList.valueOf(textColor)
     }

@@ -107,7 +107,7 @@ class SettingsActivity : AppCompatActivity() {
                 text = name
                 textSize = 12f
                 gravity = android.view.Gravity.CENTER
-                setTextColor(getColor(R.color.peach_pale))
+                setTextColor(getColor(R.color.v2_secondary))
                 setPadding(0, (8 * d).toInt(), 0, 0)
             }
             val column = android.widget.LinearLayout(this).apply {

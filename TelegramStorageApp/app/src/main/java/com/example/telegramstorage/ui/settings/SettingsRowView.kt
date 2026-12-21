@@ -50,9 +50,9 @@ class SettingsRowView @JvmOverloads constructor(
 
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
         titleView.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-        titleView.setTextColor(ContextCompat.getColor(context, R.color.ink))
+        titleView.setTextColor(ContextCompat.getColor(context, R.color.v2_text))
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-        subtitleView.setTextColor(ContextCompat.getColor(context, R.color.mute))
+        subtitleView.setTextColor(ContextCompat.getColor(context, R.color.v2_muted))
         subtitleView.visibility = GONE
 
         // Leading icon tile, added by setIcon(); index 0 of this row.
@@ -66,7 +66,7 @@ class SettingsRowView @JvmOverloads constructor(
 
         val chevron = ImageView(context).apply {
             setImageResource(R.drawable.ic_chevron_right_v2)
-            ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(ContextCompat.getColor(context, R.color.mute)))
+            ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(ContextCompat.getColor(context, R.color.v2_muted)))
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         addView(chevron, LayoutParams(dp(20), dp(20)).apply { marginStart = dp(8) })

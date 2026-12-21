@@ -89,7 +89,7 @@
             android:contentDescription="@string/cd_upload"
             android:src="@drawable/ic_line_plus"
             android:visibility="invisible"
-            app:tint="@color/pal_ink" />
+            app:tint="@color/v2_bg" />
     </FrameLayout>
 
     <FrameLayout

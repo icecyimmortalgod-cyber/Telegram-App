@@ -35,7 +35,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/home_title"
-                android:textAppearance="@style/Text.ScreenTitle"
+                android:textAppearance="@style/V2.Text.ScreenTitle"
                 android:breakStrategy="balanced" />
 
             <!-- 48x44dp touch area; the visible 36dp square is its background inset. -->
@@ -66,7 +66,7 @@
                 android:layout_height="@dimen/size_icon_small"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_search"
-                app:tint="@color/ink_70" />
+                app:tint="@color/v2_ink_70" />
 
             <EditText
                 android:id="@+id/searchInput"
@@ -81,8 +81,8 @@
                 android:inputType="text"
                 android:maxLines="1"
                 android:padding="0dp"
-                android:textAppearance="@style/Text.Body"
-                android:textColorHint="@color/ink_70" />
+                android:textAppearance="@style/V2.Text.Body"
+                android:textColorHint="@color/v2_ink_70" />
         </LinearLayout>
 
 
@@ -130,8 +130,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/home_stored_in_telegram"
-                            android:textAppearance="@style/Text.Body"
-                            android:textColor="@color/peach_pale" />
+                            android:textAppearance="@style/V2.Text.Body"
+                            android:textColor="@color/v2_secondary" />
 
                         <TextView
                             android:id="@+id/totalSize"
@@ -141,7 +141,7 @@
                             android:fontFamily="@font/instrument_serif"
                             android:includeFontPadding="false"
                             android:text="0 B"
-                            android:textColor="@color/ink"
+                            android:textColor="@color/v2_text"
                             android:textSize="64sp" />
 
                         <TextView
@@ -149,8 +149,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:textAppearance="@style/Text.Body"
-                            android:textColor="@color/peach_pale" />
+                            android:textAppearance="@style/V2.Text.Body"
+                            android:textColor="@color/v2_secondary" />
 
                         <com.example.telegramstorage.ui.main.StorageTapeView
                             android:id="@+id/storageTape"
@@ -186,7 +186,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="16dp"
-                            android:textAppearance="@style/Text.Section" />
+                            android:textAppearance="@style/V2.Text.Section" />
 
                         <com.example.telegramstorage.ui.main.HatchBarView
                             android:id="@+id/dustBar"
@@ -205,13 +205,13 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:textAppearance="@style/Text.Meta" />
+                                android:textAppearance="@style/V2.Text.Meta" />
 
                             <TextView
                                 android:id="@+id/dustTotal"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textAppearance="@style/Text.Meta" />
+                                android:textAppearance="@style/V2.Text.Meta" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -228,7 +228,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/home_categories_title"
-                            android:textAppearance="@style/Text.Section"
+                            android:textAppearance="@style/V2.Text.Section"
                             android:breakStrategy="balanced" />
 
                         <TextView
@@ -241,8 +241,8 @@
                             android:paddingStart="4dp"
                             android:paddingEnd="4dp"
                             android:text="@string/home_see_all"
-                            android:textAppearance="@style/Text.Button"
-                            android:textColor="@color/ink_70" />
+                            android:textAppearance="@style/V2.Text.Button"
+                            android:textColor="@color/v2_ink_70" />
                     </LinearLayout>
 
                     <!-- Category folders (filled in code), scrolling sideways -->
@@ -266,7 +266,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_section"
                         android:text="@string/home_recent_title"
-                        android:textAppearance="@style/Text.Section"
+                        android:textAppearance="@style/V2.Text.Section"
                         android:breakStrategy="balanced" />
 
                     <FrameLayout
@@ -312,7 +312,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/home_results_title"
-                        android:textAppearance="@style/Text.Section"
+                        android:textAppearance="@style/V2.Text.Section"
                         android:breakStrategy="balanced" />
 
                     <TextView
@@ -325,8 +325,8 @@
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
                         android:text="@string/home_search_clear"
-                        android:textAppearance="@style/Text.Button"
-                        android:textColor="@color/chip_text" />
+                        android:textAppearance="@style/V2.Text.Button"
+                        android:textColor="@color/v2_accent" />
                 </LinearLayout>
 
                 <FrameLayout
@@ -385,8 +385,8 @@
         android:paddingTop="8dp"
         android:paddingEnd="14dp"
         android:paddingBottom="8dp"
-        android:textAppearance="@style/Text.Button"
-        android:textColor="@color/warm_white"
+        android:textAppearance="@style/V2.Text.Button"
+        android:textColor="@color/v2_text"
         android:visibility="gone" />
 
     <!-- The upload button: a 58dp white button inside a 72dp host that draws the sky-blue ring (and the progress over it).
@@ -409,10 +409,10 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:contentDescription="@string/cd_upload"
-            app:backgroundTint="@color/fab_bg"
+            app:backgroundTint="@color/v2_accent"
             app:fabCustomSize="@dimen/size_fab"
             app:srcCompat="@drawable/ic_line_plus"
-            app:tint="@color/fab_icon" />
+            app:tint="@color/v2_on_accent" />
     </FrameLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

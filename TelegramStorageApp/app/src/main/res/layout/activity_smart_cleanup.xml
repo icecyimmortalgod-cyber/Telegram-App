@@ -13,9 +13,9 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@android:color/transparent"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/on_surface"
+        app:navigationIconTint="@color/v2_text"
         app:title="@string/cleanup_title"
-        app:titleTextColor="@color/on_surface" />
+        app:titleTextColor="@color/v2_text" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:text="@string/cleanup_checking"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/v2_muted"
                 android:textSize="14sp" />
 
             <LinearLayout
@@ -51,7 +51,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:text="@string/cleanup_privacy_note"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/v2_muted"
                 android:textSize="13sp" />
         </LinearLayout>
     </ScrollView>

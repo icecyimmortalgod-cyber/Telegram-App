@@ -38,7 +38,7 @@ class FavouritesActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
         }
-        root.addView(label(getString(R.string.favourites_title), 26f, R.color.warm_white))
+        root.addView(label(getString(R.string.favourites_title), 26f, R.color.v2_text))
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(list, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad })
         val scroll = ScrollView(this).apply { addView(root, ViewGroup.LayoutParams(-1, -2)) }
@@ -54,7 +54,7 @@ class FavouritesActivity : AppCompatActivity() {
                 .filter { Favourites.contains(this@FavouritesActivity, it) }
                 .sortedByDescending { it.displayDate }
             list.removeAllViews()
-            if (files.isEmpty()) list.addView(label(getString(R.string.favourites_empty), 15f, R.color.cool_grey))
+            if (files.isEmpty()) list.addView(label(getString(R.string.favourites_empty), 15f, R.color.v2_muted))
             files.forEach { list.addView(row(it), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }) }
         }
     }
@@ -63,8 +63,8 @@ class FavouritesActivity : AppCompatActivity() {
         orientation = LinearLayout.VERTICAL
         Glass.apply(this, 22f)
         setPadding(dp(16), dp(14), dp(16), dp(14))
-        addView(label(file.fileName, 16f, R.color.warm_white))
-        addView(label(Formatter.formatShortFileSize(this@FavouritesActivity, file.fileSize.coerceAtLeast(0L)), 12f, R.color.cool_grey))
+        addView(label(file.fileName, 16f, R.color.v2_text))
+        addView(label(Formatter.formatShortFileSize(this@FavouritesActivity, file.fileSize.coerceAtLeast(0L)), 12f, R.color.v2_muted))
         setOnClickListener {
             startActivity(Intent(this@FavouritesActivity, FileDetailActivity::class.java).putExtra("file_id", file.id))
         }

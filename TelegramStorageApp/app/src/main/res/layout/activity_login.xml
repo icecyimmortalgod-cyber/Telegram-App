@@ -91,7 +91,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/apiIdLayout"
-                style="@style/Glass.Field"
+                style="@style/V2.Field.Glass"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/auth_label_api_id"
@@ -105,7 +105,7 @@
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/apiHashLayout"
-                style="@style/Glass.Field"
+                style="@style/V2.Field.Glass"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -146,7 +146,7 @@
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/phoneLayout"
-                style="@style/Glass.Field"
+                style="@style/V2.Field.Glass"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/auth_label_phone"
@@ -184,7 +184,7 @@
             </com.example.telegramstorage.ui.auth.CodeBoxesView>
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/passwordLayout"
-                style="@style/Glass.Field"
+                style="@style/V2.Field.Glass"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/auth_label_password"

@@ -209,9 +209,9 @@ class CalendarActivity : AppCompatActivity() {
             view.isSelected = on
             view.background = if (on) GradientDrawable().apply {
                 cornerRadius = dp(20f).toFloat()
-                setColor(getColor(R.color.warm_white))
+                setColor(getColor(R.color.v2_text))
             } else null
-            view.setTextColor(getColor(if (on) R.color.pal_ink else R.color.v2_text))
+            view.setTextColor(getColor(if (on) R.color.v2_bg else R.color.v2_text))
         }
     }
 
@@ -296,19 +296,19 @@ class CalendarActivity : AppCompatActivity() {
             when {
                 !cell.inMonth -> { setTextColor(getColor(R.color.v2_muted)); alpha = 0.45f }
                 isSelected -> {
-                    setTextColor(getColor(R.color.pal_ink))
-                    background = circle(getColor(R.color.warm_white), null)
+                    setTextColor(getColor(R.color.v2_bg))
+                    background = circle(getColor(R.color.v2_text), null)
                 }
                 else -> {
                     setTextColor(getColor(R.color.v2_text))
                     background = DayRingDrawable(
                         fraction = CalendarLogic.ringFraction(state.types[cell.date] ?: 0),
                         track = 0x2BFFFFFF,
-                        arc = getColor(R.color.pal_peach),
+                        arc = getColor(R.color.v2_accent),
                         stroke = dp(2.5f).toFloat(),
                     )
                     if (isToday) setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    if (isToday) setTextColor(getColor(R.color.pal_peach))
+                    if (isToday) setTextColor(getColor(R.color.v2_accent))
                 }
             }
         }

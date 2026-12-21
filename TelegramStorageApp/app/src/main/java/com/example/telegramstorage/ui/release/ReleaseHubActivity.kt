@@ -107,7 +107,7 @@ class ReleaseHubActivity : AppCompatActivity() {
         content.addView(
             ImageButton(this).apply {
                 setImageResource(R.drawable.ic_line_back)
-                imageTintList = ColorStateList.valueOf(getColor(R.color.warm_white))
+                imageTintList = ColorStateList.valueOf(getColor(R.color.v2_text))
                 setBackgroundResource(R.drawable.bg_detail_btn)
                 contentDescription = getString(R.string.cd_back)
                 setPadding(dp(14), dp(14), dp(14), dp(14))
@@ -135,7 +135,7 @@ class ReleaseHubActivity : AppCompatActivity() {
                     TextView(this@ReleaseHubActivity).apply {
                         text = "Recovery and security"
                         textSize = 24f
-                        setTextColor(getColor(R.color.ink))
+                        setTextColor(getColor(R.color.v2_text))
                         setTypeface(null, android.graphics.Typeface.BOLD)
                     },
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) },
@@ -173,7 +173,7 @@ class ReleaseHubActivity : AppCompatActivity() {
             iconRow(R.drawable.ic_line_folder, false, "Large files", "How splitting works today", ::showSplitStatus)
             val charging = SwitchMaterial(this@ReleaseHubActivity).apply {
                 text = "Upload only while charging"
-                setTextColor(getColor(R.color.ink))
+                setTextColor(getColor(R.color.v2_text))
                 textSize = 16f
                 minHeight = dp(64)
                 setPadding(dp(18), 0, dp(18), 0)
@@ -223,7 +223,7 @@ class ReleaseHubActivity : AppCompatActivity() {
     private fun addText(value: String, size: Float, bold: Boolean): TextView = TextView(this).also {
         it.text = value
         it.textSize = size
-        it.setTextColor(getColor(if (bold) R.color.ink else R.color.mute))
+        it.setTextColor(getColor(if (bold) R.color.v2_text else R.color.v2_muted))
         if (bold) it.setTypeface(null, android.graphics.Typeface.BOLD)
         it.setPadding(0, dp(4), 0, dp(4))
         content.addView(it, matchWrap())
@@ -245,7 +245,7 @@ class ReleaseHubActivity : AppCompatActivity() {
     private fun LinearLayout.addDivided(child: View) {
         if (childCount > 0) {
             addView(
-                View(context).apply { setBackgroundColor(getColor(R.color.divider_hair)) },
+                View(context).apply { setBackgroundColor(getColor(R.color.v2_divider_hair)) },
                 LinearLayout.LayoutParams(-1, 1).apply { marginStart = dp(if ((child as? SettingsRowView)?.hasIcon == true) 70 else 18); marginEnd = dp(18) },
             )
         }
@@ -270,7 +270,7 @@ class ReleaseHubActivity : AppCompatActivity() {
 
     /** A rounded text field; [secret] ones get a show/hide eye. */
     private fun field(hint: String, type: Int, secret: Boolean = false): Pair<TextInputLayout, EditText> {
-        val themed = ContextThemeWrapper(this, R.style.ThemeOverlay_App_Dialog)
+        val themed = ContextThemeWrapper(this, R.style.ThemeOverlay_V2_Dialog)
         val box = LayoutInflater.from(themed).inflate(R.layout.dialog_field, null) as TextInputLayout
         box.hint = hint
         val input = box.editText!!
@@ -334,7 +334,7 @@ class ReleaseHubActivity : AppCompatActivity() {
                 val title = TextView(this@ReleaseHubActivity).apply {
                     text = "${if (isFav) "★ " else "☆ "}${if (isVerified) "✓ " else ""}${file.fileName}\n${android.text.format.Formatter.formatShortFileSize(this@ReleaseHubActivity, file.fileSize.coerceAtLeast(0L))} · ${file.category.label(resources)}"
                     textSize = 14f
-                    setTextColor(getColor(R.color.ink))
+                    setTextColor(getColor(R.color.v2_text))
                     setOnClickListener {
                         startActivity(Intent(this@ReleaseHubActivity, FileDetailActivity::class.java).putExtra("file_id", file.id))
                     }
@@ -371,7 +371,7 @@ class ReleaseHubActivity : AppCompatActivity() {
         text = label
         textSize = 13f
         isAllCaps = false
-        setTextColor(getColor(R.color.pal_peach))
+        setTextColor(getColor(R.color.v2_accent))
         minHeight = dp(48)
         minWidth = dp(48)
         setPadding(dp(10), 0, dp(10), 0)

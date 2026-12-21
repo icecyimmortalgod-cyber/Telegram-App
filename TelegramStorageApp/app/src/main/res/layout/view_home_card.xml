@@ -28,7 +28,7 @@
         android:accessibilityLiveRegion="polite"
         android:ellipsize="end"
         android:maxLines="2"
-        android:textAppearance="@style/Text.Body" />
+        android:textAppearance="@style/V2.Text.Body" />
 
     <Button
         android:id="@+id/homeCardButton"
@@ -37,7 +37,7 @@
         android:layout_height="wrap_content"
         android:minWidth="0dp"
         android:minHeight="48dp"
-        android:textAppearance="@style/Text.Button"
+        android:textAppearance="@style/V2.Text.Button"
         android:visibility="gone" />
 
     <ImageButton

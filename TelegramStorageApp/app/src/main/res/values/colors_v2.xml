@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Redesign (ui-v2) tokens. Old tokens stay until every screen has moved. -->
+<!-- The one colour set. Peach = action, lilac = Private and Vault, solid card colour, glass only on the bottom bar and image overlays. -->
 <resources>
     <color name="v2_bg">#0B1613</color>
     <color name="v2_card">#16302A</color>
@@ -18,4 +18,24 @@
     <color name="v2_private_stroke">#5A4E8C</color>
     <color name="v2_success">#8FD0C2</color>
     <bool name="v2_light_bars">false</bool>
+    <!-- Carried over from the retired colors.xml (type tiles, home gauge, buddy, backgrounds) -->
+    <color name="v2_accent_deep">#F08A4B</color>
+    <color name="v2_tile_docs_icon">#8FD0C2</color>
+    <color name="v2_category_documents">@color/v2_tile_docs_icon</color>
+    <color name="v2_tile_images_icon">#F2B16B</color>
+    <color name="v2_category_images">@color/v2_tile_images_icon</color>
+    <color name="v2_tile_other_icon">#AAB3AD</color>
+    <color name="v2_category_other">@color/v2_tile_other_icon</color>
+    <color name="v2_tile_pdfs_icon">#86B88F</color>
+    <color name="v2_category_pdfs">@color/v2_tile_pdfs_icon</color>
+    <color name="v2_tile_videos_icon">#E58FA8</color>
+    <color name="v2_category_videos">@color/v2_tile_videos_icon</color>
+    <color name="v2_cloud">#1FFFA586</color>
+    <color name="v2_divider_hair">#14FFF3EE</color>
+    <color name="v2_error_bg">#4A1F1A</color>
+    <color name="v2_glass_edge">#40FFFFFF</color>
+    <color name="v2_glass_fill">#1FFFFFFF</color>
+    <color name="v2_ink_70">#B3FFF3EE</color>
+    <color name="v2_progress_track">#33384358</color>
+    <color name="v2_tone_top">#1F3B35</color>
 </resources>

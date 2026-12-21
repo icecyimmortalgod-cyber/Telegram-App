@@ -15,7 +15,7 @@
     app:checkedIconMargin="4dp"
     app:checkedIconSize="16dp"
     app:checkedIconTint="@color/v2_accent"
-    app:strokeColor="@color/glass_edge"
+    app:strokeColor="@color/v2_glass_edge"
     app:strokeWidth="1dp">
 
     <LinearLayout

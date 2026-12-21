@@ -79,7 +79,7 @@
                 android:layout_height="28dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_line_sparkle"
-                app:tint="@color/dust_icon" />
+                app:tint="@color/v2_accent" />
 
             <LinearLayout
                 android:layout_width="0dp"

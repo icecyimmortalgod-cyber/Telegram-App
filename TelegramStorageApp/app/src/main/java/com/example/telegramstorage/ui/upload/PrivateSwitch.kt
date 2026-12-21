@@ -22,7 +22,7 @@ class PrivateSwitch @JvmOverloads constructor(
 ) : LinearLayout(context, attrs) {
     private val label = TextView(context).apply {
         setText(R.string.private_switch_label)
-        setTextColor(context.getColor(R.color.warm_white))
+        setTextColor(context.getColor(R.color.v2_text))
         textSize = 15f
         layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
     }
