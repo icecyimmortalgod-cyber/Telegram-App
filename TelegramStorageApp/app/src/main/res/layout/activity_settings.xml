@@ -259,7 +259,8 @@
                 android:id="@+id/dustButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:settingsRowTitle="@string/settings_dust_title" />
+                app:settingsRowTitle="@string/settings_dust_title"
+                app:settingsRowIcon="@drawable/ic_line_sparkle" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -382,7 +383,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:settingsRowTitle="@string/settings_lock_timeout_title"
-                android:visibility="gone" />
+                android:visibility="gone"
+                app:settingsRowIcon="@drawable/ic_line_lock" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/hideRecentsSwitch"
@@ -417,7 +419,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:settingsRowTitle="@string/settings_previews_clear"
-                app:settingsRowSubtitle="@string/settings_previews_title" />
+                app:settingsRowSubtitle="@string/settings_previews_title"
+                app:settingsRowIcon="@drawable/ic_line_trash" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -444,7 +447,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:settingsRowTitle="@string/settings_channels_button"
-                app:settingsRowSubtitle="@string/settings_channels_desc" />
+                app:settingsRowSubtitle="@string/settings_channels_desc"
+                app:settingsRowIcon="@drawable/ic_line_folder" />
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
@@ -454,7 +458,8 @@
                 android:id="@+id/chooseChannelButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:settingsRowTitle="@string/settings_choose_channel_button" />
+                app:settingsRowTitle="@string/settings_choose_channel_button"
+                app:settingsRowIcon="@drawable/ic_line_send" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -474,7 +479,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:settingsRowTitle="@string/settings_credentials"
-                app:settingsRowSubtitle="@string/settings_row_credentials_sub" />
+                app:settingsRowSubtitle="@string/settings_row_credentials_sub"
+                app:settingsRowIcon="@drawable/ic_line_hash" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -500,7 +506,7 @@
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/apiIdLayout"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/V2.Field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -517,7 +523,7 @@
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/apiHashLayout"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/V2.Field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -545,15 +551,11 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/logoutButton"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/V2.Button.Destructive"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="20dp"
-                android:text="@string/auth_logout"
-                android:textAllCaps="false"
-                android:textColor="@color/v2_error"
-                app:cornerRadius="26dp"
-                app:strokeColor="@color/v2_error" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/auth_logout" />
         </LinearLayout>
     </ScrollView>
     </LinearLayout>
