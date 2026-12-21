@@ -7,18 +7,33 @@ import com.example.telegramstorage.R
 import com.example.telegramstorage.ui.widget.SmoothRectDrawable
 
 /**
- * The one place that gives a view its card surface: solid card colour, 1dp outline and a smooth corner
- * (never above 20dp, the card radius). Glass itself is only for the bottom bar and image overlays.
+ * The one place that gives a view its card surface. [apply] is the glass look (a translucent white fill with a
+ * light edge, drawn over the window's colour pools); [solid card] is for dense lists where text contrast matters
+ * (use [card]); [private] is the lilac glass for Private and Vault. Corners are smooth and never above 20dp.
  * [insetHorizontalDp]/[insetVerticalDp] shrink the drawn card inside a larger touch area
  * (for 36dp buttons that need a 48dp hit target).
  */
 object Glass {
-    fun apply(view: View, radiusDp: Float, insetHorizontalDp: Float = 0f, insetVerticalDp: Float = 0f) {
+    fun apply(view: View, radiusDp: Float, insetHorizontalDp: Float = 0f, insetVerticalDp: Float = 0f) =
+        surface(view, radiusDp, R.color.v2_glass_fill, R.color.v2_glass_edge, insetHorizontalDp, insetVerticalDp)
+
+    /** Solid card for dense lists (file rows, settings rows) where text contrast matters more than glass. */
+    fun card(view: View, radiusDp: Float, insetHorizontalDp: Float = 0f, insetVerticalDp: Float = 0f) =
+        surface(view, radiusDp, R.color.v2_card, R.color.v2_sunken, insetHorizontalDp, insetVerticalDp)
+
+    /** Lilac glass: Private and Vault only. */
+    fun privateGlass(view: View, radiusDp: Float) =
+        surface(view, radiusDp, R.color.v2_glass_private_fill, R.color.v2_glass_private_edge, 0f, 0f)
+
+    private fun surface(
+        view: View, radiusDp: Float, fillRes: Int, edgeRes: Int,
+        insetHorizontalDp: Float, insetVerticalDp: Float,
+    ) {
         val d = view.resources.displayMetrics.density
         val shape = SmoothRectDrawable(
             radiusPx = radiusDp.coerceAtMost(20f) * d,
-            fillColor = view.context.getColor(R.color.v2_card),
-            strokeColor = view.context.getColor(R.color.v2_sunken),
+            fillColor = view.context.getColor(fillRes),
+            strokeColor = view.context.getColor(edgeRes),
             strokePx = d.toInt().coerceAtLeast(1).toFloat(),
         )
         val bg: Drawable = if (insetHorizontalDp > 0f || insetVerticalDp > 0f) {

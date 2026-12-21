@@ -34,7 +34,7 @@ class HomeCardController(
                 textColor = context.getColor(R.color.v2_accent)
             }
             else -> {
-                Glass.apply(binding.root, 16f)
+                Glass.card(binding.root, 16f)
                 textColor = context.getColor(R.color.v2_text)
             }
         }

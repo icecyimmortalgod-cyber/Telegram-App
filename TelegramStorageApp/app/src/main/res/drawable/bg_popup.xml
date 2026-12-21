@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Popup menu glass: translucent raised green with a light edge (the window blur-behind does the rest on Android 12+). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/v2_raised" />
-    <stroke android:width="1dp" android:color="@color/v2_outline" />
+    <solid android:color="@color/v2_glass_popup_fill" />
+    <stroke android:width="1dp" android:color="@color/v2_glass_edge" />
     <corners android:radius="16dp" />
 </shape>

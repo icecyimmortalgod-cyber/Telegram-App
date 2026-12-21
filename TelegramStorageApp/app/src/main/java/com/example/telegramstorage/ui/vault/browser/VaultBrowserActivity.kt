@@ -338,7 +338,7 @@ class VaultBrowserActivity : AppCompatActivity() {
                 val row = LinearLayout(this)
                 three.forEach { entry ->
                     val tile = FrameLayout(this).apply {
-                        Glass.apply(this, 14f)
+                        Glass.card(this, 14f)
                         clipToOutline = true
                         contentDescription = entry.displayName
                         thumbs[entry.id]?.let { bitmap ->
@@ -363,7 +363,7 @@ class VaultBrowserActivity : AppCompatActivity() {
             container.addView(heading(R.string.vault_d_documents))
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                Glass.apply(this, 24f)
+                Glass.privateGlass(this, 24f)
             }
             documents.forEach { entry ->
                 val row = LinearLayout(this).apply {

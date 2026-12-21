@@ -194,7 +194,7 @@ class CalendarActivity : AppCompatActivity() {
         }
         binding.filesGrid.layoutManager = layoutManager
         binding.filesGrid.adapter = filesAdapter
-        Glass.apply(binding.modeSwitch, 24f)
+        Glass.card(binding.modeSwitch, 24f)
         binding.modeFolders.setOnClickListener { showMode(false) }
         binding.modeByDay.setOnClickListener { showMode(true) }
         showMode(byDay)

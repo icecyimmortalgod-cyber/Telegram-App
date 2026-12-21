@@ -33,8 +33,11 @@
     <color name="v2_cloud">#1FFFA586</color>
     <color name="v2_divider_hair">#14FFF3EE</color>
     <color name="v2_error_bg">#4A1F1A</color>
-    <color name="v2_glass_edge">#40FFFFFF</color>
-    <color name="v2_glass_fill">#1FFFFFFF</color>
+    <color name="v2_glass_edge">#33FFFFFF</color>
+    <color name="v2_glass_private_fill">#2EB7A3E3</color>
+    <color name="v2_glass_private_edge">#66B7A3E3</color>
+    <color name="v2_glass_popup_fill">#B81D3A33</color>
+    <color name="v2_glass_fill">#17FFFFFF</color>
     <color name="v2_ink_70">#B3FFF3EE</color>
     <color name="v2_progress_track">#33384358</color>
     <color name="v2_tone_top">#1F3B35</color>

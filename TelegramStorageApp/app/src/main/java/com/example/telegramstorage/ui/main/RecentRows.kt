@@ -145,7 +145,7 @@ internal object RecentRow {
 /** Each row is its own glass card; the outline clip keeps the press ripple inside the rounded corners. */
 internal class RecentHolder(val b: ItemRecentBinding) : RecyclerView.ViewHolder(b.root) {
     init {
-        Glass.apply(b.root, 18f)
+        Glass.card(b.root, 18f)
         b.root.clipToOutline = true
     }
 }
