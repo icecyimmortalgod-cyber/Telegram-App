@@ -38,7 +38,7 @@
             android:maxLines="1"
             android:text="@string/nav_label_home"
             android:textColor="@color/nav_pill_icon"
-            android:textSize="12sp" />
+            android:textSize="@dimen/v2_text_caption" />
     </FrameLayout>
 
     <FrameLayout
@@ -70,7 +70,7 @@
             android:maxLines="1"
             android:text="@string/nav_label_files"
             android:textColor="@color/nav_pill_icon"
-            android:textSize="12sp" />
+            android:textSize="@dimen/v2_text_caption" />
     </FrameLayout>
 
     <FrameLayout
@@ -121,7 +121,7 @@
             android:maxLines="1"
             android:text="@string/nav_label_storage"
             android:textColor="@color/nav_pill_icon"
-            android:textSize="12sp" />
+            android:textSize="@dimen/v2_text_caption" />
     </FrameLayout>
 
     <FrameLayout
@@ -153,6 +153,6 @@
             android:maxLines="1"
             android:text="@string/nav_label_settings"
             android:textColor="@color/nav_pill_icon"
-            android:textSize="12sp" />
+            android:textSize="@dimen/v2_text_caption" />
     </FrameLayout>
 </com.example.telegramstorage.ui.GlassBar>

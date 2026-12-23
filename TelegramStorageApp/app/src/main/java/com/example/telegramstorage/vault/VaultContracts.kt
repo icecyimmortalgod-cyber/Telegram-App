@@ -130,6 +130,12 @@ interface VaultKeyManager {
     /** True if a strong fingerprint/face is enrolled and the biometric unlock key is usable. */
     fun biometricAvailable(): Boolean
 
+    /**
+     * Wrong tries left before the app starts making the person wait, or -1 if that is not known.
+     * Shown on the unlock screen; it does not change how the throttle works.
+     */
+    fun freeAttemptsLeft(): Int = -1
+
     /** Create the vault. On success the state becomes UNLOCKED. */
     suspend fun setUp(passphrase: CharArray): SetupResult
 

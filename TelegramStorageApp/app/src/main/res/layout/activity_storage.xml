@@ -75,7 +75,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/storage_in_telegram"
                                 android:textColor="@color/v2_muted"
-                                android:textSize="13sp" />
+                                android:textSize="@dimen/v2_text_label" />
 
                             <TextView
                                 android:id="@+id/donutTotal"
@@ -93,7 +93,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:textColor="@color/v2_muted"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/v2_text_label"
                         tools:text="Total: 3.2 GB (410 files)" />
 
                     <TextView
@@ -103,7 +103,7 @@
                         android:layout_marginTop="8dp"
                         android:text="@string/empty_title"
                         android:textColor="@color/v2_muted"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/v2_text_label"
                         android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -139,7 +139,7 @@
                         android:layout_marginTop="0dp"
                         android:text="@string/storage_on_phone"
                         android:textColor="@color/v2_text"
-                        android:textSize="16sp"
+                        android:textSize="@dimen/v2_text_body"
                         android:textStyle="bold"
                         />
                     <TextView
@@ -148,7 +148,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:textColor="@color/v2_text"
-                        android:textSize="15sp"
+                        android:textSize="@dimen/v2_text_body"
                         tools:text="Preview cache: 18 MB"
                         />
                     <TextView
@@ -157,7 +157,7 @@
                         android:layout_marginTop="6dp"
                         android:text="@string/settings_previews_desc"
                         android:textColor="@color/v2_muted"
-                        android:textSize="13sp"
+                        android:textSize="@dimen/v2_text_label"
                         />
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/clearCacheButton"
@@ -185,7 +185,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/free_up_title"
                         android:textColor="@color/v2_text"
-                        android:textSize="16sp"
+                        android:textSize="@dimen/v2_text_body"
                         android:textStyle="bold" />
                     <TextView
                         android:id="@+id/freeUpText"
@@ -194,7 +194,7 @@
                         android:layout_marginTop="6dp"
                         android:text="@string/free_up_checking"
                         android:textColor="@color/v2_muted"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/v2_text_label" />
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/freeUpButton"
                         style="@style/V2.Button.Tonal"
@@ -249,14 +249,14 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/cleanup_title"
                                 android:textColor="@color/v2_text"
-                                android:textSize="15sp" />
+                                android:textSize="@dimen/v2_text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/cleanup_card_desc"
                                 android:textColor="@color/v2_muted"
-                                android:textSize="13sp" />
+                                android:textSize="@dimen/v2_text_label" />
                         </LinearLayout>
 
                         <ImageView
@@ -297,14 +297,14 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/sources_title"
                                 android:textColor="@color/v2_text"
-                                android:textSize="15sp" />
+                                android:textSize="@dimen/v2_text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/sources_card_desc"
                                 android:textColor="@color/v2_muted"
-                                android:textSize="13sp" />
+                                android:textSize="@dimen/v2_text_label" />
                         </LinearLayout>
 
                         <ImageView
@@ -345,14 +345,14 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/health_title"
                                 android:textColor="@color/v2_text"
-                                android:textSize="15sp" />
+                                android:textSize="@dimen/v2_text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/health_card_desc"
                                 android:textColor="@color/v2_muted"
-                                android:textSize="13sp" />
+                                android:textSize="@dimen/v2_text_label" />
                         </LinearLayout>
 
                         <ImageView
@@ -393,14 +393,14 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/safe_share_title"
                                 android:textColor="@color/v2_text"
-                                android:textSize="15sp" />
+                                android:textSize="@dimen/v2_text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/safe_share_card_desc"
                                 android:textColor="@color/v2_muted"
-                                android:textSize="13sp" />
+                                android:textSize="@dimen/v2_text_label" />
                         </LinearLayout>
 
                         <ImageView
@@ -441,14 +441,14 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/trash_title"
                                 android:textColor="@color/v2_text"
-                                android:textSize="15sp" />
+                                android:textSize="@dimen/v2_text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/trash_card_desc"
                                 android:textColor="@color/v2_muted"
-                                android:textSize="13sp" />
+                                android:textSize="@dimen/v2_text_label" />
                         </LinearLayout>
 
                         <ImageView

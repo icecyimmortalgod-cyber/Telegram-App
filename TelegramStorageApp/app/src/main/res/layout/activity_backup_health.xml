@@ -49,7 +49,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/health_not_checked"
                         android:textColor="@color/v2_text"
-                        android:textSize="18sp"
+                        android:textSize="@dimen/v2_text_title"
                         android:textStyle="bold" />
 
                     <TextView
@@ -59,7 +59,7 @@
                         android:layout_marginTop="6dp"
                         android:text="@string/health_intro"
                         android:textColor="@color/v2_muted"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/v2_text_label" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/checkButton"
@@ -84,7 +84,7 @@
                 android:layout_marginTop="14dp"
                 android:text="@string/health_note"
                 android:textColor="@color/v2_muted"
-                android:textSize="13sp" />
+                android:textSize="@dimen/v2_text_label" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

@@ -36,7 +36,7 @@
             android:gravity="center"
             android:text="@string/vault_d_unlock_title"
             android:textColor="@color/v2_text"
-            android:textSize="24sp"
+            android:textSize="@dimen/v2_text_screen"
             android:textStyle="bold" />
 
         <TextView
@@ -100,7 +100,7 @@
                     android:importantForAutofill="no"
                     android:inputType="textPassword|textNoSuggestions"
                     android:textColor="@color/v2_text"
-                    android:textSize="16sp" />
+                    android:textSize="@dimen/v2_text_body" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.button.MaterialButton

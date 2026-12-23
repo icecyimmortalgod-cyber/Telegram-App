@@ -160,6 +160,9 @@ class VaultKeyManagerImpl @Inject constructor(
         return (BASE_DELAY_MS * (1L shl over)).coerceAtMost(MAX_DELAY_MS)
     }
 
+    override fun freeAttemptsLeft(): Int =
+        (FREE_ATTEMPTS - throttlePrefs.getInt(KEY_COUNT, 0)).coerceAtLeast(0)
+
     override fun currentKey(): VaultKey? = core.currentKey()
 
     override fun lock() = core.lock()

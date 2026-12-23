@@ -27,7 +27,7 @@
             android:gravity="center"
             android:text="@string/vault_d_create_title"
             android:textColor="@color/v2_text"
-            android:textSize="26sp"
+            android:textSize="@dimen/v2_text_screen"
             android:textStyle="bold" />
 
         <TextView
@@ -61,7 +61,7 @@
                     android:importantForAutofill="no"
                     android:inputType="textPassword|textNoSuggestions"
                     android:textColor="@color/v2_text"
-                    android:textSize="16sp" />
+                    android:textSize="@dimen/v2_text_body" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -79,7 +79,7 @@
                     android:importantForAutofill="no"
                     android:inputType="textPassword|textNoSuggestions"
                     android:textColor="@color/v2_text"
-                    android:textSize="16sp" />
+                    android:textSize="@dimen/v2_text_body" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <Button
@@ -125,7 +125,7 @@
                 android:padding="18dp"
                 android:textColor="@color/v2_text"
                 android:textIsSelectable="false"
-                android:textSize="18sp" />
+                android:textSize="@dimen/v2_text_title" />
 
             <CheckBox
                 android:id="@+id/vault_d_saved_check"

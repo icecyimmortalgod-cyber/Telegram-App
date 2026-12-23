@@ -16,7 +16,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/v2_text"
-            android:textSize="16sp"
+            android:textSize="@dimen/v2_text_title"
             android:textStyle="bold" />
 
         <TextView
@@ -25,7 +25,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:textColor="@color/v2_muted"
-            android:textSize="14sp" />
+            android:textSize="@dimen/v2_text_label" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button"

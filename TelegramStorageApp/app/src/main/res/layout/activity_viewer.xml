@@ -38,7 +38,7 @@
             android:accessibilityLiveRegion="polite"
             android:gravity="center"
             android:textColor="@android:color/white"
-            android:textSize="15sp" />
+            android:textSize="@dimen/v2_text_body" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/viewerErrorAction"

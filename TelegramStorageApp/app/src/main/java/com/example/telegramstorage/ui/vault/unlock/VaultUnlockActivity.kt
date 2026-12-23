@@ -99,12 +99,23 @@ class VaultUnlockActivity : AppCompatActivity() {
         }
     }
 
+    /** "That passphrase is incorrect." plus how many tries are left before a wait, when that is known. */
+    private fun wrongPassphraseText(): String {
+        val base = getString(R.string.vault_d_wrong_passphrase)
+        val left = keyManager.freeAttemptsLeft()
+        return when {
+            left < 0 -> base
+            left == 0 -> base + " " + getString(R.string.vault_d_next_try_waits)
+            else -> base + " " + resources.getQuantityString(R.plurals.vault_d_tries_left, left, left)
+        }
+    }
+
     private fun handle(result: UnlockResult) {
         when (result) {
             UnlockResult.Success -> { Haptics.success(binding.root); setResult(RESULT_OK); finish() }
             UnlockResult.WrongPassphrase -> {
                 Haptics.error(binding.root)
-                binding.vaultDStatus.text = getString(R.string.vault_d_wrong_passphrase)
+                binding.vaultDStatus.text = wrongPassphraseText()
                 maybeTakeIntruderPhoto()
             }
             UnlockResult.Cancelled -> binding.vaultDStatus.text = getString(R.string.vault_d_biometric_cancelled)

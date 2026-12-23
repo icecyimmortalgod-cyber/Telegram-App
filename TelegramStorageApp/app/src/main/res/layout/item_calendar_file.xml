@@ -57,7 +57,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:textAppearance="@style/V2.Text"
-                android:textSize="22sp" />
+                android:textSize="@dimen/v2_text_screen" />
         </LinearLayout>
 
         <LinearLayout
@@ -78,7 +78,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:textAppearance="@style/V2.Text"
-                android:textSize="22sp" />
+                android:textSize="@dimen/v2_text_screen" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
