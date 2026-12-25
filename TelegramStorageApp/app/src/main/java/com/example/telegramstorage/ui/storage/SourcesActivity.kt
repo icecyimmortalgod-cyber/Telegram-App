@@ -139,8 +139,8 @@ class SourcesActivity : AppCompatActivity() {
                 setOnClickListener { onClick() }
             }
         }
-        box.addView(text(title, 15f, secondary = false))
-        box.addView(text(detail, 13f, secondary = true))
+        box.addView(text(title, 16f, secondary = false))
+        box.addView(text(detail, 14f, secondary = true))
         return box
     }
 

@@ -92,7 +92,7 @@ class LockActivity : AppCompatActivity() {
         )
         root.addView(
             TextView(this).apply {
-                textSize = 22f
+                textSize = 24f
                 setTextColor(getColor(R.color.v2_text))
                 gravity = Gravity.CENTER
                 setText(if (mode == MODE_UNLOCK) R.string.lock_title else R.string.lock_confirm_title)

@@ -23,7 +23,7 @@ class PrivateSwitch @JvmOverloads constructor(
     private val label = TextView(context).apply {
         setText(R.string.private_switch_label)
         setTextColor(context.getColor(R.color.v2_text))
-        textSize = 15f
+        textSize = 16f
         layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
     }
     private val toggle = SwitchMaterial(context).apply {

@@ -72,7 +72,7 @@ class CodeBoxesView @JvmOverloads constructor(
 
         errorText.apply {
             setTextColor(ContextCompat.getColor(context, R.color.v2_error))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             visibility = GONE
             accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
         }

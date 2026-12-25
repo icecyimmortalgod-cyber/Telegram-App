@@ -388,7 +388,7 @@ class CalendarActivity : AppCompatActivity() {
                 maxLines = 1
                 setPadding(dp(14f), 0, dp(14f), 0)
                 setTextAppearance(R.style.V2_Text)
-                textSize = 13f
+                textSize = 14f
                 text = getString(R.string.calendar_filter_chip, name, option.count)
                 isClickable = true
                 isFocusable = true

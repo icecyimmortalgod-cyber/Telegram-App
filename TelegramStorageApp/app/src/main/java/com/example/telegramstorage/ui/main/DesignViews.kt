@@ -34,7 +34,7 @@ class StorageTapeView @JvmOverloads constructor(context: Context, attrs: Attribu
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getColor(R.color.v2_secondary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, resources.displayMetrics)
     }
     private val density = resources.displayMetrics.density
 

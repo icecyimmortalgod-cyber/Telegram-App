@@ -48,10 +48,10 @@ class SettingsRowView @JvmOverloads constructor(
         context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
         foreground = ContextCompat.getDrawable(context, ripple.resourceId)
 
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         titleView.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         titleView.setTextColor(ContextCompat.getColor(context, R.color.v2_text))
-        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         subtitleView.setTextColor(ContextCompat.getColor(context, R.color.v2_muted))
         subtitleView.visibility = GONE
 

@@ -46,7 +46,7 @@ class SafeSharesActivity : AppCompatActivity() {
         root.addView(label(getString(R.string.safe_share_screen_intro), 14f, secondary = true).apply { setPadding(0, pad / 2, 0, 0) })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(list, LinearLayout.LayoutParams(-1, -2).apply { topMargin = pad })
-        root.addView(label(getString(R.string.safe_share_limit_note), 13f, secondary = true).apply { setPadding(0, pad, 0, 0) })
+        root.addView(label(getString(R.string.safe_share_limit_note), 14f, secondary = true).apply { setPadding(0, pad, 0, 0) })
 
         val scroll = ScrollView(this).apply { addView(root, ViewGroup.LayoutParams(-1, -2)) }
         setContentView(scroll)
@@ -67,7 +67,7 @@ class SafeSharesActivity : AppCompatActivity() {
         val shared = links.all()
         for (share in shared) list.addView(linkRow(share))
         if (entries.isEmpty() && shared.isEmpty()) {
-            list.addView(label(getString(R.string.safe_share_none), 15f))
+            list.addView(label(getString(R.string.safe_share_none), 16f))
             return
         }
         for (entry in entries) list.addView(row(entry))

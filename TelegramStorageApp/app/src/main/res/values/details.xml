@@ -14,13 +14,13 @@
     <color name="detail_ok_text">@color/v2_accent</color>
     <color name="detail_panel_top">@color/v2_tone_top</color>
     <color name="detail_panel_bottom">@color/v2_bg</color>
-    <color name="detail_row_bg">#66151E2F</color>
-    <color name="detail_row_label">#CBB8BE</color>
-    <color name="detail_ruler">#33151E2F</color>
+    <color name="detail_row_bg">#660B1613</color>
+    <color name="detail_row_label">@color/v2_muted</color>
+    <color name="detail_ruler">#330B1613</color>
     <color name="detail_ruler_dark">#40FFF3EE</color>
     <color name="ruler_marker">@color/v2_accent_deep</color>
     <color name="detail_accent">@color/v2_accent</color>
-    <color name="detail_action_bg">#33151E2F</color>
+    <color name="detail_action_bg">#330B1613</color>
 
     <dimen name="detail_preview_height">440dp</dimen>
     <dimen name="detail_peek">252dp</dimen>

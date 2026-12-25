@@ -59,7 +59,7 @@ class PrivateResultsAdapter(
                 setPadding(dp(ctx, 16), dp(ctx, 12), dp(ctx, 16), dp(ctx, 4))
                 addView(
                     TextView(ctx).apply {
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                         setText(R.string.private_results_header)
                     },
                 )

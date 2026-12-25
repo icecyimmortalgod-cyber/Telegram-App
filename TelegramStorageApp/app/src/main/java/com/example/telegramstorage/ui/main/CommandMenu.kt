@@ -58,7 +58,7 @@ class CommandMenu(private val activity: Activity, private val commands: List<Com
                 row.addView(
                     TextView(activity).apply {
                         text = c.title
-                        textSize = 15f
+                        textSize = 16f
                         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                     },
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),

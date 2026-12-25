@@ -79,7 +79,7 @@ class TrashActivity : AppCompatActivity() {
         val items = withContext(Dispatchers.IO) { repository.trashItems() }
         list.removeAllViews()
         if (items.isEmpty()) {
-            list.addView(label(getString(R.string.trash_empty), 15f))
+            list.addView(label(getString(R.string.trash_empty), 16f))
             return
         }
         for (item in items) list.addView(row(item))
@@ -147,7 +147,7 @@ class TrashActivity : AppCompatActivity() {
                     secondary = true,
                 ),
             )
-            addView(label(getString(R.string.trash_deleted_on, deletedOn), 13f, secondary = true))
+            addView(label(getString(R.string.trash_deleted_on, deletedOn), 14f, secondary = true))
         }
 
         val top = LinearLayout(this).apply {

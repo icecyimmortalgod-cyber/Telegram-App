@@ -10,5 +10,5 @@
     <item><shape android:shape="rectangle"><gradient android:type="radial" android:centerX="0.15" android:centerY="1.05"
         android:gradientRadius="460dp" android:startColor="#E65F9B8B" android:endColor="#005F9B8B" /></shape></item>
     <item><shape android:shape="rectangle"><gradient android:type="radial" android:centerX="1" android:centerY="1"
-        android:gradientRadius="280dp" android:startColor="#B3FDA769" android:endColor="#00FDA769" /></shape></item>
+        android:gradientRadius="280dp" android:startColor="#B38AB8F0" android:endColor="#008AB8F0" /></shape></item>
 </layer-list>

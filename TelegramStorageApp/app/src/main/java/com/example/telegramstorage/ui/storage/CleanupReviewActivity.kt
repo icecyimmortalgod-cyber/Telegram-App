@@ -411,18 +411,18 @@ class CleanupReviewActivity : AppCompatActivity() {
             }
         }
         val name = TextView(this).apply {
-            textSize = 15f
+            textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(getColor(R.color.v2_text))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         }
         val detail = TextView(this).apply {
-            textSize = 13f
+            textSize = 14f
             setTextColor(getColor(R.color.v2_muted))
         }
         val extra = TextView(this).apply {
-            textSize = 13f
+            textSize = 14f
             setTextColor(getColor(R.color.v2_muted))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE

@@ -172,13 +172,13 @@ class VaultBrowserActivity : AppCompatActivity() {
             },
             LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(6) },
         )
-        addText(getString(R.string.vault_d_home_subtitle), 13f, false)
+        addText(getString(R.string.vault_d_home_subtitle), 14f, false)
         val summaryCount = TextView(this).apply {
             textSize = 34f
             setTextColor(getColor(R.color.v2_text))
         }
         val summarySize = TextView(this).apply {
-            textSize = 13f
+            textSize = 14f
             setTextColor(getColor(R.color.v2_muted))
         }
         val summary = LinearLayout(this).apply {
@@ -189,7 +189,7 @@ class VaultBrowserActivity : AppCompatActivity() {
             addView(summarySize)
             // No countdown: the vault only locks after the app is left, so this states that rule.
             addView(TextView(this@VaultBrowserActivity).apply {
-                textSize = 13f
+                textSize = 14f
                 setTextColor(getColor(R.color.v2_muted))
                 text = lockRule()
                 setPadding(0, px(8), 0, 0)
@@ -236,7 +236,7 @@ class VaultBrowserActivity : AppCompatActivity() {
         )
         val warningBanner = TextView(this).apply {
             visibility = android.view.View.GONE
-            textSize = 13f
+            textSize = 14f
             setTextColor(getColor(R.color.v2_text))
             Glass.apply(this, 20f)
             setPadding(32, 28, 32, 28)
@@ -322,7 +322,7 @@ class VaultBrowserActivity : AppCompatActivity() {
         if (entries.isEmpty()) {
             container.addView(TextView(this).apply {
                 text = "No protected files yet. Tap \"+ Add private file to Vault\" above to upload one."
-                textSize = 15f
+                textSize = 16f
                 setTextColor(getColor(R.color.v2_text))
                 setPadding(0, px(8), 0, px(8))
             })

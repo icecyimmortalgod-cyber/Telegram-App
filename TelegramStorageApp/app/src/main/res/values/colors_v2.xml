@@ -7,8 +7,8 @@
     <color name="v2_text">#F2F8F4</color>
     <color name="v2_secondary">#CFE0D7</color>
     <color name="v2_muted">#B4C8BE</color>
-    <color name="v2_accent">#FDA769</color>
-    <color name="v2_on_accent">#2A1408</color>
+    <color name="v2_accent">#8AB8F0</color>
+    <color name="v2_on_accent">#0B1A2E</color>
     <color name="v2_error">#FFB4AB</color>
     <color name="v2_outline">#6F8F84</color>
     <color name="v2_raised">#1D3A33</color>
@@ -19,10 +19,10 @@
     <color name="v2_success">#8FD0C2</color>
     <bool name="v2_light_bars">false</bool>
     <!-- Carried over from the retired colors.xml (type tiles, home gauge, buddy, backgrounds) -->
-    <color name="v2_accent_deep">#F08A4B</color>
+    <color name="v2_accent_deep">#6697D6</color>
     <color name="v2_tile_docs_icon">#8FD0C2</color>
     <color name="v2_category_documents">@color/v2_tile_docs_icon</color>
-    <color name="v2_tile_images_icon">#F2B16B</color>
+    <color name="v2_tile_images_icon">#E3D27A</color>
     <color name="v2_category_images">@color/v2_tile_images_icon</color>
     <color name="v2_tile_other_icon">#AAB3AD</color>
     <color name="v2_category_other">@color/v2_tile_other_icon</color>
@@ -30,7 +30,7 @@
     <color name="v2_category_pdfs">@color/v2_tile_pdfs_icon</color>
     <color name="v2_tile_videos_icon">#E58FA8</color>
     <color name="v2_category_videos">@color/v2_tile_videos_icon</color>
-    <color name="v2_cloud">#1FFFA586</color>
+    <color name="v2_cloud">#1F8AB8F0</color>
     <color name="v2_divider_hair">#14FFF3EE</color>
     <color name="v2_error_bg">#4A1F1A</color>
     <color name="v2_glass_edge">#33FFFFFF</color>

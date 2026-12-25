@@ -54,7 +54,7 @@ class FavouritesActivity : AppCompatActivity() {
                 .filter { Favourites.contains(this@FavouritesActivity, it) }
                 .sortedByDescending { it.displayDate }
             list.removeAllViews()
-            if (files.isEmpty()) list.addView(label(getString(R.string.favourites_empty), 15f, R.color.v2_muted))
+            if (files.isEmpty()) list.addView(label(getString(R.string.favourites_empty), 16f, R.color.v2_muted))
             files.forEach { list.addView(row(it), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }) }
         }
     }

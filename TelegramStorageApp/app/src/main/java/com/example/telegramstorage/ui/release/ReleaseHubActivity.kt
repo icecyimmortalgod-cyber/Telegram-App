@@ -369,7 +369,7 @@ class ReleaseHubActivity : AppCompatActivity() {
 
     private fun smallButton(label: String, run: () -> Unit) = MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
         text = label
-        textSize = 13f
+        textSize = 14f
         isAllCaps = false
         setTextColor(getColor(R.color.v2_accent))
         minHeight = dp(48)

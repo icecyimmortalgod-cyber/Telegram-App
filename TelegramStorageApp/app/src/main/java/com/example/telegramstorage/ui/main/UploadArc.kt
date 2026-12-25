@@ -96,7 +96,7 @@ class UploadArc(
         )
         overlay.removeAllViews()
         entries.clear()
-        overlay.setBackgroundColor(Color.parseColor("#B8151E2F"))
+        overlay.setBackgroundColor(Color.parseColor("#B80B1613"))
         overlay.visibility = View.VISIBLE
         overlay.alpha = 0f
         overlay.animate().alpha(1f).setDuration(140).start()
@@ -115,7 +115,7 @@ class UploadArc(
         // Floating status caption above the arc showing the currently targeted option.
         val caption = TextView(activity).apply {
             text = if (fromDrag) "Slide thumb to a file type" else "Choose a file type or Private Vault"
-            textSize = 13f
+            textSize = 14f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(activity.getColor(R.color.v2_text))
             gravity = Gravity.CENTER
@@ -155,7 +155,7 @@ class UploadArc(
 
             val b = MaterialButton(activity).apply {
                 text = labelText
-                textSize = 10.5f
+                textSize = 12f
                 isAllCaps = false
                 insetTop = 0; insetBottom = 0
                 setPadding(0, 0, 0, 0)

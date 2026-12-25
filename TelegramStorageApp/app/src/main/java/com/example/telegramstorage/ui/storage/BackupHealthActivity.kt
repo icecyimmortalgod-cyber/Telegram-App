@@ -104,7 +104,7 @@ class BackupHealthActivity : AppCompatActivity() {
         for (item in problems.take(MAX_LISTED)) {
             binding.problemList.addView(
                 TextView(this).apply {
-                    textSize = 15f
+                    textSize = 16f
                     setTextColor(getColor(R.color.v2_text))
                     setPadding(0, padV, 0, padV)
                     text = getString(

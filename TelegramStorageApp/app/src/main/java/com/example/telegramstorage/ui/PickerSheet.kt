@@ -64,7 +64,7 @@ fun Context.showPickerSheet(title: CharSequence, message: CharSequence? = null, 
         View(this).apply { setBackgroundResource(R.drawable.bg_detail_handle) },
         LinearLayout.LayoutParams(px(36), px(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = px(16) },
     )
-    column.addView(text(title, 20f, R.color.v2_text).apply { setTypeface(typeface, Typeface.BOLD) })
+    column.addView(text(title, 18f, R.color.v2_text).apply { setTypeface(typeface, Typeface.BOLD) })
     if (message != null) column.addView(text(message, 14f, R.color.v2_muted).apply { setPadding(0, px(6), 0, 0) })
 
     items.forEachIndexed { index, item ->
@@ -96,7 +96,7 @@ fun Context.showPickerSheet(title: CharSequence, message: CharSequence? = null, 
         }
         val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         words.addView(text(item.label, 16f, R.color.v2_text))
-        item.hint?.let { words.addView(text(it, 13f, R.color.v2_muted)) }
+        item.hint?.let { words.addView(text(it, 14f, R.color.v2_muted)) }
         row.addView(words, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         column.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(if (index == 0) 16 else 8) })
     }
