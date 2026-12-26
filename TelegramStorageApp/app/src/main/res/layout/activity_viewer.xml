@@ -70,7 +70,7 @@
             android:layout_height="wrap_content"
             android:indeterminate="true"
             android:visibility="gone"
-            app:indicatorColor="#C4E456"
+            app:indicatorColor="@color/v2_accent"
             app:trackColor="#252722" />
     </LinearLayout>
 </FrameLayout>

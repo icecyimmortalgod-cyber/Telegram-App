@@ -4,15 +4,15 @@
     <item><shape android:shape="rectangle"><gradient android:angle="270" android:startColor="#FF0B1613"
         android:centerColor="#FF1F3B35" android:endColor="#FF0B1613" /></shape></item>
     <item><shape android:shape="rectangle"><gradient android:type="radial" android:centerX="1" android:centerY="0"
-        android:gradientRadius="420dp" android:startColor="#F23E6A5F" android:endColor="#003E6A5F" /></shape></item>
+        android:gradientRadius="420dp" android:startColor="#803E6A5F" android:endColor="#003E6A5F" /></shape></item>
     <item><shape android:shape="rectangle"><gradient android:type="radial" android:centerX="0" android:centerY="0.55"
         android:gradientRadius="400dp" android:startColor="#FF1F3B35" android:endColor="#001F3B35" /></shape></item>
     <item><shape android:shape="rectangle"><gradient android:type="radial" android:centerX="0.15" android:centerY="1.05"
-        android:gradientRadius="460dp" android:startColor="#E65F9B8B" android:endColor="#005F9B8B" /></shape></item>
+        android:gradientRadius="460dp" android:startColor="#4D5F9B8B" android:endColor="#005F9B8B" /></shape></item>
     <item><shape android:shape="rectangle"><gradient android:type="radial" android:centerX="1" android:centerY="1"
-        android:gradientRadius="280dp" android:startColor="#B38AB8F0" android:endColor="#008AB8F0" /></shape></item>
+        android:gradientRadius="280dp" android:startColor="#4D8AB8F0" android:endColor="#008AB8F0" /></shape></item>
     <item><shape android:shape="rectangle"><gradient android:type="radial" android:centerX="0.95" android:centerY="0.5"
-        android:gradientRadius="300dp" android:startColor="#40B7A3E3" android:endColor="#00B7A3E3" /></shape></item>
+        android:gradientRadius="300dp" android:startColor="#33B7A3E3" android:endColor="#00B7A3E3" /></shape></item>
     <item><shape android:shape="rectangle"><gradient android:type="radial" android:centerX="0.05" android:centerY="0.2"
         android:gradientRadius="260dp" android:startColor="#338AB8F0" android:endColor="#008AB8F0" /></shape></item>
 </layer-list>
