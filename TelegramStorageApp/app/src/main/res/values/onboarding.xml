@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The onboarding is always dark, in both system themes. -->
     <color name="onboarding_bg">#0A1610</color>
-    <color name="onboarding_accent">#FDA769</color>
+    <color name="onboarding_accent">#8AB8F0</color>
     <color name="onboarding_text">#D3DFDA</color>
 
     <style name="OnboardingTheme" parent="Theme.MaterialComponents.NoActionBar">

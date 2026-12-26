@@ -70,13 +70,13 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = WHITE
-        textSize = 15f
+        textSize = 16f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         setShadowLayer(4f, 0f, 1f, 0x80000000.toInt())
     }
     private val subPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xD9FFFFFF.toInt()
-        textSize = 12.5f
+        textSize = 12f
     }
     private val rect = RectF()
     private val back = RectF(0f, 8f, 164f, 132f)
@@ -98,8 +98,8 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
     private var frost: Bitmap? = null
 
     private val tint: Int
-        get() = if (vault) 0xFFFDA769.toInt() else when (category) {
-            FileCategory.IMAGES -> 0xFFF2B16B.toInt()
+        get() = if (vault) 0xFF8AB8F0.toInt() else when (category) {
+            FileCategory.IMAGES -> 0xFFE3D27A.toInt()
             FileCategory.VIDEOS -> 0xFFB7A3E3.toInt()
             FileCategory.PDFS -> 0xFF86B88F.toInt()
             FileCategory.DOCUMENTS -> 0xFF8FD0C2.toInt()
@@ -266,7 +266,7 @@ class GlassFolderView @JvmOverloads constructor(context: Context, attrs: Attribu
         const val WHITE = -1
         const val DEEP = 0xFF0B1613.toInt()
         const val PAPER = 0xFFEEF2F0.toInt()
-        const val SUN = 0xFFF6C9A8.toInt()
+        const val SUN = 0xFFC4DAF7.toInt()
         val SCENES = intArrayOf(0xFF0C3B2E.toInt(), 0xFF2A4D5E.toInt(), 0xFF6D9773.toInt(), 0xFF6B5A8C.toInt())
     }
 }

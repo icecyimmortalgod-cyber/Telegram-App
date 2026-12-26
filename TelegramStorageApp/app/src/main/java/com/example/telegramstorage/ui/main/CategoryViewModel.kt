@@ -16,6 +16,7 @@ import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.ui.UiText
 import com.example.telegramstorage.ui.displayText
+import com.example.telegramstorage.upload.MoveToPrivateWorker
 import com.example.telegramstorage.upload.UploadQueue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -183,6 +185,24 @@ class CategoryViewModel @Inject constructor(
         }
     }
 
+    fun moveFilesToPrivate(files: List<TelegramFile>) {
+        if (files.isEmpty()) return
+        // Hand the move to a foreground WorkManager job so it keeps going if the app is closed.
+        MoveToPrivateWorker.enqueue(getApplication(), files.map { it.id })
+        _messages.trySend(UiText.plural(R.plurals.selection_moving_private, files.size))
+    }
+
+    /** Progress of the running background move (null when none), for the in-app indicator. */
+    val moveProgress: Flow<MoveToPrivateWorker.Progress?> by lazy {
+        androidx.work.WorkManager.getInstance(getApplication())
+            .getWorkInfosForUniqueWorkFlow(MoveToPrivateWorker.UNIQUE_NAME)
+            .map { infos ->
+                infos.firstOrNull { !it.state.isFinished }
+                    ?.let { MoveToPrivateWorker.Progress.from(it.progress) ?: MoveToPrivateWorker.Progress(0, 1, 0, 0) }
+            }
+            .distinctUntilChanged()
+    }
+
     fun logout() {
         launchGuarded {
             withContext(NonCancellable) {
@@ -245,13 +265,13 @@ class CategoryViewModel @Inject constructor(
      * Queue every file with its own category, then report [UploadState.Queued] once. [shared] marks
      * files that came from the share sheet (their read grant is temporary, so they are copied first).
      */
-    fun uploadAll(items: List<Pair<Uri, FileCategory>>, shared: Boolean = false) {
+    fun uploadAll(items: List<Pair<Uri, FileCategory>>, shared: Boolean = false, toPrivate: Boolean = false) {
         if (items.isEmpty()) return
         viewModelScope.launch {
             var queued = 0
             _uploadState.value = try {
                 for ((uri, category) in items) {
-                    uploadQueue.enqueue(uri, category, copyIfGrantIsTemporary = shared)
+                    uploadQueue.enqueue(uri, category, copyIfGrantIsTemporary = shared, toPrivate = toPrivate)
                     queued++
                 }
                 UploadState.Queued

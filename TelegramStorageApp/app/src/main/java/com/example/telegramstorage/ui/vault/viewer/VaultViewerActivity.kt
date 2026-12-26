@@ -272,7 +272,7 @@ class VaultViewerActivity : AppCompatActivity() {
                 root.addView(TextView(this).apply {
                     text = "Vault locked"
                     setTextColor(Color.WHITE)
-                    textSize = 20f
+                    textSize = 18f
                     gravity = Gravity.CENTER
                 }, FrameLayout.LayoutParams(-1, -1))
                 keyManager.lock()

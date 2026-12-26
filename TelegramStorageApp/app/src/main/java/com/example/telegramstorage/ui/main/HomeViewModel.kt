@@ -8,6 +8,8 @@ import androidx.paging.cachedIn
 import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.TelegramFile
 import com.example.telegramstorage.data.TelegramRepository
+import com.example.telegramstorage.search.PrivateHit
+import com.example.telegramstorage.search.PrivateSearchRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -28,6 +31,7 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     application: Application,
     private val repository: TelegramRepository,
+    private val privateSearch: PrivateSearchRepository,
 ) : AndroidViewModel(application) {
 
     private val app: Application get() = getApplication()
@@ -62,6 +66,33 @@ class HomeViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { q -> if (q.isEmpty()) flowOf(PagingData.empty()) else repository.pagedSearchAll(q) }
         .cachedIn(viewModelScope)
+
+    private val privateKind = MutableStateFlow(com.example.telegramstorage.search.PrivateKind.ANY)
+    private val privateRange = MutableStateFlow(com.example.telegramstorage.search.PrivateDateRange.ANY)
+
+    /** The type and date chips shown above the private results. */
+    val privateFilterChoice: Flow<Pair<com.example.telegramstorage.search.PrivateKind, com.example.telegramstorage.search.PrivateDateRange>> =
+        combine(privateKind, privateRange) { kind, range -> kind to range }
+
+    fun setPrivateFilter(kind: com.example.telegramstorage.search.PrivateKind, range: com.example.telegramstorage.search.PrivateDateRange) {
+        privateKind.value = kind
+        privateRange.value = range
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+    val privateHits: Flow<List<PrivateHit>> = combine(
+        query.debounce(150).distinctUntilChanged(), privateKind, privateRange,
+    ) { q, kind, range -> Triple(q, kind, range) }
+        .flatMapLatest { (q, kind, range) ->
+            flow {
+                emit(
+                    if (q.isEmpty()) emptyList()
+                    else runCatching { privateSearch.search(q, range.filter(kind, System.currentTimeMillis())) }.getOrDefault(emptyList()),
+                )
+            }
+        }
+
+    fun privateDeepLink(hit: PrivateHit) = privateSearch.deepLink(hit)
 
     /** Call from onResume. */
     fun refresh() {

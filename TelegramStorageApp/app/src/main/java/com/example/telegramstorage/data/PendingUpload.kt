@@ -27,6 +27,8 @@ data class PendingUpload(
     @ColumnInfo(name = "source") val source: String = SOURCE_MANUAL,
     @ColumnInfo(name = "error") val error: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: Date = Date(),
+    /** 1 = goes to the Private channel and is never recorded in the files table (see PrivateUploader). */
+    @ColumnInfo(name = "private_target", defaultValue = "0") val privateTarget: Int = 0,
 ) {
     companion object {
         const val SOURCE_MANUAL = "manual"

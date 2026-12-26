@@ -59,7 +59,7 @@ class OnboardingDotView @JvmOverloads constructor(
     }
 
     private companion object {
-        const val ON_COLOR = 0xFFFDA769.toInt()
+        const val ON_COLOR = 0xFF8AB8F0.toInt()
         const val OFF_COLOR = 0xFF4A6B60.toInt()
     }
 }

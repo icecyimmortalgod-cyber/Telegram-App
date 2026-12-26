@@ -26,8 +26,8 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/vault_d_create_title"
-            android:textColor="@color/warm_white"
-            android:textSize="26sp"
+            android:textColor="@color/v2_text"
+            android:textSize="@dimen/v2_text_screen"
             android:textStyle="bold" />
 
         <TextView
@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="Choose a strong passphrase. You will need it to unlock your protected files."
-            android:textColor="@color/cool_grey" />
+            android:textColor="@color/v2_muted" />
 
         <LinearLayout
             android:id="@+id/vault_d_form_panel"
@@ -47,7 +47,7 @@
             android:orientation="vertical">
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Glass.Field.Secret"
+                style="@style/V2.Field.Secret"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
@@ -60,12 +60,12 @@
                     android:layout_height="wrap_content"
                     android:importantForAutofill="no"
                     android:inputType="textPassword|textNoSuggestions"
-                    android:textColor="@color/warm_white"
-                    android:textSize="16sp" />
+                    android:textColor="@color/v2_text"
+                    android:textSize="@dimen/v2_text_body" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Glass.Field.Secret"
+                style="@style/V2.Field.Secret"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -78,8 +78,8 @@
                     android:layout_height="wrap_content"
                     android:importantForAutofill="no"
                     android:inputType="textPassword|textNoSuggestions"
-                    android:textColor="@color/warm_white"
-                    android:textSize="16sp" />
+                    android:textColor="@color/v2_text"
+                    android:textSize="@dimen/v2_text_body" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <Button
@@ -109,7 +109,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Save this recovery code now. It will only be shown once."
-                android:textColor="@color/peach_pale"
+                android:textColor="@color/v2_secondary"
                 android:textStyle="bold" />
 
             <TextView
@@ -123,9 +123,9 @@
                 android:letterSpacing="0.06"
                 android:lineSpacingExtra="6dp"
                 android:padding="18dp"
-                android:textColor="@color/warm_white"
+                android:textColor="@color/v2_text"
                 android:textIsSelectable="false"
-                android:textSize="18sp" />
+                android:textSize="@dimen/v2_text_title" />
 
             <CheckBox
                 android:id="@+id/vault_d_saved_check"
@@ -133,7 +133,7 @@
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
                 android:text="I saved my recovery code"
-                android:textColor="@color/warm_white" />
+                android:textColor="@color/v2_text" />
 
             <Button
                 android:id="@+id/vault_d_continue_button"
@@ -153,6 +153,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:accessibilityLiveRegion="polite"
-            android:textColor="@color/error_text" />
+            android:textColor="@color/v2_error" />
     </LinearLayout>
 </ScrollView>

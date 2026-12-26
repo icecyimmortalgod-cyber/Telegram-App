@@ -52,14 +52,14 @@ class VaultPanicButton @JvmOverloads constructor(
         val iconSize = resources.getDimensionPixelSize(R.dimen.size_icon_small)
         val icon = ImageView(context).apply {
             setImageResource(R.drawable.vault_g_ic_panic)
-            setColorFilter(ContextCompat.getColor(context, R.color.red_tint))
+            setColorFilter(ContextCompat.getColor(context, R.color.v2_error))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         addView(icon, LayoutParams(iconSize, iconSize))
 
         val label = TextView(context).apply {
             text = context.getString(R.string.vault_g_button_label)
-            setTextColor(ContextCompat.getColor(context, R.color.red_tint))
+            setTextColor(ContextCompat.getColor(context, R.color.v2_error))
             textSize = 14f
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }

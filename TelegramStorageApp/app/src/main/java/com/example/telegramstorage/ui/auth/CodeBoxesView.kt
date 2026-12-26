@@ -71,8 +71,8 @@ class CodeBoxesView @JvmOverloads constructor(
         addView(frame, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         errorText.apply {
-            setTextColor(ContextCompat.getColor(context, R.color.error_text))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(ContextCompat.getColor(context, R.color.v2_error))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             visibility = GONE
             accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
         }
@@ -99,7 +99,7 @@ class CodeBoxesView @JvmOverloads constructor(
                 gravity = Gravity.CENTER
                 typeface = Typeface.MONOSPACE
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-                setTextColor(ContextCompat.getColor(context, R.color.ink))
+                setTextColor(ContextCompat.getColor(context, R.color.v2_text))
                 background = ContextCompat.getDrawable(context, R.drawable.bg_code_box)
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             }

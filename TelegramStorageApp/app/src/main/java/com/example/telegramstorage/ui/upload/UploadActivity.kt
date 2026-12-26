@@ -9,6 +9,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import com.example.telegramstorage.upload.RemoveAfterUpload
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -71,11 +73,22 @@ class UploadActivity : AppCompatActivity() {
         refreshQualityNote()
     }
 
+    /** Shows which single destination is chosen. Private wins if state restore ever leaves both on. */
+    private fun renderDestination() {
+        val toPrivate = binding.privateSwitch.isPrivateChecked
+        val vault = binding.vaultProtectSwitch.isProtectChecked && !toPrivate
+        binding.destNormalRadio.isChecked = !toPrivate && !vault
+        binding.destPrivateRadio.isChecked = toPrivate
+        binding.destVaultRadio.isChecked = vault
+    }
+
     /** The one-time "Telegram recompresses photos" note: only for a selection with photos, and only until it was acknowledged. */
     private fun refreshQualityNote() {
         val hasPhotos = selectionViewModel.selection.value.items.any { it.second == FileCategory.IMAGES }
+        // One banner at a time: the Wi-Fi notice has priority over the one-time quality note.
         binding.qualityNotice.visibility =
-            if (UploadFormat.shouldShowQualityNote(this, hasPhotos)) View.VISIBLE else View.GONE
+            if (binding.wifiNotice.visibility != View.VISIBLE && UploadFormat.shouldShowQualityNote(this, hasPhotos)) View.VISIBLE
+            else View.GONE
     }
 
     override fun onResume() {
@@ -145,6 +158,7 @@ class UploadActivity : AppCompatActivity() {
     private fun refreshUploadButton() {
         val ok = NetworkPolicy.canUpload(this)
         binding.wifiNotice.visibility = if (ok) View.GONE else View.VISIBLE
+        refreshQualityNote()
         val ui = selectionViewModel.selection.value
         val vaultBusy = selectionViewModel.vaultProtectState.value is UploadSelectionViewModel.VaultProtectState.Running
         binding.uploadButton.isEnabled = ui.items.isNotEmpty() && !ui.loading && ok && !uploading && !vaultBusy
@@ -164,6 +178,36 @@ class UploadActivity : AppCompatActivity() {
             VaultAutoLock.expectReturn()
             pickFiles.launch(arrayOf("*/*"))
         }
+
+        // Private and Vault are different destinations: turning one on turns the other off.
+        // While Private is on the screen is hidden from the recent-apps view and screenshots.
+        binding.privateSwitch.setOnPrivateChangedListener { on ->
+            if (on) binding.vaultProtectSwitch.isProtectChecked = false
+            applyPrivateScreenFlag(on)
+            // The option only exists while Private is on, and only where Android lets the app ask to delete.
+            binding.removeAfterCheck.visibility = if (on && RemoveAfterUpload.isSupported()) View.VISIBLE else View.GONE
+            if (!on) binding.removeAfterCheck.isChecked = false
+            renderDestination()
+        }
+        binding.vaultProtectSwitch.setOnProtectChangedListener { on ->
+            if (on) binding.privateSwitch.isPrivateChecked = false
+            renderDestination()
+        }
+        // The visible "Where should it go?" group drives the two switches above: exactly one place is chosen.
+        binding.destNormalRow.setOnClickListener {
+            binding.privateSwitch.isPrivateChecked = false
+            binding.vaultProtectSwitch.isProtectChecked = false
+            renderDestination()
+        }
+        binding.destPrivateRow.setOnClickListener {
+            binding.privateSwitch.isPrivateChecked = true // turns Vault off through its listener
+            renderDestination()
+        }
+        binding.destVaultRow.setOnClickListener {
+            binding.vaultProtectSwitch.isProtectChecked = true // turns Private off through its listener
+            renderDestination()
+        }
+        renderDestination()
 
         binding.qualityNoticeDismiss.setOnClickListener {
             UploadFormat.markQualityNoteSeen(this)
@@ -201,6 +245,7 @@ class UploadActivity : AppCompatActivity() {
         }
 
         refreshUploadButton()
+        if (binding.privateSwitch.isPrivateChecked) applyPrivateScreenFlag(true)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 selectionViewModel.selection.collect { renderSelection(it) }
@@ -303,6 +348,12 @@ class UploadActivity : AppCompatActivity() {
         binding.uploadProgress.visibility = View.VISIBLE
         binding.uploadProgress.isIndeterminate = true
         showStatus(getString(R.string.uploading))
+        if (binding.privateSwitch.isPrivateChecked) {
+            val picked = ui.items.map { it.first }
+            if (binding.removeAfterCheck.isChecked) RemoveAfterUpload.arm(this, picked) else RemoveAfterUpload.disarm(this, picked)
+            viewModel.uploadAll(ui.items, shared = ui.fromShare, toPrivate = true)
+            return
+        }
         if (!binding.vaultProtectSwitch.isProtectChecked) {
             viewModel.uploadAll(ui.items, shared = ui.fromShare)
             return
@@ -311,6 +362,20 @@ class UploadActivity : AppCompatActivity() {
             VaultLockState.NOT_SET_UP -> vaultSetupLauncher.launch(VaultRoutes.setup(this))
             VaultLockState.LOCKED, VaultLockState.PANICKED -> vaultUnlockLauncher.launch(VaultRoutes.unlock(this))
             VaultLockState.UNLOCKED -> selectionViewModel.startProtectedUpload()
+        }
+    }
+
+    private var secureSetByPrivate = false
+
+    /** FLAG_SECURE while the Private switch is on; AppLock's own "hide preview" flag is re-applied when it goes off. */
+    private fun applyPrivateScreenFlag(on: Boolean) {
+        if (on) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            secureSetByPrivate = true
+        } else if (secureSetByPrivate) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            secureSetByPrivate = false
+            com.example.telegramstorage.security.AppLock.refreshWindow(this)
         }
     }
 

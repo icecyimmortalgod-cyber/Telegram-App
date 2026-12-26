@@ -3,8 +3,8 @@
 
     <style name="AppTheme.V2" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:windowAnimationStyle">@style/Animation.App.Activity</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
-        <item name="popupMenuStyle">@style/App.PopupMenu</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.V2.Dialog</item>
+        <item name="popupMenuStyle">@style/V2.PopupMenu</item>
         <item name="colorPrimary">@color/v2_accent</item>
         <item name="colorPrimaryVariant">@color/v2_accent</item>
         <item name="colorOnPrimary">@color/v2_on_accent</item>
@@ -82,7 +82,7 @@
         <item name="android:textFontWeight" tools:targetApi="p">600</item>
     </style>
     <style name="V2.Text.ScreenTitle">
-        <item name="android:textSize">22sp</item>
+        <item name="android:textSize">24sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
     <style name="V2.Text.Section">
@@ -93,6 +93,36 @@
         <item name="android:textSize">12sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
+    <!-- Row name: 15sp medium -->
+    <style name="V2.Text.Row">
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <!-- Button label: 15sp medium (colour comes from the button) -->
+    <style name="V2.Text.Button">
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+    <!-- Body: 14sp -->
+    <style name="V2.Text.Body">
+        <item name="android:textSize">14sp</item>
+    </style>
+    <!-- Tile counts and small chips: 12sp, the smallest size in the app -->
+    <style name="V2.Text.Tile">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="V2.Text.TileLabel">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <!-- Storage total on the Home card -->
+    <style name="V2.Text.StorageTotal">
+        <item name="android:textSize">32sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
     <style name="V2.Text.Secondary">
         <item name="android:textColor">@color/v2_secondary</item>
     </style>
@@ -116,6 +146,18 @@
         <item name="android:textSize">15sp</item>
         <item name="android:letterSpacing">0</item>
     </style>
+    <!-- Tonal: sunken fill, accent text. Replaces the old tonal button. -->
+    <style name="V2.Button.Tonal" parent="Widget.MaterialComponents.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="cornerRadius">24dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="backgroundTint">@color/v2_sunken</item>
+        <item name="android:textColor">@color/v2_accent</item>
+        <item name="iconTint">@color/v2_accent</item>
+    </style>
+
     <style name="V2.Button.Destructive" parent="Widget.MaterialComponents.Button.OutlinedButton">
         <item name="android:minHeight">48dp</item>
         <item name="android:textAllCaps">false</item>
@@ -134,16 +176,22 @@
     </style>
 
     <style name="V2.Card" parent="Widget.MaterialComponents.CardView">
-        <item name="cardBackgroundColor">@color/v2_card</item>
+        <item name="cardBackgroundColor">@color/v2_glass_fill</item>
         <item name="cardElevation">0dp</item>
         <item name="cardCornerRadius">16dp</item>
-        <item name="strokeColor">@color/v2_sunken</item>
+        <item name="strokeColor">@color/v2_glass_edge</item>
         <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!-- Private and Vault surfaces: lilac outline on a lilac-tinted card. -->
+    <style name="V2.Card.Private">
+        <item name="cardBackgroundColor">@color/v2_glass_private_fill</item>
+        <item name="strokeColor">@color/v2_glass_private_edge</item>
     </style>
 
     <!-- VaultProtectSwitch (protected code) draws a near-white label, so it sits on a dark panel in both modes. -->
     <style name="V2.ThemeOverlay.VaultSwitch" parent="ThemeOverlay.MaterialComponents.Dark">
-        <item name="colorSecondary">#C4E456</item>
+        <item name="colorSecondary">@color/v2_accent</item>
         <item name="colorOnSurface">#EDEEE8</item>
         <item name="colorSurface">#C0C3B8</item>
     </style>
@@ -165,15 +213,15 @@
         <item name="materialButtonStyle">@style/V2.Button</item>
     </style>
 
-    <style name="V2.Dialog" parent="ThemeOverlay.App.Dialog" />
+    <style name="V2.Dialog" parent="ThemeOverlay.V2.Dialog" />
 
     <!-- Photo and video viewer: always black. -->
     <style name="AppTheme.V2.Viewer" parent="Theme.MaterialComponents.NoActionBar">
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
-        <item name="popupMenuStyle">@style/App.PopupMenu</item>
-        <item name="colorPrimary">#C4E456</item>
-        <item name="colorSecondary">#C4E456</item>
-        <item name="colorOnPrimary">#1A1C17</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.V2.Dialog</item>
+        <item name="popupMenuStyle">@style/V2.PopupMenu</item>
+        <item name="colorPrimary">@color/v2_accent</item>
+        <item name="colorSecondary">@color/v2_accent</item>
+        <item name="colorOnPrimary">@color/v2_on_accent</item>
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:windowAnimationStyle">@style/Animation.App.Activity</item>
         <item name="android:statusBarColor">@android:color/black</item>
@@ -188,7 +236,7 @@
     </style>
 
     <!-- Liquid glass input: translucent rounded box with a light edge. -->
-    <style name="Glass.Field" parent="V2.Field">
+    <style name="V2.Field.Glass" parent="V2.Field">
         <item name="boxBackgroundColor">#14FFFFFF</item>
         <item name="boxStrokeColor">@color/field_stroke</item>
         <item name="boxCornerRadiusTopStart">20dp</item>

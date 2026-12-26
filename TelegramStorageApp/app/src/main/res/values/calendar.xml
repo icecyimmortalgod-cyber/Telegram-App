@@ -5,7 +5,7 @@
     <dimen name="calendar_row_height">48dp</dimen>
     <dimen name="calendar_chip_height">48dp</dimen>
 
-    <style name="App.Shape.CalendarThumb" parent="">
+    <style name="V2.Shape.CalendarThumb" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">12dp</item>
     </style>

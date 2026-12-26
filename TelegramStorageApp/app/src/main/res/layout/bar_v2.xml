@@ -21,9 +21,24 @@
             android:layout_height="52dp"
             android:layout_gravity="center"
             android:background="@drawable/bg_nav_item"
+            android:paddingBottom="12dp"
             android:contentDescription="@string/cd_nav_home"
             android:src="@drawable/ic_line_home"
             app:tint="@color/nav_pill_icon" />
+
+        <!-- Label under the icon. GlassBar keeps its selected state in step with the button. -->
+        <TextView
+            android:id="@+id/navHomeLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="sans-serif-medium"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/nav_label_home"
+            android:textColor="@color/nav_pill_icon"
+            android:textSize="@dimen/v2_text_caption" />
     </FrameLayout>
 
     <FrameLayout
@@ -38,9 +53,24 @@
             android:layout_height="52dp"
             android:layout_gravity="center"
             android:background="@drawable/bg_nav_item"
+            android:paddingBottom="12dp"
             android:contentDescription="@string/files_title"
             android:src="@drawable/ic_line_folder"
             app:tint="@color/nav_pill_icon" />
+
+        <!-- Label under the icon. GlassBar keeps its selected state in step with the button. -->
+        <TextView
+            android:id="@+id/navFilesLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="sans-serif-medium"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/nav_label_files"
+            android:textColor="@color/nav_pill_icon"
+            android:textSize="@dimen/v2_text_caption" />
     </FrameLayout>
 
     <FrameLayout
@@ -59,7 +89,7 @@
             android:contentDescription="@string/cd_upload"
             android:src="@drawable/ic_line_plus"
             android:visibility="invisible"
-            app:tint="@color/pal_ink" />
+            app:tint="@color/v2_bg" />
     </FrameLayout>
 
     <FrameLayout
@@ -74,9 +104,24 @@
             android:layout_height="52dp"
             android:layout_gravity="center"
             android:background="@drawable/bg_nav_item"
+            android:paddingBottom="12dp"
             android:contentDescription="@string/cd_nav_storage"
             android:src="@drawable/ic_line_cloud"
             app:tint="@color/nav_pill_icon" />
+
+        <!-- Label under the icon. GlassBar keeps its selected state in step with the button. -->
+        <TextView
+            android:id="@+id/navStorageLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="sans-serif-medium"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/nav_label_storage"
+            android:textColor="@color/nav_pill_icon"
+            android:textSize="@dimen/v2_text_caption" />
     </FrameLayout>
 
     <FrameLayout
@@ -91,8 +136,23 @@
             android:layout_height="52dp"
             android:layout_gravity="center"
             android:background="@drawable/bg_nav_item"
+            android:paddingBottom="12dp"
             android:contentDescription="@string/cd_settings"
             android:src="@drawable/ic_line_sliders"
             app:tint="@color/nav_pill_icon" />
+
+        <!-- Label under the icon. GlassBar keeps its selected state in step with the button. -->
+        <TextView
+            android:id="@+id/navAccountLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="sans-serif-medium"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:text="@string/nav_label_settings"
+            android:textColor="@color/nav_pill_icon"
+            android:textSize="@dimen/v2_text_caption" />
     </FrameLayout>
 </com.example.telegramstorage.ui.GlassBar>

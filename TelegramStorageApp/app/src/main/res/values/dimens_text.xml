@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One type scale for layouts that size text directly. Hero numbers (36sp and up) keep their own size. -->
+    <dimen name="v2_text_caption">12sp</dimen>
+    <dimen name="v2_text_label">14sp</dimen>
+    <dimen name="v2_text_body">16sp</dimen>
+    <dimen name="v2_text_title">18sp</dimen>
+    <dimen name="v2_text_screen">24sp</dimen>
+</resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/App.Card"
+    style="@style/V2.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="14dp">
@@ -15,8 +15,8 @@
             android:id="@+id/title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/on_surface"
-            android:textSize="16sp"
+            android:textColor="@color/v2_text"
+            android:textSize="@dimen/v2_text_title"
             android:textStyle="bold" />
 
         <TextView
@@ -24,12 +24,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
+            android:textColor="@color/v2_muted"
+            android:textSize="@dimen/v2_text_label" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button"
-            style="@style/App.Button.Tonal"
+            style="@style/V2.Button.Tonal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp" />

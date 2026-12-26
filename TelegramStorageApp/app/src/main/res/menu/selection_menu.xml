@@ -6,6 +6,10 @@
         android:title="@string/selection_move"
         app:showAsAction="always" />
     <item
+        android:id="@+id/action_move_private"
+        android:title="@string/move_private_action"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_keep"
         android:title="@string/selection_keep"
         app:showAsAction="ifRoom" />

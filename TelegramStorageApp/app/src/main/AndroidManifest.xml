@@ -58,7 +58,7 @@
         android:label="@string/app_name"
         android:roundIcon="@drawable/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme">
+        android:theme="@style/AppTheme.V2">
 
         <!-- Hilt generates the Application. -->
         <meta-data
@@ -86,7 +86,7 @@
         <activity
             android:name=".ui.main.MainActivity"
             android:exported="false"
-            android:theme="@style/AppTheme.Edge"
+            android:theme="@style/AppTheme.V2.Edge"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Also the share-sheet target: "Share > Telegram Storage" from the gallery or a file manager.
@@ -113,7 +113,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTop"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme.V2" />
 
         <!-- Vault (Release 2). Declared once here in Step 0 so parallel tracks never edit the manifest.
              Every vault screen sets FLAG_SECURE itself (secureVaultWindow). -->
@@ -121,34 +121,34 @@
             android:name=".ui.vault.setup.VaultSetupActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme.V2" />
 
         <activity
             android:name=".ui.vault.unlock.VaultUnlockActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTop"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme.V2" />
 
         <activity
             android:name=".ui.vault.browser.VaultBrowserActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@style/AppTheme.Edge"
+            android:theme="@style/AppTheme.V2.Edge"
             android:parentActivityName=".ui.main.MainActivity" />
 
         <activity
             android:name=".ui.vault.intruder.IntruderPhotosActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme.V2" />
 
         <activity
             android:name=".ui.vault.viewer.VaultViewerActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme.V2" />
 
         <!-- Panic button as a Quick Settings tile (Android 7.0+; the service is simply never bound on older phones). -->
         <service
@@ -181,59 +181,59 @@
         <activity
             android:name=".ui.storage.StorageActivity"
             android:exported="false"
-            android:theme="@style/AppTheme.Edge"
+            android:theme="@style/AppTheme.V2.Edge"
             android:parentActivityName=".ui.main.MainActivity" />
 
         <activity
             android:name=".ui.favourites.FavouritesActivity"
             android:exported="false"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme.V2" />
 
         <activity
             android:name=".ui.trash.TrashActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
+            android:theme="@style/AppTheme.V2"
             android:parentActivityName=".ui.storage.StorageActivity" />
 
         <activity
             android:name=".ui.share.SafeSharesActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
+            android:theme="@style/AppTheme.V2"
             android:parentActivityName=".ui.storage.StorageActivity" />
 
         <activity
             android:name=".ui.storage.SmartCleanupActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
+            android:theme="@style/AppTheme.V2"
             android:parentActivityName=".ui.storage.StorageActivity" />
 
         <activity
             android:name=".ui.storage.CleanupReviewActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
+            android:theme="@style/AppTheme.V2"
             android:parentActivityName=".ui.storage.SmartCleanupActivity" />
 
         <activity
             android:name=".ui.storage.SourcesActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
+            android:theme="@style/AppTheme.V2"
             android:parentActivityName=".ui.storage.StorageActivity" />
         <activity
             android:name=".ui.storage.BackupHealthActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
+            android:theme="@style/AppTheme.V2"
             android:parentActivityName=".ui.storage.StorageActivity" />
 
         <activity
             android:name=".ui.release.ReleaseHubActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
+            android:theme="@style/AppTheme.V2"
             android:parentActivityName=".ui.main.MainActivity" />
 
         <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
-            android:theme="@style/AppTheme.Edge" />
+            android:theme="@style/AppTheme.V2.Edge" />
 
         <activity
             android:name=".ui.detail.FileDetailActivity"

@@ -76,6 +76,7 @@ import com.example.telegramstorage.ui.showFromTap
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    private val removeFromPhonePrompt = com.example.telegramstorage.ui.upload.RemoveFromPhonePrompt(this)
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: CategoryViewModel by viewModels()
@@ -366,7 +367,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(px(20), px(20), px(20), px(24))
         }
         column.addView(TextView(this).apply {
-            TextViewCompat.setTextAppearance(this, R.style.Text_Section)
+            TextViewCompat.setTextAppearance(this, R.style.V2_Text_Section)
             setText(R.string.upload_sheet_title)
             setPadding(0, 0, 0, px(12))
         })
@@ -542,10 +543,35 @@ class MainActivity : AppCompatActivity() {
             else -> getString(R.string.chip_preparing)
         }
         binding.uploadChip.backgroundTintList =
-            ColorStateList.valueOf(getColor(if (waitingForWifi) R.color.chip_bg else R.color.fab_bg))
+            ColorStateList.valueOf(getColor(if (waitingForWifi) R.color.v2_sunken else R.color.v2_accent))
         binding.uploadChip.setTextColor(
-            getColor(if (waitingForWifi) R.color.chip_text else R.color.fab_icon),
+            getColor(if (waitingForWifi) R.color.v2_accent else R.color.v2_on_accent),
         )
+    }
+
+    /** Screenshots and the recent-apps preview are blocked while private search results are on screen. */
+    private fun secureWhilePrivateHitsShow(on: Boolean) {
+        if (on) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else if (!com.example.telegramstorage.security.AppLock.isHidePreview()) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) // AppLock's own "hide preview" keeps its flag
+        }
+    }
+
+    /**
+     * Leaving the app (home button, another app, screen off) while private results are showing clears the search
+     * text, the results and the filters, so they are not there when someone else picks up the phone.
+     * Skipped for a rotation, which only recreates this screen.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && privateAdapter.itemCount > 0) {
+            binding.searchInput.setText("")
+            search.query.value = ""
+            home.setPrivateFilter(com.example.telegramstorage.search.PrivateKind.ANY, com.example.telegramstorage.search.PrivateDateRange.ANY)
+            privateAdapter.submit(emptyList(), emptySet())
+            secureWhilePrivateHitsShow(false)
+        }
     }
 
     override fun onResume() {
@@ -555,6 +581,7 @@ class MainActivity : AppCompatActivity() {
         renderUploadUi()
         homeCardViewModel.refresh() // Wi-Fi only, the dust time and the date may have changed
         home.refresh() // the dust time may have changed, so the dust numbers are rebuilt
+        removeFromPhonePrompt.check() // private uploads the user asked to remove from the phone
     }
 
     /** The card's Review button: that category's file list with the Dusty filter on, on the category with the most dust. */
@@ -670,14 +697,14 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val percent = (HomeState.gaugeFraction(state.bytes[category] ?: 0L, state.totalBytes) * 100).roundToInt()
         val name = TextView(this).apply {
-            TextViewCompat.setTextAppearance(this, R.style.Text_Body)
+            TextViewCompat.setTextAppearance(this, R.style.V2_Text_Body)
             text = category.label(resources)
-            setTextColor(getColor(R.color.peach_pale))
+            setTextColor(getColor(R.color.v2_secondary))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
         val value = TextView(this).apply {
-            TextViewCompat.setTextAppearance(this, R.style.Text_StorageTotal)
+            TextViewCompat.setTextAppearance(this, R.style.V2_Text_StorageTotal)
             text = getString(R.string.home_percent, percent)
         }
         return LinearLayout(this).apply {
@@ -689,7 +716,7 @@ class MainActivity : AppCompatActivity() {
                 intArrayOf(ColorUtils.setAlphaComponent(category.designColor(context), 56), 0x05FFFFFF),
             ).apply {
                 cornerRadius = 20 * d
-                setStroke(d.toInt().coerceAtLeast(1), getColor(R.color.glass_edge))
+                setStroke(d.toInt().coerceAtLeast(1), getColor(R.color.v2_glass_edge))
             }
             addView(name)
             addView(Space(context), LinearLayout.LayoutParams(0, 0, 1f))
@@ -712,6 +739,10 @@ class MainActivity : AppCompatActivity() {
     private var lastSubmittedQuery = ""
 
     private val recentAdapter = RecentAdapter(onTap = { openFile(it) }, onMenu = { file, anchor -> showFileMenu(file, anchor) })
+    private val privateAdapter = com.example.telegramstorage.ui.search.PrivateResultsAdapter(
+        onTap = { hit -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, home.privateDeepLink(hit))) } },
+        onFilterChanged = { kind, range -> home.setPrivateFilter(kind, range) },
+    )
     private val searchAdapter = SearchAdapter(onTap = { openFile(it) }, onMenu = { file, anchor -> showFileMenu(file, anchor) })
 
     private fun setupLists() {
@@ -721,7 +752,7 @@ class MainActivity : AppCompatActivity() {
         binding.recentList.adapter = recentAdapter
         binding.recentList.isNestedScrollingEnabled = false
         binding.searchList.layoutManager = LinearLayoutManager(this)
-        binding.searchList.adapter = searchAdapter
+        binding.searchList.adapter = androidx.recyclerview.widget.ConcatAdapter(privateAdapter, searchAdapter)
         binding.searchClear.setOnClickListener { binding.searchInput.setText("") }
 
         searchAdapter.addLoadStateListener { loadState ->
@@ -743,6 +774,14 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 launch { home.searchResults.collectLatest { searchAdapter.submitData(it) } }
+                launch {
+                    home.privateHits.collect { hits ->
+                        privateAdapter.submit(hits, com.example.telegramstorage.search.QueryParser.parse(search.query.value).flatten().toSet())
+                        secureWhilePrivateHitsShow(hits.isNotEmpty())
+                        renderSearchPanel()
+                    }
+                }
+                launch { home.privateFilterChoice.collect { (kind, range) -> privateAdapter.setFilter(kind, range) } }
                 launch { viewModel.messages.collect { Toast.makeText(this@MainActivity, it.resolve(this@MainActivity), Toast.LENGTH_SHORT).show() } }
                 launch {
                     UploadTracker.state.collect { snap ->
@@ -777,7 +816,7 @@ class MainActivity : AppCompatActivity() {
         val searching = query.isNotEmpty()
         binding.homeScroll.visibility = if (searching) View.GONE else View.VISIBLE
         binding.searchPanel.visibility = if (searching) View.VISIBLE else View.GONE
-        val showEmpty = searching && searchListEmpty
+        val showEmpty = searching && searchListEmpty && privateAdapter.itemCount == 0
         binding.searchEmpty.root.visibility = if (showEmpty) View.VISIBLE else View.GONE
         binding.searchList.visibility = if (showEmpty) View.GONE else View.VISIBLE
         if (showEmpty) {

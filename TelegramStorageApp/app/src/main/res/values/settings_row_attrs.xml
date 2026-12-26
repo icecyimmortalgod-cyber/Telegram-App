@@ -3,5 +3,8 @@
     <declare-styleable name="SettingsRowView">
         <attr name="settingsRowTitle" format="string" />
         <attr name="settingsRowSubtitle" format="string" />
+        <attr name="settingsRowIcon" format="reference" />
+        <!-- Lilac icon tile: this row belongs to Private or the Vault. -->
+        <attr name="settingsRowPrivate" format="boolean" />
     </declare-styleable>
 </resources>

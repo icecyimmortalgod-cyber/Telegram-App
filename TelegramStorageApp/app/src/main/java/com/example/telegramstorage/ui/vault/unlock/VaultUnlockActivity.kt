@@ -9,7 +9,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.telegramstorage.R
-import com.example.telegramstorage.data.FileCategory
 import com.example.telegramstorage.databinding.VaultDActivityUnlockBinding
 import com.example.telegramstorage.ui.applySystemBarInsets
 import com.example.telegramstorage.vault.UnlockResult
@@ -43,10 +42,16 @@ class VaultUnlockActivity : AppCompatActivity() {
         binding.vaultDBiometricButton.isEnabled = keyManager.biometricAvailable()
         binding.vaultDBiometricButton.setOnClickListener { biometricUnlock() }
         binding.vaultDPassphraseButton.setOnClickListener { passphraseUnlock() }
-        binding.vaultDArt.category = FileCategory.PDFS // the design's green folder
-        binding.vaultDArt.locked = true
-        binding.vaultDArt.isClickable = false // the view makes itself clickable; here it is only art
-        binding.vaultDArt.isFocusable = false
+        // No fingerprint or face on this phone: hide that button and make the passphrase button the main one.
+        if (!keyManager.biometricAvailable()) {
+            binding.vaultDBiometricButton.visibility = View.GONE
+            binding.vaultDOrLabel.visibility = View.GONE
+            binding.vaultDPassphraseButton.apply {
+                backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.v2_accent))
+                setTextColor(getColor(R.color.v2_on_accent))
+                strokeWidth = 0
+            }
+        }
     }
 
     override fun onStop() {
@@ -94,12 +99,23 @@ class VaultUnlockActivity : AppCompatActivity() {
         }
     }
 
+    /** "That passphrase is incorrect." plus how many tries are left before a wait, when that is known. */
+    private fun wrongPassphraseText(): String {
+        val base = getString(R.string.vault_d_wrong_passphrase)
+        val left = keyManager.freeAttemptsLeft()
+        return when {
+            left < 0 -> base
+            left == 0 -> base + " " + getString(R.string.vault_d_next_try_waits)
+            else -> base + " " + resources.getQuantityString(R.plurals.vault_d_tries_left, left, left)
+        }
+    }
+
     private fun handle(result: UnlockResult) {
         when (result) {
             UnlockResult.Success -> { Haptics.success(binding.root); setResult(RESULT_OK); finish() }
             UnlockResult.WrongPassphrase -> {
                 Haptics.error(binding.root)
-                binding.vaultDStatus.text = getString(R.string.vault_d_wrong_passphrase)
+                binding.vaultDStatus.text = wrongPassphraseText()
                 maybeTakeIntruderPhoto()
             }
             UnlockResult.Cancelled -> binding.vaultDStatus.text = getString(R.string.vault_d_biometric_cancelled)

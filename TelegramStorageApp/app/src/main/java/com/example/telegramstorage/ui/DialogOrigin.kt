@@ -23,7 +23,7 @@ fun Dialog.showFromTap() {
         return
     }
     // Keep the theme's exit; the enter is done here with the tap as the pivot.
-    window.setWindowAnimations(R.style.App_Dialog_AnimationExitOnly)
+    window.setWindowAnimations(R.style.V2_Dlg_AnimationExitOnly)
     show()
     val decor = window.decorView
     decor.alpha = 0f // hidden until the first layout, so there is no full-size flash

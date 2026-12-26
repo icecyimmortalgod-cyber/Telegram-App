@@ -13,7 +13,7 @@
         android:layout_height="56dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_empty"
-        app:tint="@color/chip_text" />
+        app:tint="@color/v2_accent" />
 
     <TextView
         android:id="@+id/emptyTitle"
@@ -21,7 +21,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="@string/empty_title"
-        android:textAppearance="@style/Text.Section"
+        android:textAppearance="@style/V2.Text.Section"
         android:breakStrategy="balanced" />
 
     <TextView
@@ -31,6 +31,6 @@
         android:layout_marginTop="4dp"
         android:gravity="center"
         android:text="@string/no_files"
-        android:textAppearance="@style/Text.Body"
-        android:textColor="@color/ink_70" />
+        android:textAppearance="@style/V2.Text.Body"
+        android:textColor="@color/v2_ink_70" />
 </LinearLayout>

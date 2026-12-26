@@ -23,7 +23,7 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@android:color/transparent"
         app:title="@string/settings_title"
-        app:titleTextColor="@color/on_surface" />
+        app:titleTextColor="@color/v2_text" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -45,7 +45,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/settings_gradient"
-            android:textAppearance="@style/Text.Section" />
+            android:textAppearance="@style/V2.Text.Section" />
 
         <LinearLayout
             android:id="@+id/paletteRow"
@@ -59,10 +59,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="@string/settings_uploads"
-            android:textAppearance="@style/Text.Section" />
+            android:textAppearance="@style/V2.Text.Section" />
 
         <com.google.android.material.card.MaterialCardView
-            style="@style/App.Card"
+            style="@style/V2.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp">
@@ -74,13 +74,13 @@
                 android:padding="18dp">
 
                 <TextView
-                    style="@style/App.Title"
+                    style="@style/V2.Text.Section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/settings_wifi_title" />
 
                 <TextView
-                    style="@style/App.Body"
+                    style="@style/V2.Text.Meta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -92,24 +92,24 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/settings_wifi_switch"
-                    android:textColor="@color/on_surface" />
+                    android:textColor="@color/v2_text" />
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="16dp"
-                    android:background="@color/glass_edge" />
+                    android:background="@color/v2_glass_edge" />
 
 
                 <TextView
-                    style="@style/App.Title"
+                    style="@style/V2.Text.Section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/settings_media_title" />
 
                 <TextView
-                    style="@style/App.Body"
+                    style="@style/V2.Text.Meta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -121,24 +121,24 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/settings_media_switch"
-                    android:textColor="@color/on_surface" />
+                    android:textColor="@color/v2_text" />
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="16dp"
-                    android:background="@color/glass_edge" />
+                    android:background="@color/v2_glass_edge" />
 
 
                 <TextView
-                    style="@style/App.Title"
+                    style="@style/V2.Text.Section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/auto_backup_title" />
 
                 <TextView
-                    style="@style/App.Body"
+                    style="@style/V2.Text.Meta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -150,11 +150,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/auto_backup_switch"
-                    android:textColor="@color/on_surface" />
+                    android:textColor="@color/v2_text" />
 
                 <TextView
                     android:id="@+id/partialAccessNotice"
-                    style="@style/App.Body"
+                    style="@style/V2.Text.Meta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -171,10 +171,10 @@
 
                     <TextView
                         android:id="@+id/backupStatusTitle"
-                        style="@style/App.Body"
+                        style="@style/V2.Text.Meta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/on_surface"
+                        android:textColor="@color/v2_text"
                         android:textStyle="bold" />
 
                     <ProgressBar
@@ -187,14 +187,14 @@
 
                     <TextView
                         android:id="@+id/backupStatusDetail"
-                        style="@style/App.Body"
+                        style="@style/V2.Text.Meta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp" />
 
                     <TextView
                         android:id="@+id/backupStatusReason"
-                        style="@style/App.Body"
+                        style="@style/V2.Text.Meta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -207,12 +207,12 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="@string/backup_notify_switch"
-                        android:textColor="@color/on_surface" />
+                        android:textColor="@color/v2_text" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/backupExistingButton"
-                    style="@style/App.Button.Tonal"
+                    style="@style/V2.Button.Tonal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
@@ -220,11 +220,19 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/folderBackupButton"
-                    style="@style/App.Button.Tonal"
+                    style="@style/V2.Button.Tonal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/folder_backup" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/privateFoldersButton"
+                    style="@style/V2.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/private_folders" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -234,10 +242,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="@string/settings_library"
-            android:textAppearance="@style/Text.Section" />
+            android:textAppearance="@style/V2.Text.Section" />
 
         <com.google.android.material.card.MaterialCardView
-            style="@style/App.Card"
+            style="@style/V2.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp">
@@ -251,14 +259,15 @@
                 android:id="@+id/dustButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:settingsRowTitle="@string/settings_dust_title" />
+                app:settingsRowTitle="@string/settings_dust_title"
+                app:settingsRowIcon="@drawable/ic_line_sparkle" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Hidden: the upload button now sits in the centre of the bottom bar, so the hand setting no longer applies. -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/handCard"
-            style="@style/App.Card"
+            style="@style/V2.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
@@ -271,13 +280,13 @@
                 android:padding="18dp">
 
                 <TextView
-                    style="@style/App.Title"
+                    style="@style/V2.Text.Section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/settings_hand_title" />
 
                 <TextView
-                    style="@style/App.Body"
+                    style="@style/V2.Text.Meta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -285,7 +294,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/handButton"
-                    style="@style/App.Button.Tonal"
+                    style="@style/V2.Button.Tonal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp" />
@@ -298,10 +307,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="@string/settings_security_heading"
-            android:textAppearance="@style/Text.Section" />
+            android:textAppearance="@style/V2.Text.Section" />
 
         <com.google.android.material.card.MaterialCardView
-            style="@style/App.Card"
+            style="@style/V2.Card.Private"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
@@ -317,22 +326,27 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:settingsRowTitle="@string/settings_row_vault"
-                app:settingsRowSubtitle="@string/settings_row_vault_sub" />
+                app:settingsRowSubtitle="@string/settings_row_vault_sub"
+                app:settingsRowIcon="@drawable/ic_line_lock"
+                app:settingsRowPrivate="true" />
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginStart="18dp"
-                android:background="@color/divider_hair" />
+                android:layout_marginStart="70dp"
+                android:background="@color/v2_private_stroke" />
                 <com.example.telegramstorage.ui.settings.SettingsRowView
                 android:id="@+id/securityToolsButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:settingsRowTitle="@string/settings_row_recovery" />
+                app:settingsRowTitle="@string/settings_row_recovery"
+                app:settingsRowSubtitle="@string/settings_row_recovery_sub"
+                app:settingsRowIcon="@drawable/ic_line_shield"
+                app:settingsRowPrivate="true" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
-            style="@style/App.Card"
+            style="@style/V2.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp">
@@ -344,13 +358,13 @@
                 android:padding="18dp">
 
                 <TextView
-                    style="@style/App.Title"
+                    style="@style/V2.Text.Section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/settings_security_title" />
 
                 <TextView
-                    style="@style/App.Body"
+                    style="@style/V2.Text.Meta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -362,14 +376,15 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/settings_lock_switch"
-                    android:textColor="@color/on_surface" />
+                    android:textColor="@color/v2_text" />
 
                 <com.example.telegramstorage.ui.settings.SettingsRowView
                 android:id="@+id/lockTimeoutButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:settingsRowTitle="@string/settings_lock_timeout_title"
-                android:visibility="gone" />
+                android:visibility="gone"
+                app:settingsRowIcon="@drawable/ic_line_lock" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/hideRecentsSwitch"
@@ -377,10 +392,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:text="@string/settings_hide_recents"
-                    android:textColor="@color/on_surface" />
+                    android:textColor="@color/v2_text" />
 
                 <TextView
-                    style="@style/App.Body"
+                    style="@style/V2.Text.Meta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/settings_hide_recents_desc" />
@@ -389,7 +404,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
-            style="@style/App.Card"
+            style="@style/V2.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp">
@@ -404,7 +419,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:settingsRowTitle="@string/settings_previews_clear"
-                app:settingsRowSubtitle="@string/settings_previews_title" />
+                app:settingsRowSubtitle="@string/settings_previews_title"
+                app:settingsRowIcon="@drawable/ic_line_trash" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -413,10 +429,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="@string/settings_account"
-            android:textAppearance="@style/Text.Section" />
+            android:textAppearance="@style/V2.Text.Section" />
 
         <com.google.android.material.card.MaterialCardView
-            style="@style/App.Card"
+            style="@style/V2.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp">
@@ -431,22 +447,24 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:settingsRowTitle="@string/settings_channels_button"
-                app:settingsRowSubtitle="@string/settings_channels_desc" />
+                app:settingsRowSubtitle="@string/settings_channels_desc"
+                app:settingsRowIcon="@drawable/ic_line_folder" />
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginStart="18dp"
-                android:background="@color/divider_hair" />
+                android:background="@color/v2_divider_hair" />
                 <com.example.telegramstorage.ui.settings.SettingsRowView
                 android:id="@+id/chooseChannelButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:settingsRowTitle="@string/settings_choose_channel_button" />
+                app:settingsRowTitle="@string/settings_choose_channel_button"
+                app:settingsRowIcon="@drawable/ic_line_send" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
-            style="@style/App.Card"
+            style="@style/V2.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp">
@@ -461,14 +479,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:settingsRowTitle="@string/settings_credentials"
-                app:settingsRowSubtitle="@string/settings_row_credentials_sub" />
+                app:settingsRowSubtitle="@string/settings_row_credentials_sub"
+                app:settingsRowIcon="@drawable/ic_line_hash" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/credentialsCard"
             android:visibility="gone"
-            style="@style/App.Card"
+            style="@style/V2.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp">
@@ -480,14 +499,14 @@
                 android:padding="18dp">
 
                 <TextView
-                    style="@style/App.Title"
+                    style="@style/V2.Text.Section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/settings_credentials" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/apiIdLayout"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/V2.Field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -504,7 +523,7 @@
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/apiHashLayout"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/V2.Field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -532,15 +551,11 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/logoutButton"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/V2.Button.Destructive"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="20dp"
-                android:text="@string/auth_logout"
-                android:textAllCaps="false"
-                android:textColor="@color/error"
-                app:cornerRadius="26dp"
-                app:strokeColor="@color/error" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/auth_logout" />
         </LinearLayout>
     </ScrollView>
     </LinearLayout>

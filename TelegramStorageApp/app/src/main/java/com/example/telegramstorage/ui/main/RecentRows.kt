@@ -64,19 +64,19 @@ internal object RecentRow {
     }
 
     private fun tileBg(c: FileCategory) = when (c) {
-        FileCategory.IMAGES -> R.color.tile_images_bg
-        FileCategory.VIDEOS -> R.color.tile_videos_bg
-        FileCategory.PDFS -> R.color.tile_pdfs_bg
-        FileCategory.DOCUMENTS -> R.color.tile_docs_bg
-        FileCategory.OTHER -> R.color.tile_other_bg
+        FileCategory.IMAGES -> R.color.v2_bg
+        FileCategory.VIDEOS -> R.color.v2_tone_top
+        FileCategory.PDFS -> R.color.v2_sunken
+        FileCategory.DOCUMENTS -> R.color.v2_tone_top
+        FileCategory.OTHER -> R.color.v2_bg
     }
 
     private fun tileIcon(c: FileCategory) = when (c) {
-        FileCategory.IMAGES -> R.color.tile_images_icon
-        FileCategory.VIDEOS -> R.color.tile_videos_icon
-        FileCategory.PDFS -> R.color.tile_pdfs_icon
-        FileCategory.DOCUMENTS -> R.color.tile_docs_icon
-        FileCategory.OTHER -> R.color.tile_other_icon
+        FileCategory.IMAGES -> R.color.v2_tile_images_icon
+        FileCategory.VIDEOS -> R.color.v2_tile_videos_icon
+        FileCategory.PDFS -> R.color.v2_tile_pdfs_icon
+        FileCategory.DOCUMENTS -> R.color.v2_tile_docs_icon
+        FileCategory.OTHER -> R.color.v2_tile_other_icon
     }
 
     private fun tile(b: ItemRecentBinding, c: FileCategory) {
@@ -145,7 +145,7 @@ internal object RecentRow {
 /** Each row is its own glass card; the outline clip keeps the press ripple inside the rounded corners. */
 internal class RecentHolder(val b: ItemRecentBinding) : RecyclerView.ViewHolder(b.root) {
     init {
-        Glass.apply(b.root, 18f)
+        Glass.card(b.root, 18f)
         b.root.clipToOutline = true
     }
 }

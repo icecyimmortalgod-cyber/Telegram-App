@@ -74,8 +74,8 @@ class LiquidBackground(private val palette: Int, private val density: Float) : D
                 canvas.translate(w * d[0], h * d[1])
                 canvas.scale(d[2] * density, d[3] * density)
                 paint.shader = RadialGradient(
-                    -.3f, -.3f, 1.3f, intArrayOf(alpha(inner, 220), alpha(outer, 150), alpha(outer, 0)),
-                    floatArrayOf(0f, .72f, 1f), Shader.TileMode.CLAMP,
+                    -.3f, -.3f, 1.3f, intArrayOf(alpha(inner, 190), alpha(outer, 110), alpha(outer, 0)),
+                    floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP, // soft falloff: no hard edge on the drops
                 )
                 canvas.drawCircle(0f, 0f, 1f, paint)
                 canvas.restore()

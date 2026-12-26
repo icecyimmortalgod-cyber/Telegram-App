@@ -166,4 +166,52 @@ class AppDatabaseMigrationTest {
             db.close()
         }
     }
+
+    /** Queued uploads written by v8 (before the Private switch existed) must survive 8 -> 9 -> 10 as normal, non-private uploads. */
+    @Test
+    fun aQueuedUploadFromV8SurvivesAndStaysNonPrivate() = runBlocking {
+        createOldDatabase(8, 101L)
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(dbName)
+                .callback(object : SupportSQLiteOpenHelper.Callback(8) {
+                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                })
+                .build(),
+        )
+        helper.writableDatabase.execSQL(
+            "INSERT INTO pending_uploads (uri, category, display_name, size, status, source, error, created_at) " +
+                "VALUES ('content://x/old', 'IMAGES', 'old.jpg', 7, 'QUEUED', 'MANUAL', NULL, 1700000000000)",
+        )
+        helper.close()
+
+        val db = openCurrent()
+        try {
+            val queued = db.pendingUploadDao().nextQueued()
+            assertEquals("old.jpg", queued?.displayName)
+            assertEquals(0, queued?.privateTarget)
+        } finally {
+            db.close()
+        }
+    }
+
+    /** The Private index created by 9 -> 10 must accept rows, refuse a duplicate message, and be searchable by label. */
+    @Test
+    fun thePrivateIndexAndLedgerWorkAfterUpgradingFromV8() = runBlocking {
+        createOldDatabase(8, 101L)
+        val db = openCurrent()
+        try {
+            val index = db.privateIndexDao()
+            val entry = PrivateIndexEntry(messageId = 5L, chatId = -100L, labels = "size:large anatomy:tits", score = 0.8f, durationMs = 0L, indexedAt = 1L, thumbPath = null)
+            assertNotEquals(-1L, index.insert(entry))
+            assertEquals(-1L, index.insert(entry.copy(id = 0L))) // same chat + message: refused by the unique index
+            assertEquals(1, index.search(listOf("anatomy:tits")).size)
+            assertEquals(1, index.countByMessage(-100L, 5L))
+            db.privateSentLedgerDao().insert(PrivateSentEntry("hash-1", 1L))
+            assertEquals(1, db.privateSentLedgerDao().count("hash-1"))
+        } finally {
+            db.close()
+        }
+    }
 }

@@ -25,6 +25,8 @@ import com.example.telegramstorage.R
 import com.example.telegramstorage.backup.AutoBackup
 import com.example.telegramstorage.backup.FolderBackup
 import com.example.telegramstorage.backup.FolderConfig
+import com.example.telegramstorage.backup.PrivateFolders
+import com.example.telegramstorage.scan.ScanReviewStore
 import com.example.telegramstorage.data.DustPolicy
 import com.example.telegramstorage.data.PendingUpload
 import com.example.telegramstorage.data.FileCategory
@@ -105,7 +107,7 @@ class SettingsActivity : AppCompatActivity() {
                 text = name
                 textSize = 12f
                 gravity = android.view.Gravity.CENTER
-                setTextColor(getColor(R.color.peach_pale))
+                setTextColor(getColor(R.color.v2_secondary))
                 setPadding(0, (8 * d).toInt(), 0, 0)
             }
             val column = android.widget.LinearLayout(this).apply {
@@ -186,6 +188,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         binding.folderBackupButton.setOnClickListener { showFolderBackup() }
+        binding.privateFoldersButton.setOnClickListener { showPrivateFolders() }
 
         binding.backupExistingButton.setOnClickListener {
             if (!AutoBackup.hasFullAccess(this)) {
@@ -413,6 +416,62 @@ class SettingsActivity : AppCompatActivity() {
                     Toast.makeText(this, R.string.folder_backup_saved, Toast.LENGTH_SHORT).show()
                 }
             }
+            .show()
+    }
+
+    private val privateFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree == null) return@registerForActivityResult
+        val msg = if (PrivateFolders.add(this, tree)) R.string.private_folders_added else R.string.private_folders_not_added
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    }
+
+    /** Private folders: add, remove, and decide for the videos waiting from them (a count only is shown). */
+    private fun showPrivateFolders() {
+        val folders = PrivateFolders.folders(this)
+        val waiting = ScanReviewStore.count(this)
+        val dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.private_folders_title)
+        if (folders.isEmpty()) {
+            dialog.setMessage(R.string.private_folders_empty)
+        } else {
+            val lines = folders.map { PrivateFolders.label(it) } + getString(R.string.private_folders_waiting, waiting)
+            dialog.setItems(lines.toTypedArray()) { _, which ->
+                if (which == folders.size && waiting > 0) {
+                    chooseWaitingRoute()
+                } else if (which < folders.size) {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.folder_backup_remove_title)
+                        .setPositiveButton(R.string.folder_backup_remove) { _, _ ->
+                            PrivateFolders.remove(this, folders[which])
+                            Toast.makeText(this, R.string.private_folders_removed, Toast.LENGTH_SHORT).show()
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                }
+            }
+        }
+        dialog.setPositiveButton(R.string.folder_backup_add) { _, _ ->
+            AppLock.expectReturn()
+            privateFolderPicker.launch(null)
+        }
+        dialog.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun chooseWaitingRoute() {
+        val choices = arrayOf(
+            getString(R.string.private_choice_private),
+            getString(R.string.private_choice_normal),
+            getString(R.string.private_choice_skip),
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.private_folders_choose_title)
+            .setItems(choices) { _, which ->
+                val choice = PrivateFolders.Choice.values()[which]
+                lifecycleScope.launch {
+                    PrivateFolders.resolveAll(this@SettingsActivity, uploadQueue, choice)
+                    Toast.makeText(this@SettingsActivity, R.string.private_folders_routed, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 

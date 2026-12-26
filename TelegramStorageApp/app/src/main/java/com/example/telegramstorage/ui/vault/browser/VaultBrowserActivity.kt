@@ -59,6 +59,7 @@ class VaultBrowserActivity : AppCompatActivity() {
     @Inject lateinit var panicTrigger: VaultPanicTrigger
     @Inject lateinit var tempFileLockWatcher: VaultTempFileLockWatcher
     @Inject lateinit var imports: VaultImportRunner
+    @Inject lateinit var offline: com.example.telegramstorage.vault.offline.VaultOfflineService
 
     private lateinit var list: LinearLayout
     private var addButton: MaterialButton? = null
@@ -72,6 +73,39 @@ class VaultBrowserActivity : AppCompatActivity() {
     private val pickPrivateFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@registerForActivityResult
         imports.add(uris)
+    }
+    /** Save offline: the entry waits here while the user picks where the `.vd` goes. */
+    private var offlineEntryId: String? = null
+    private val createOfflineFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { target ->
+        val id = offlineEntryId
+        offlineEntryId = null
+        if (target == null || id == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            Toast.makeText(this@VaultBrowserActivity, R.string.offline_saving, Toast.LENGTH_SHORT).show()
+            val message = runCatching { offline.saveOffline(id, target) }
+                .fold({ getString(R.string.offline_saved) }, { getString(R.string.offline_save_failed, it.message ?: it.javaClass.simpleName) })
+            Toast.makeText(this@VaultBrowserActivity, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Bring back: one or more `.vd` files go back into the Vault (and to the Telegram account that is signed in now). */
+    private val pickOfflineFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        lifecycleScope.launch {
+            var restored = 0
+            var failure: String? = null
+            for (uri in uris) {
+                runCatching { offline.bringBack(uri) }
+                    .onSuccess { restored++ }
+                    .onFailure { failure = it.message ?: it.javaClass.simpleName }
+            }
+            val message = if (failure == null) {
+                resources.getQuantityString(R.plurals.offline_brought_back, restored, restored)
+            } else {
+                getString(R.string.offline_bring_back_failed, restored, uris.size, failure)
+            }
+            Toast.makeText(this@VaultBrowserActivity, message, Toast.LENGTH_LONG).show()
+        }
     }
     private var observing = false
     private var shakeSensor: ShakeSensor? = null
@@ -111,26 +145,52 @@ class VaultBrowserActivity : AppCompatActivity() {
         list.translationY = 16 * resources.displayMetrics.density
         list.animate().alpha(1f).translationY(0f).setDuration(280L)
             .setInterpolator(android.view.animation.DecelerateInterpolator(2f)).start()
-        addText("Private Vault", 30f, true)
-        addText(getString(R.string.vault_d_home_subtitle), 13f, false)
+        // Lilac lock badge + title: the Vault looks like Private everywhere.
+        list.addView(
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                addView(
+                    ImageView(this@VaultBrowserActivity).apply {
+                        setImageResource(R.drawable.ic_line_lock)
+                        imageTintList = ColorStateList.valueOf(getColor(R.color.v2_private))
+                        setBackgroundResource(R.drawable.bg_lock_badge)
+                        setPadding(px(11), px(11), px(11), px(11))
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    },
+                    LinearLayout.LayoutParams(px(48), px(48)),
+                )
+                addView(
+                    TextView(this@VaultBrowserActivity).apply {
+                        text = "Private Vault"
+                        textSize = 24f
+                        setTextColor(getColor(R.color.v2_text))
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    },
+                    LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(12) },
+                )
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(6) },
+        )
+        addText(getString(R.string.vault_d_home_subtitle), 14f, false)
         val summaryCount = TextView(this).apply {
             textSize = 34f
-            setTextColor(getColor(R.color.warm_white))
+            setTextColor(getColor(R.color.v2_text))
         }
         val summarySize = TextView(this).apply {
-            textSize = 13f
-            setTextColor(getColor(R.color.cool_grey))
+            textSize = 14f
+            setTextColor(getColor(R.color.v2_muted))
         }
         val summary = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            Glass.apply(this, 24f)
+            setBackgroundResource(R.drawable.bg_card_private)
             setPadding(px(20), px(16), px(20), px(16))
             addView(summaryCount)
             addView(summarySize)
             // No countdown: the vault only locks after the app is left, so this states that rule.
             addView(TextView(this@VaultBrowserActivity).apply {
-                textSize = 13f
-                setTextColor(getColor(R.color.cool_grey))
+                textSize = 14f
+                setTextColor(getColor(R.color.v2_muted))
                 text = lockRule()
                 setPadding(0, px(8), 0, 0)
             })
@@ -140,14 +200,27 @@ class VaultBrowserActivity : AppCompatActivity() {
         val addBtn = MaterialButton(this).apply {
             text = "+ Add private file to Vault"
             isAllCaps = false
-            backgroundTintList = ColorStateList.valueOf(getColor(R.color.pal_peach))
-            setTextColor(getColor(R.color.pal_ink))
+            backgroundTintList = ColorStateList.valueOf(getColor(R.color.v2_accent))
+            setTextColor(getColor(R.color.v2_bg))
             cornerRadius = (26 * resources.displayMetrics.density).toInt()
             minHeight = (52 * resources.displayMetrics.density).toInt()
             setOnClickListener { launchPrivatePicker() }
         }
         addButton = addBtn
         list.addView(addBtn, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        list.addView(
+            MaterialButton(this).apply {
+                text = getString(R.string.offline_bring_back)
+                isAllCaps = false
+                cornerRadius = (16 * resources.displayMetrics.density).toInt()
+                setOnClickListener {
+                    AppLock.expectReturn()
+                    VaultAutoLock.expectReturn()
+                    pickOfflineFiles.launch(arrayOf("*/*"))
+                }
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 },
+        )
 
         list.addView(VaultPanicButton(this).apply { bind(panicTrigger) }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
         list.addView(
@@ -163,8 +236,8 @@ class VaultBrowserActivity : AppCompatActivity() {
         )
         val warningBanner = TextView(this).apply {
             visibility = android.view.View.GONE
-            textSize = 13f
-            setTextColor(getColor(R.color.warm_white))
+            textSize = 14f
+            setTextColor(getColor(R.color.v2_text))
             Glass.apply(this, 20f)
             setPadding(32, 28, 32, 28)
         }
@@ -175,8 +248,8 @@ class VaultBrowserActivity : AppCompatActivity() {
             MaterialButton(this).apply {
                 text = getString(R.string.vault_d_lock_now)
                 isAllCaps = false
-                backgroundTintList = ColorStateList.valueOf(getColor(R.color.pal_peach))
-                setTextColor(getColor(R.color.pal_ink))
+                backgroundTintList = ColorStateList.valueOf(getColor(R.color.v2_accent))
+                setTextColor(getColor(R.color.v2_bg))
                 cornerRadius = px(26)
                 minHeight = px(52)
                 setOnClickListener { keyManager.lock() }
@@ -249,8 +322,8 @@ class VaultBrowserActivity : AppCompatActivity() {
         if (entries.isEmpty()) {
             container.addView(TextView(this).apply {
                 text = "No protected files yet. Tap \"+ Add private file to Vault\" above to upload one."
-                textSize = 15f
-                setTextColor(getColor(R.color.warm_white))
+                textSize = 16f
+                setTextColor(getColor(R.color.v2_text))
                 setPadding(0, px(8), 0, px(8))
             })
             return
@@ -265,7 +338,7 @@ class VaultBrowserActivity : AppCompatActivity() {
                 val row = LinearLayout(this)
                 three.forEach { entry ->
                     val tile = FrameLayout(this).apply {
-                        Glass.apply(this, 14f)
+                        Glass.card(this, 14f)
                         clipToOutline = true
                         contentDescription = entry.displayName
                         thumbs[entry.id]?.let { bitmap ->
@@ -277,7 +350,7 @@ class VaultBrowserActivity : AppCompatActivity() {
                         addView(TextView(context).apply {
                             text = if (entry.category == FileCategory.VIDEOS) "▶ 🔒" else "🔒"
                             textSize = 12f
-                            setTextColor(getColor(R.color.warm_white))
+                            setTextColor(getColor(R.color.v2_text))
                         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, px(6), px(4)) })
                     }
                     openOrDelete(tile, entry)
@@ -290,7 +363,7 @@ class VaultBrowserActivity : AppCompatActivity() {
             container.addView(heading(R.string.vault_d_documents))
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                Glass.apply(this, 24f)
+                Glass.privateGlass(this, 24f)
             }
             documents.forEach { entry ->
                 val row = LinearLayout(this).apply {
@@ -301,12 +374,12 @@ class VaultBrowserActivity : AppCompatActivity() {
                     addView(TextView(context).apply {
                         text = entry.displayName
                         textSize = 16f
-                        setTextColor(getColor(R.color.warm_white))
+                        setTextColor(getColor(R.color.v2_text))
                     })
                     addView(TextView(context).apply {
                         text = "${android.text.format.Formatter.formatShortFileSize(context, entry.plainSize.coerceAtLeast(0L))}  •  ${DateFormat.getDateInstance().format(entry.createdAt)}"
                         textSize = 12f
-                        setTextColor(getColor(R.color.cool_grey))
+                        setTextColor(getColor(R.color.v2_muted))
                     })
                 }
                 openOrDelete(row, entry)
@@ -318,8 +391,8 @@ class VaultBrowserActivity : AppCompatActivity() {
 
     private fun heading(res: Int) = TextView(this).apply {
         text = getString(res)
-        textSize = 18f
-        setTextColor(getColor(R.color.warm_white))
+        textSize = 16f
+        setTextColor(getColor(R.color.v2_private))
         setPadding(0, px(16), 0, px(8))
     }
 
@@ -328,24 +401,54 @@ class VaultBrowserActivity : AppCompatActivity() {
         view.isFocusable = true
         view.setOnClickListener { startActivity(VaultRoutes.viewer(this, entry.id)) }
         view.setOnLongClickListener {
-            MaterialAlertDialogBuilder(this).setTitle("Delete protected file?")
-                .setMessage("The protected copy and its remote encrypted file will be deleted.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Delete") { _, _ ->
-                    lifecycleScope.launch {
-                        runCatching { fileService.remove(entry.id) }
-                            .onFailure {
-                                Toast.makeText(
-                                    this@VaultBrowserActivity,
-                                    "Could not delete protected file.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            }
+            MaterialAlertDialogBuilder(this)
+                .setItems(arrayOf(getString(R.string.offline_save_action), getString(R.string.offline_delete_action), getString(R.string.offline_wipe_action))) { _, which ->
+                    if (which == 2) {
+                        confirmWipeOfflineCopies()
+                    } else if (which == 0) {
+                        offlineEntryId = entry.id
+                        AppLock.expectReturn()
+                        VaultAutoLock.expectReturn()
+                        createOfflineFile.launch(offline.newOfflineFileName())
+                    } else {
+                        confirmDelete(entry)
                     }
                 }
                 .showFromTap()
             true
         }
+    }
+
+    private fun confirmWipeOfflineCopies() {
+        MaterialAlertDialogBuilder(this)
+            .setMessage(R.string.offline_wipe_confirm)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.offline_wipe_action) { _, _ ->
+                lifecycleScope.launch {
+                    val gone = offline.wipeAllOfflineCopies()
+                    Toast.makeText(this@VaultBrowserActivity, getString(R.string.offline_wiped, gone), Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
+    private fun confirmDelete(entry: VaultEntry) {
+        MaterialAlertDialogBuilder(this).setTitle("Delete protected file?")
+            .setMessage("The protected copy and its remote encrypted file will be deleted.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Delete") { _, _ ->
+                lifecycleScope.launch {
+                    runCatching { fileService.remove(entry.id) }
+                        .onFailure {
+                            Toast.makeText(
+                                this@VaultBrowserActivity,
+                                "Could not delete protected file.",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                }
+            }
+            .showFromTap()
     }
 
     private fun px(dp: Int) = (dp * resources.displayMetrics.density).toInt()
@@ -376,7 +479,7 @@ class VaultBrowserActivity : AppCompatActivity() {
         list.addView(TextView(this).apply {
             text = value
             textSize = size
-            setTextColor(getColor(R.color.warm_white))
+            setTextColor(getColor(R.color.v2_text))
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
             setPadding(0, 0, 0, 14)
         })

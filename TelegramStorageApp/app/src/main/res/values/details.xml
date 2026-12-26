@@ -1,41 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- File information screen: always dark, so these colours have no night variant. -->
 <resources>
-    <color name="detail_bg">@color/pal_ink</color>
-    <color name="detail_btn">@color/pal_navy</color>
-    <color name="detail_card_dark">@color/pal_navy</color>
-    <color name="detail_card_light">@color/warm_white</color>
-    <color name="detail_text">@color/warm_white</color>
-    <color name="detail_meta">@color/cool_grey</color>
-    <color name="detail_on_light">@color/pal_ink</color>
+    <color name="detail_bg">@color/v2_bg</color>
+    <color name="detail_btn">@color/v2_card</color>
+    <color name="detail_card_dark">@color/v2_card</color>
+    <color name="detail_card_light">@color/v2_text</color>
+    <color name="detail_text">@color/v2_text</color>
+    <color name="detail_meta">@color/v2_muted</color>
+    <color name="detail_on_light">@color/v2_bg</color>
     <color name="detail_on_light_meta">#5C667C</color>
-    <color name="detail_chip_bg">@color/pal_slate</color>
-    <color name="detail_ok_bg">@color/pal_slate</color>
-    <color name="detail_ok_text">@color/pal_peach</color>
-    <color name="detail_panel_top">@color/pal_wine</color>
-    <color name="detail_panel_bottom">@color/pal_ink</color>
-    <color name="detail_row_bg">#66151E2F</color>
-    <color name="detail_row_label">#CBB8BE</color>
-    <color name="detail_ruler">#33151E2F</color>
+    <color name="detail_chip_bg">@color/v2_sunken</color>
+    <color name="detail_ok_bg">@color/v2_sunken</color>
+    <color name="detail_ok_text">@color/v2_accent</color>
+    <color name="detail_panel_top">@color/v2_tone_top</color>
+    <color name="detail_panel_bottom">@color/v2_bg</color>
+    <color name="detail_row_bg">#660B1613</color>
+    <color name="detail_row_label">@color/v2_muted</color>
+    <color name="detail_ruler">#330B1613</color>
     <color name="detail_ruler_dark">#40FFF3EE</color>
-    <color name="ruler_marker">@color/pal_red</color>
-    <color name="detail_accent">@color/pal_peach</color>
-    <color name="detail_action_bg">#33151E2F</color>
+    <color name="ruler_marker">@color/v2_accent_deep</color>
+    <color name="detail_accent">@color/v2_accent</color>
+    <color name="detail_action_bg">#330B1613</color>
 
     <dimen name="detail_preview_height">440dp</dimen>
     <dimen name="detail_peek">252dp</dimen>
 
-    <style name="AppTheme.Details" parent="AppTheme.Edge">
+    <style name="AppTheme.Details" parent="AppTheme.V2.Edge">
         <item name="android:windowBackground">@color/detail_bg</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
-    <style name="App.Shape.Hero" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">0dp</item>
-        <item name="cornerSizeBottomLeft">28dp</item>
-        <item name="cornerSizeBottomRight">28dp</item>
-    </style>
 
     <!-- Action in the graphite panel: icon over a small label -->
     <style name="Detail.Action" parent="">
@@ -85,12 +79,12 @@
         <item name="android:layout_weight">1</item>
         <item name="android:orientation">vertical</item>
     </style>
-    <style name="Detail.RowLabel" parent="Text.Meta">
+    <style name="Detail.RowLabel" parent="V2.Text.Meta">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">@color/detail_row_label</item>
     </style>
-    <style name="Detail.RowValue" parent="Text.Row">
+    <style name="Detail.RowValue" parent="V2.Text.Row">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">@color/detail_text</item>
@@ -104,7 +98,7 @@
         <item name="android:importantForAccessibility">no</item>
         <item name="android:tint">@color/detail_text</item>
     </style>
-    <style name="Detail.ActionLabel" parent="Text.Tile">
+    <style name="Detail.ActionLabel" parent="V2.Text.Tile">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">4dp</item>

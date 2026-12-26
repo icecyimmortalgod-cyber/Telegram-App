@@ -78,11 +78,11 @@ class UploadArc(
 
     private fun colorOf(c: FileCategory) = activity.getColor(
         when (c) {
-            FileCategory.IMAGES -> R.color.category_images
-            FileCategory.VIDEOS -> R.color.category_videos
-            FileCategory.PDFS -> R.color.category_pdfs
-            FileCategory.DOCUMENTS -> R.color.category_documents
-            FileCategory.OTHER -> R.color.category_other
+            FileCategory.IMAGES -> R.color.v2_category_images
+            FileCategory.VIDEOS -> R.color.v2_category_videos
+            FileCategory.PDFS -> R.color.v2_category_pdfs
+            FileCategory.DOCUMENTS -> R.color.v2_category_documents
+            FileCategory.OTHER -> R.color.v2_category_other
         },
     )
 
@@ -96,7 +96,7 @@ class UploadArc(
         )
         overlay.removeAllViews()
         entries.clear()
-        overlay.setBackgroundColor(Color.parseColor("#B8151E2F"))
+        overlay.setBackgroundColor(Color.parseColor("#B80B1613"))
         overlay.visibility = View.VISIBLE
         overlay.alpha = 0f
         overlay.animate().alpha(1f).setDuration(140).start()
@@ -115,9 +115,9 @@ class UploadArc(
         // Floating status caption above the arc showing the currently targeted option.
         val caption = TextView(activity).apply {
             text = if (fromDrag) "Slide thumb to a file type" else "Choose a file type or Private Vault"
-            textSize = 13f
+            textSize = 14f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(activity.getColor(R.color.warm_white))
+            setTextColor(activity.getColor(R.color.v2_text))
             gravity = Gravity.CENTER
             setPadding(dp(14f).toInt(), dp(6f).toInt(), dp(14f).toInt(), dp(6f).toInt())
             alpha = 0f
@@ -146,16 +146,16 @@ class UploadArc(
             }
             val bgColor = when (target) {
                 is ArcTarget.Category -> colorOf(target.category)
-                ArcTarget.PrivateVault -> activity.getColor(R.color.pal_wine)
+                ArcTarget.PrivateVault -> activity.getColor(R.color.v2_tone_top)
             }
             val fgColor = when (target) {
-                is ArcTarget.Category -> activity.getColor(R.color.pal_ink)
-                ArcTarget.PrivateVault -> activity.getColor(R.color.pal_peach)
+                is ArcTarget.Category -> activity.getColor(R.color.v2_bg)
+                ArcTarget.PrivateVault -> activity.getColor(R.color.v2_accent)
             }
 
             val b = MaterialButton(activity).apply {
                 text = labelText
-                textSize = 10.5f
+                textSize = 12f
                 isAllCaps = false
                 insetTop = 0; insetBottom = 0
                 setPadding(0, 0, 0, 0)
@@ -164,7 +164,7 @@ class UploadArc(
                 backgroundTintList = ColorStateList.valueOf(bgColor)
                 setTextColor(fgColor)
                 if (isPrivate) {
-                    strokeColor = ColorStateList.valueOf(activity.getColor(R.color.pal_peach))
+                    strokeColor = ColorStateList.valueOf(activity.getColor(R.color.v2_accent))
                     strokeWidth = dp(1.75f).toInt()
                 }
                 contentDescription = if (isPrivate) "Add private file to Vault" else labelText
@@ -298,12 +298,12 @@ class UploadArc(
             }
             caption.setTextColor(
                 activity.getColor(
-                    if (entry.target is ArcTarget.PrivateVault) R.color.pal_peach else R.color.warm_white,
+                    if (entry.target is ArcTarget.PrivateVault) R.color.v2_accent else R.color.v2_text,
                 ),
             )
         } else {
             caption.text = "Slide thumb to a file type"
-            caption.setTextColor(activity.getColor(R.color.cool_grey))
+            caption.setTextColor(activity.getColor(R.color.v2_muted))
         }
         // Re-center horizontally when caption length changes.
         caption.measure(

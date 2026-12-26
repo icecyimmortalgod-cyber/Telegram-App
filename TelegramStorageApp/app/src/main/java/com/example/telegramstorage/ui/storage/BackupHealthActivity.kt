@@ -104,8 +104,8 @@ class BackupHealthActivity : AppCompatActivity() {
         for (item in problems.take(MAX_LISTED)) {
             binding.problemList.addView(
                 TextView(this).apply {
-                    textSize = 15f
-                    setTextColor(getColor(R.color.on_surface))
+                    textSize = 16f
+                    setTextColor(getColor(R.color.v2_text))
                     setPadding(0, padV, 0, padV)
                     text = getString(
                         R.string.health_problem_row,
@@ -120,7 +120,7 @@ class BackupHealthActivity : AppCompatActivity() {
             binding.problemList.addView(
                 TextView(this).apply {
                     textSize = 14f
-                    setTextColor(getColor(R.color.text_secondary))
+                    setTextColor(getColor(R.color.v2_muted))
                     text = resources.getQuantityString(R.plurals.health_more, problems.size - MAX_LISTED, problems.size - MAX_LISTED)
                 },
             )

@@ -79,7 +79,7 @@ class TrashActivity : AppCompatActivity() {
         val items = withContext(Dispatchers.IO) { repository.trashItems() }
         list.removeAllViews()
         if (items.isEmpty()) {
-            list.addView(label(getString(R.string.trash_empty), 15f))
+            list.addView(label(getString(R.string.trash_empty), 16f))
             return
         }
         for (item in items) list.addView(row(item))
@@ -147,7 +147,7 @@ class TrashActivity : AppCompatActivity() {
                     secondary = true,
                 ),
             )
-            addView(label(getString(R.string.trash_deleted_on, deletedOn), 13f, secondary = true))
+            addView(label(getString(R.string.trash_deleted_on, deletedOn), 14f, secondary = true))
         }
 
         val top = LinearLayout(this).apply {
@@ -229,7 +229,7 @@ class TrashActivity : AppCompatActivity() {
     private fun label(value: String, sizeSp: Float, bold: Boolean = false, secondary: Boolean = false) = TextView(this).apply {
         text = value
         textSize = sizeSp
-        setTextColor(getColor(if (secondary) R.color.text_secondary else R.color.on_surface))
+        setTextColor(getColor(if (secondary) R.color.v2_muted else R.color.v2_text))
         if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
     }
 

@@ -87,6 +87,8 @@ class TelegramRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val releaseMetadata: LibraryMetadataStore,
     private val recycleBin: RecycleBinStore,
+    private val privateUploader: com.example.telegramstorage.upload.PrivateUploader,
+    private val privateLabeler: com.example.telegramstorage.scan.PrivateLabeler,
 ) {
 
     private val dao = database.telegramFileDao()
@@ -608,6 +610,13 @@ class TelegramRepository @Inject constructor(
                     UiText.of(R.string.channel_not_admin),
                 )
             }
+            if (loadPrivateChannelId() == chatId) {
+                throw TdError(
+                    -1,
+                    "That channel is reserved",
+                    UiText.of(R.string.channel_not_admin),
+                )
+            }
             val old = loadChannelId(category)
             prefs.edit().putLong(category.name, chatId).apply()
             old
@@ -1096,6 +1105,288 @@ class TelegramRepository @Inject constructor(
             chat.id
         }
 
+    /** Stored chat id of the Private channel, if one was created (or found) on this phone. */
+    private fun loadPrivateChannelId(): Long? =
+        if (prefs.contains(PrivateChannel.PREFS_KEY)) prefs.getLong(PrivateChannel.PREFS_KEY, 0L) else null
+
+
+    fun privateHistory(): PrivateHistorySource = object : PrivateHistorySource {
+        override suspend fun page(fromMessageId: Long, limit: Int): List<PrivateHistoryItem> {
+            val chatId = loadPrivateChannelId() ?: return emptyList()
+            val history = transport.sendRequest(
+                TdApi.GetChatHistory().also {
+                    it.chatId = chatId
+                    it.fromMessageId = fromMessageId
+                    it.offset = 0
+                    it.limit = limit
+                    it.onlyLocal = false
+                },
+            )
+            return history.messages?.filterNotNull().orEmpty().map { m ->
+                when (val c = m.content) {
+                    is TdApi.MessageVideo -> PrivateHistoryItem(chatId, m.id, c.caption?.text.orEmpty(), (c.video?.duration ?: 0) * 1000L)
+                    is TdApi.MessageDocument -> PrivateHistoryItem(chatId, m.id, c.caption?.text.orEmpty(), 0L)
+                    is TdApi.MessagePhoto -> PrivateHistoryItem(chatId, m.id, c.caption?.text.orEmpty(), 0L)
+                    else -> PrivateHistoryItem(chatId, m.id, "", 0L)
+                }
+            }
+        }
+    }
+
+    /** True when [chatId] is the Private channel; the file sync and pickers must never touch it. */
+    fun isPrivateChannel(chatId: Long): Boolean = loadPrivateChannelId() == chatId
+
+    /**
+     * The Private channel: reuse the stored one, else one found by its neutral title (a creation that
+     * was interrupted, or a reinstall), else create it once and archive it. Never creates a second one.
+     */
+    private suspend fun getOrCreatePrivateChannelId(): Long =
+        channelMutex.withLock {
+            val id = loadPrivateChannelId()
+                ?: findExistingPrivateChannelId()?.also { prefs.edit().putLong(PrivateChannel.PREFS_KEY, it).apply() }
+                ?: transport.sendRequest(
+                    TdApi.CreateNewSupergroupChat().also {
+                        it.title = PrivateChannel.TITLE
+                        it.isChannel = true
+                        it.description = PrivateChannel.DESCRIPTION
+                    },
+                ).id.also { prefs.edit().putLong(PrivateChannel.PREFS_KEY, it).apply() }
+            if (!prefs.getBoolean(PrivateChannel.ARCHIVED_KEY, false)) {
+                // Failure is not fatal: uploads still work and the archive step is retried next time.
+                runCatching {
+                    transport.sendRequest(
+                        TdApi.AddChatToList().also {
+                            it.chatId = id
+                            it.chatList = TdApi.ChatListArchive()
+                        },
+                    )
+                }.onSuccess { prefs.edit().putBoolean(PrivateChannel.ARCHIVED_KEY, true).apply() }
+            }
+            id
+        }
+
+    private suspend fun findExistingPrivateChannelId(): Long? {
+        val channels = runCatching { listChannels() }.getOrElse { emptyList() }
+        for (choice in channels) {
+            if (PrivateChannel.isPrivateChannelTitle(choice.title) && runCatching { isAdmin(choice.chatId) }.getOrDefault(false)) {
+                return choice.chatId
+            }
+        }
+        return null
+    }
+
+    /**
+     * Send [fileUri] to the Private channel and remember it only in the hash ledger. No files-table
+     * row, no thumbnail, no caption and no log line about the file. Returns false when the ledger
+     * says this file was already sent (nothing is uploaded then). A failure part-way writes nothing
+     * to the ledger, so the next try starts clean.
+     */
+    suspend fun uploadPrivate(
+        fileUri: Uri,
+        onPrepared: (suspend () -> Unit)? = null,
+        onProgress: ((Int) -> Unit)? = null,
+        labels: List<com.example.telegramstorage.scan.Label> = emptyList(),
+    ): Boolean {
+        requireUploadAllowed()
+        val ledger = database.privateSentLedgerDao()
+        val identity = withContext(Dispatchers.IO) {
+            PrivateIdentity.hash(fileUri.toString(), querySize(fileUri), queryModifiedMillis(fileUri))
+        }
+        return withHashLock(identity) {
+            if (ledger.count(identity) > 0) return@withHashLock false
+            val (pickedName, mime) = withContext(Dispatchers.IO) {
+                queryDisplayName(fileUri).let { it to resolveMime(fileUri, it) }
+            }
+            checkUploadable(fileUri, pickedName)
+            val (cacheFile, _) = copyToCache(fileUri, pickedName)
+            try {
+                val scanned = if (labels.isEmpty()) {
+                    try {
+                        privateLabeler.label(cacheFile, mime)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
+                } else {
+                    null
+                }
+                val finalLabels = scanned?.labels ?: labels
+                onPrepared?.invoke()
+                val sent = sendFileToPrivateChannel(cacheFile, mime, onProgress, com.example.telegramstorage.scan.LabelTaxonomy.captionFor(finalLabels))
+                val scan = scanned?.let { com.example.telegramstorage.upload.PrivateScan(it.score, it.version) }
+                privateUploader.onSent(identity, sent.copy(durationMs = if (sent.durationMs > 0) sent.durationMs else scanned?.durationMs ?: 0L), finalLabels, scan)
+                true
+            } finally {
+                cacheFile.parentFile?.deleteRecursively()
+            }
+        }
+    }
+
+    /** Sends [cacheFile] to the Private channel with no caption and no thumbnail. Waits for Telegram to confirm. */
+    private suspend fun sendFileToPrivateChannel(
+        cacheFile: File,
+        mime: String,
+        onProgress: ((Int) -> Unit)?,
+        caption: String = "",
+    ): com.example.telegramstorage.upload.PrivateSend {
+        val channelId = getOrCreatePrivateChannelId()
+        ensureChat(channelId)
+        val size = cacheFile.length()
+        val asMedia = UploadFormat.asMedia(context)
+        val meta = if (asMedia && mime in VIDEO_MIMES) videoMeta(cacheFile) else null
+        if (meta == null && mime.startsWith("video/")) {
+            // No file name here on purpose: this is the Private path.
+            Log.w(TAG, "Private: video sent as a document (asMedia=$asMedia, mime=$mime, listed=${mime in VIDEO_MIMES})")
+        }
+        val content: TdApi.InputMessageContent = if (meta != null) {
+            TdApi.InputMessageVideo().also { m ->
+                m.video = localFile(cacheFile)
+                m.addedStickerFileIds = IntArray(0)
+                m.duration = meta.durationSec
+                m.width = meta.width
+                m.height = meta.height
+                m.supportsStreaming = true
+                m.caption = formattedText(caption)
+            }
+        } else {
+            TdApi.InputMessageDocument().also {
+                it.document = localFile(cacheFile)
+                it.disableContentTypeDetection = true
+                it.caption = formattedText(caption)
+            }
+        }
+        val message = sendAndWait(channelId, content, size, onProgress)
+        return com.example.telegramstorage.upload.PrivateSend(message.id, message.chatId, (meta?.durationSec ?: 0) * 1000L)
+    }
+
+    /**
+     * Move a file the app lists into the Private channel. Fast path: Telegram copies the message to the
+     * Private channel on its own servers (no download, no upload, no data through the phone), and only
+     * after Telegram confirms the copy is the normal copy deleted (Telegram message and list row, no
+     * trash). If Telegram refuses the copy (for example the source channel restricts forwarding) the old
+     * path is used: download, send, then delete. The ledger row is written before the delete, so if the
+     * delete fails (offline, no rights) a retry skips the copy and just finishes the delete. The file
+     * never exists only in a half-moved state: it is in the list until the Private copy is confirmed.
+     */
+    suspend fun moveToPrivate(file: TelegramFile, onProgress: ((Int) -> Unit)? = null) {
+        requireUploadAllowed()
+        if (isPrivateChannel(file.channelId)) return // already private; the list never holds these rows
+        val ledger = database.privateSentLedgerDao()
+        val identity = PrivateIdentity.hash("library:${file.channelId}:${file.messageId}", file.fileSize, 0L)
+        withHashLock(identity) {
+            if (ledger.count(identity) == 0) {
+                try {
+                    copyToPrivateOnServer(file)
+                    onProgress?.invoke(100)
+                } catch (e: TdError) {
+                    // Copy refused or not confirmed: the orphan (if any) is already cleaned up. Fall back.
+                    moveToPrivateByReupload(file, onProgress)
+                }
+                ledger.insert(PrivateSentEntry(identity, System.currentTimeMillis()))
+            }
+            deleteFiles(listOf(file))
+        }
+    }
+
+    /**
+     * Copies [file]'s message into the Private channel inside Telegram (forward as a copy, so there is no
+     * "Forwarded from" header, and without the caption) and waits until Telegram confirms it. On any
+     * failure the unconfirmed copy is deleted again and the error is rethrown; the original is untouched.
+     */
+    private suspend fun copyToPrivateOnServer(file: TelegramFile) {
+        val privateChannel = getOrCreatePrivateChannelId()
+        ensureChat(privateChannel)
+        ensureChat(file.channelId)
+        // Subscribe BEFORE forwarding so a "send succeeded" that beats the response is not missed.
+        val events = Channel<SendEvent>(Channel.UNLIMITED)
+        val collector = uploadScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            transport.updates.collect { u ->
+                when (u) {
+                    is TdApi.UpdateMessageSendSucceeded -> events.trySend(SendEvent.Succeeded(u.oldMessageId, u.message))
+                    is TdApi.UpdateMessageSendFailed -> events.trySend(
+                        SendEvent.Failed(u.oldMessageId, TdError(u.error?.code ?: -1, u.error?.message ?: "Message send failed")),
+                    )
+                    else -> Unit
+                }
+            }
+        }
+        var pendingId = 0L
+        var confirmed = false
+        try {
+            val forwarded = transport.sendRequest(
+                TdApi.ForwardMessages().also {
+                    it.chatId = privateChannel
+                    it.fromChatId = file.channelId
+                    it.messageIds = longArrayOf(file.messageId)
+                    it.sendCopy = true
+                    it.removeCaption = true // Private items carry no caption (name, date and hash stay out)
+                },
+            )
+            // The entry is null when Telegram refused to copy this message.
+            val sent = forwarded.messages?.firstOrNull()?.takeIf { it.id != 0L }
+                ?: throw TdError(-1, "Telegram could not copy the file", UiText.of(R.string.move_not_confirmed))
+            pendingId = sent.id
+            val finished = withTimeoutOrNull(MOVE_CONFIRM_TIMEOUT_MS) {
+                var done = false
+                while (!done) {
+                    val event = events.receive()
+                    if (event.oldMessageId != pendingId) continue
+                    when (event) {
+                        is SendEvent.Failed -> throw event.error
+                        is SendEvent.Aborted -> throw event.error
+                        is SendEvent.Succeeded -> done = true
+                    }
+                }
+                true
+            }
+            if (finished == null) {
+                throw TdError(-1, "Telegram did not confirm the move in time", UiText.of(R.string.move_not_confirmed))
+            }
+            confirmed = true
+        } catch (e: Throwable) {
+            if (!confirmed && pendingId != 0L) {
+                withContext(NonCancellable) { deleteMessageIdsQuietly(privateChannel, longArrayOf(pendingId)) }
+            }
+            throw e
+        } finally {
+            collector.cancel()
+            events.close()
+        }
+    }
+
+    /** Slow fallback for [moveToPrivate]: download the file, send it to Private, wait for confirmation. */
+    private suspend fun moveToPrivateByReupload(file: TelegramFile, onProgress: ((Int) -> Unit)?) {
+        val source = File(fetchForViewing(file, onProgress))
+        val dir = File(context.cacheDir, "uploads/${UUID.randomUUID()}").apply { mkdirs() }
+        try {
+            val copy = File(dir, FileNames.sanitize(file.fileName))
+            withContext(Dispatchers.IO) {
+                source.inputStream().use { src -> copy.outputStream().use { dst -> copyWithCancellation(src, dst) } }
+            }
+            sendFileToPrivateChannel(copy, file.mimeType, onProgress)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /** Last-modified time of [uri] in milliseconds (0 when the provider does not say). Part of the ledger identity. */
+    private fun queryModifiedMillis(uri: Uri): Long {
+        try {
+            context.contentResolver.query(
+                uri, arrayOf(android.provider.MediaStore.MediaColumns.DATE_MODIFIED), null, null, null,
+            )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) return c.getLong(0) * 1000L }
+        } catch (ignored: Exception) {
+        }
+        try {
+            context.contentResolver.query(
+                uri, arrayOf(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null,
+            )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) return c.getLong(0) }
+        } catch (ignored: Exception) {
+        }
+        return 0L
+    }
+
     /**
      * Create a private broadcast channel for [category] and remember its chat id.
      * (TDLib: CreateNewSupergroupChat with isChannel = true returns the chat.)
@@ -1288,8 +1579,7 @@ class TelegramRepository @Inject constructor(
         val t0 = SystemClock.elapsedRealtime()
         val (pickedName, mime) = withContext(Dispatchers.IO) {
             val name = queryDisplayName(fileUri)
-            val m = context.contentResolver.getType(fileUri) ?: "application/octet-stream"
-            name to m
+            name to resolveMime(fileUri, name)
         }
         // Refuse early (before any copying) if the file is over Telegram's limit or won't fit on disk.
         checkUploadable(fileUri, pickedName)
@@ -1523,8 +1813,14 @@ class TelegramRepository @Inject constructor(
                     }
                 }
                 FileCategory.VIDEOS -> {
-                    if (mime !in VIDEO_MIMES) return@withContext null
-                    val meta = videoMeta(file) ?: return@withContext null
+                    if (mime !in VIDEO_MIMES) {
+                        Log.w(TAG, "Video sent as a document: type not supported as video (mime=$mime)")
+                        return@withContext null
+                    }
+                    val meta = videoMeta(file) ?: run {
+                        Log.w(TAG, "Video sent as a document: could not read its duration/size (mime=$mime)")
+                        return@withContext null
+                    }
                     MediaPlan(name, mime) { thumb ->
                         TdApi.InputMessageVideo().also { m ->
                             m.video = localFile(file)
@@ -1564,6 +1860,25 @@ class TelegramRepository @Inject constructor(
     }
 
     private class VideoMeta(val durationSec: Int, val width: Int, val height: Int)
+
+    /**
+     * The file's type for deciding photo / video / document. The provider's own answer is used when it is
+     * specific, but document-tree and some MediaStore URIs report nothing or `application/octet-stream`,
+     * and that used to turn real videos into plain documents. In that case (or when the provider names a
+     * non-video type for a known video extension) the type is taken from the file extension instead.
+     */
+    private fun resolveMime(uri: Uri, name: String): String {
+        val reported = try { context.contentResolver.getType(uri)?.lowercase() } catch (e: Exception) { null }
+        val generic = reported == null || reported == "application/octet-stream" || reported == "binary/octet-stream"
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val byExt = if (ext.isEmpty()) null else android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+        return when {
+            reported != null && reported in VIDEO_MIMES -> reported
+            byExt != null && byExt in VIDEO_MIMES -> byExt
+            generic -> byExt ?: "application/octet-stream"
+            else -> reported ?: "application/octet-stream"
+        }
+    }
 
     private fun videoMeta(file: File): VideoMeta? {
         val r = MediaMetadataRetriever()
@@ -1777,6 +2092,7 @@ class TelegramRepository @Inject constructor(
                         if (loadChannelId(cat) == chatId) prefs.edit().remove(cat.name).apply()
                     }
                     if (loadVaultChannelId() == chatId) prefs.edit().remove(VAULT_CHANNEL_KEY).apply()
+                    if (loadPrivateChannelId() == chatId) prefs.edit().remove(PrivateChannel.PREFS_KEY).remove(PrivateChannel.ARCHIVED_KEY).apply()
                 }
             }
             throw e
@@ -2326,6 +2642,7 @@ class TelegramRepository @Inject constructor(
         private const val STREAM_PRIORITY = 32
         private const val STREAM_CHUNK_BYTES = 1L * 1024 * 1024
         private const val VAULT_DISGUISE_MAX_PAGES = 200
+        private const val TAG = "TelegramRepository"
         private const val TAG_VAULT_DISGUISE = "VaultDisguise"
         private const val VAULT_BACKUP_MAX_BYTES = 64L * 1024 * 1024 + 32_768L
         private val VAULT_REMOTE_NAME_REGEX = Regex("^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.enc|[a-z0-9]{24}(\\.enc|\\.bin)?)$")
@@ -2338,7 +2655,9 @@ class TelegramRepository @Inject constructor(
         /** Telegram only takes photos up to 10 MB, and only common formats are sent as photos. */
         private const val MAX_PHOTO_BYTES = 10L * 1024 * 1024
         private val PHOTO_MIMES = setOf("image/jpeg", "image/png", "image/webp")
-        private val VIDEO_MIMES = setOf("video/mp4", "video/quicktime", "video/3gpp")
+        private val VIDEO_MIMES = setOf(
+            "video/mp4", "video/quicktime", "video/3gpp", "video/3gpp2", "video/x-m4v", "video/webm", "video/x-matroska",
+        )
         /** Telegram's per-file limits: 4000 / 8000 parts of 512 KiB. */
         private const val UPLOAD_LIMIT = 2000L * 1024 * 1024
         private const val PREMIUM_UPLOAD_LIMIT = 4000L * 1024 * 1024

@@ -5,6 +5,12 @@ import com.example.telegramstorage.api.TdTransport
 import com.example.telegramstorage.api.TdlibClient
 import com.example.telegramstorage.data.AppDatabase
 import com.example.telegramstorage.data.EncryptedDatabase
+import com.example.telegramstorage.data.PrivateHistorySource
+import com.example.telegramstorage.data.PrivateIndexDao
+import com.example.telegramstorage.data.PrivateSentLedgerDao
+import com.example.telegramstorage.scan.NudeNetLabeler
+import com.example.telegramstorage.scan.PrivateLabeler
+import com.example.telegramstorage.upload.PrivateUploader
 import com.example.telegramstorage.data.TelegramRepository
 import com.example.telegramstorage.release.LibraryMetadataStore
 import com.example.telegramstorage.release.RecycleBinStore
@@ -42,9 +48,23 @@ object AppModule {
         @ApplicationContext context: Context,
         releaseMetadata: LibraryMetadataStore,
         recycleBin: RecycleBinStore,
+        privateUploader: PrivateUploader,
+        privateLabeler: PrivateLabeler,
     ): TelegramRepository {
-        return TelegramRepository(database, transport, context, releaseMetadata, recycleBin)
+        return TelegramRepository(database, transport, context, releaseMetadata, recycleBin, privateUploader, privateLabeler)
     }
+
+    @Provides
+    fun providePrivateLabeler(impl: NudeNetLabeler): PrivateLabeler = impl
+
+    @Provides
+    fun providePrivateIndexDao(database: AppDatabase): PrivateIndexDao = database.privateIndexDao()
+
+    @Provides
+    fun providePrivateSentLedgerDao(database: AppDatabase): PrivateSentLedgerDao = database.privateSentLedgerDao()
+
+    @Provides
+    fun providePrivateHistorySource(repository: TelegramRepository): PrivateHistorySource = repository.privateHistory()
 
     @Provides
     @Singleton

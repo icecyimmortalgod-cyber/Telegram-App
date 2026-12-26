@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upload_dest_title">Where should it go?</string>
+    <string name="upload_dest_hint">Pick one. Private and Vault are different places and cannot be combined.</string>
+    <string name="upload_dest_normal">Your folders</string>
+    <string name="upload_dest_normal_sub">Saved in Telegram, shown in Images, Videos, PDFs and Docs</string>
+    <string name="upload_dest_private">Private space</string>
+    <string name="upload_dest_private_sub">Hidden from your main folders</string>
+    <string name="upload_dest_vault">Encrypted vault</string>
+    <string name="upload_dest_vault_sub">Encrypted on this phone first, opened with your passphrase</string>
+</resources>

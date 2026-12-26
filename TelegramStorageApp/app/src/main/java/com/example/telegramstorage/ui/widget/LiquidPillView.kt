@@ -48,7 +48,7 @@ class LiquidPillView @JvmOverloads constructor(
     private val ridgeColor = context.getColor(R.color.v2_secondary)
     private val fillHigh = ColorUtils.blendARGB(fillLow, ridgeColor, 0.4f)
     private val track = context.getColor(R.color.v2_sunken)
-    private val edgeColor = context.getColor(R.color.glass_edge)
+    private val edgeColor = context.getColor(R.color.v2_glass_edge)
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ColorUtils.setAlphaComponent(track, 0x99) }
     private val sheenTrackPaint = Paint(Paint.ANTI_ALIAS_FLAG)

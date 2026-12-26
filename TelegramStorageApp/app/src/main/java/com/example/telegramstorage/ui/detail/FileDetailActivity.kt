@@ -64,6 +64,8 @@ class FileDetailActivity : AppCompatActivity() {
     lateinit var repository: TelegramRepository
     @Inject
     lateinit var thumbnailLoader: ThumbnailLoader
+    @Inject
+    lateinit var vaultKeyManager: com.example.telegramstorage.vault.VaultKeyManager
 
     private var file: TelegramFile? = null
     private var downloadedPath: String? = null
@@ -230,17 +232,106 @@ class FileDetailActivity : AppCompatActivity() {
         popup.menuInflater.inflate(R.menu.recent_item_menu, popup.menu)
         popup.menu.findItem(R.id.action_keep).setTitle(if (f.keepForever) R.string.recent_unkeep else R.string.selection_keep)
         popup.menu.removeItem(R.id.action_favourite) // the star in the header does this here
+        popup.menu.add(0, R.id.action_move_private, 100, R.string.move_private_action)
+        popup.menu.add(0, R.id.action_move_vault, 101, R.string.move_vault_action)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_download -> download(openAfter = false)
                 R.id.action_share_file -> shareFile(f)
                 R.id.action_keep -> toggleKeep(f)
                 R.id.action_delete -> trashWithUndo(f)
+                R.id.action_move_private -> confirmMoveToPrivate(f)
+                R.id.action_move_vault -> startMoveToVault(f)
                 else -> return@setOnMenuItemClickListener false
             }
             true
         }
         popup.show()
+    }
+
+    /** Asks once: the normal copy is deleted for good (not trashed) after the Private copy is confirmed. */
+    private fun confirmMoveToPrivate(f: TelegramFile) {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.move_private_title)
+            .setMessage(R.string.move_private_message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.move_private_confirm) { _, _ -> moveToPrivate(f) }
+            .show()
+    }
+
+    private fun moveToPrivate(f: TelegramFile) {
+        setBusy(true)
+        // Generic text only: no file name in the toast or the undo bar.
+        lifecycleScope.launch {
+            try {
+                repository.moveToPrivate(f)
+                Toast.makeText(applicationContext, R.string.move_private_done, Toast.LENGTH_LONG).show()
+                finish() // the row is gone from the list; Room invalidates the paged query
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setBusy(false)
+                Toast.makeText(this@FileDetailActivity, e.displayText().resolve(this@FileDetailActivity), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    // ---- Move to Vault ---------------------------------------------------------------------------
+
+    private var vaultMoveTarget: TelegramFile? = null
+
+    private val vaultGateLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+        val target = vaultMoveTarget
+        vaultMoveTarget = null
+        if (result.resultCode == RESULT_OK && target != null &&
+            vaultKeyManager.state.value == com.example.telegramstorage.vault.VaultLockState.UNLOCKED
+        ) {
+            moveToVault(target)
+        }
+    }
+
+    /** Needs an unlocked Vault: set it up or unlock it first, then continue with the same file. */
+    private fun startMoveToVault(f: TelegramFile) {
+        vaultMoveTarget = f
+        when (vaultKeyManager.state.value) {
+            com.example.telegramstorage.vault.VaultLockState.UNLOCKED -> {
+                vaultMoveTarget = null
+                moveToVault(f)
+            }
+            com.example.telegramstorage.vault.VaultLockState.NOT_SET_UP ->
+                vaultGateLauncher.launch(com.example.telegramstorage.vault.VaultRoutes.setup(this))
+            else -> vaultGateLauncher.launch(com.example.telegramstorage.vault.VaultRoutes.unlock(this))
+        }
+    }
+
+    /**
+     * Download, encrypt into the Vault, then delete the normal copy. The normal copy goes only after
+     * the Vault upload returned, so a failure before that leaves the file where it was. If only the
+     * final delete fails the file is in both places: the message says so and the normal copy can be
+     * trashed by hand.
+     */
+    private fun moveToVault(f: TelegramFile) {
+        setBusy(true)
+        lifecycleScope.launch {
+            var inVault = false
+            try {
+                val path = repository.fetchForViewing(f)
+                com.example.telegramstorage.ui.vault.browser.moveExistingFileIntoVault(
+                    applicationContext, Uri.fromFile(java.io.File(path)), f.category, f.fileName, hideOriginal = false,
+                )
+                inVault = true
+                repository.deleteFiles(listOf(f))
+                Toast.makeText(applicationContext, R.string.move_vault_done, Toast.LENGTH_LONG).show()
+                finish()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setBusy(false)
+                val reason = e.displayText().resolve(this@FileDetailActivity)
+                val text = if (inVault) getString(R.string.move_vault_delete_failed, reason) else reason
+                Toast.makeText(this@FileDetailActivity, text, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun toggleKeep(f: TelegramFile) {
@@ -527,7 +618,7 @@ class FileDetailActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 maxLines = 1
                 setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
-                setTextAppearance(R.style.Text_Tile)
+                setTextAppearance(R.style.V2_Text_Tile)
                 textSize = 12f
                 setBackgroundResource(if (ok) R.drawable.bg_detail_chip_ok else R.drawable.bg_detail_chip)
                 setTextColor(getColor(if (ok) R.color.detail_ok_text else R.color.detail_text))

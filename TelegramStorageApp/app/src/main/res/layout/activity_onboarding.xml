@@ -97,7 +97,7 @@
                 android:stateListAnimator="@null"
                 android:textAllCaps="false"
                 android:textColor="@color/onboarding_bg"
-                android:textSize="16sp"
+                android:textSize="@dimen/v2_text_body"
                 android:text="@string/onboarding_arrow" />
         </FrameLayout>
     </FrameLayout>

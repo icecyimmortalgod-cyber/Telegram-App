@@ -23,7 +23,7 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@android:color/transparent"
         app:title="@string/storage_title"
-        app:titleTextColor="@color/on_surface" />
+        app:titleTextColor="@color/v2_text" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -41,7 +41,7 @@
             android:orientation="vertical">
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/App.Card"
+                style="@style/V2.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp">
@@ -74,15 +74,15 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/storage_in_telegram"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
+                                android:textColor="@color/v2_muted"
+                                android:textSize="@dimen/v2_text_label" />
 
                             <TextView
                                 android:id="@+id/donutTotal"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/instrument_serif"
-                                android:textColor="@color/on_surface"
+                                android:textColor="@color/v2_text"
                                 android:textSize="36sp" />
                         </LinearLayout>
                     </FrameLayout>
@@ -92,8 +92,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp"
+                        android:textColor="@color/v2_muted"
+                        android:textSize="@dimen/v2_text_label"
                         tools:text="Total: 3.2 GB (410 files)" />
 
                     <TextView
@@ -102,8 +102,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="@string/empty_title"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp"
+                        android:textColor="@color/v2_muted"
+                        android:textSize="@dimen/v2_text_label"
                         android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -113,7 +113,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="@string/storage_by_type"
-                android:textAppearance="@style/Text.Section" />
+                android:textAppearance="@style/V2.Text.Section" />
 
             <LinearLayout
                 android:id="@+id/categoryList"
@@ -123,7 +123,7 @@
                 android:orientation="vertical" />
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/App.Card"
+                style="@style/V2.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp">
@@ -138,8 +138,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="0dp"
                         android:text="@string/storage_on_phone"
-                        android:textColor="@color/on_surface"
-                        android:textSize="16sp"
+                        android:textColor="@color/v2_text"
+                        android:textSize="@dimen/v2_text_body"
                         android:textStyle="bold"
                         />
                     <TextView
@@ -147,8 +147,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="@color/on_surface"
-                        android:textSize="15sp"
+                        android:textColor="@color/v2_text"
+                        android:textSize="@dimen/v2_text_body"
                         tools:text="Preview cache: 18 MB"
                         />
                     <TextView
@@ -156,12 +156,12 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="@string/settings_previews_desc"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp"
+                        android:textColor="@color/v2_muted"
+                        android:textSize="@dimen/v2_text_label"
                         />
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/clearCacheButton"
-                        style="@style/App.Button.Tonal"
+                        style="@style/V2.Button.Tonal"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
@@ -170,7 +170,7 @@
             </com.google.android.material.card.MaterialCardView>
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/freeUpCard"
-                style="@style/App.Card"
+                style="@style/V2.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp">
@@ -184,8 +184,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/free_up_title"
-                        android:textColor="@color/on_surface"
-                        android:textSize="16sp"
+                        android:textColor="@color/v2_text"
+                        android:textSize="@dimen/v2_text_body"
                         android:textStyle="bold" />
                     <TextView
                         android:id="@+id/freeUpText"
@@ -193,11 +193,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="@string/free_up_checking"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
+                        android:textColor="@color/v2_muted"
+                        android:textSize="@dimen/v2_text_label" />
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/freeUpButton"
-                        style="@style/App.Button.Tonal"
+                        style="@style/V2.Button.Tonal"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
@@ -210,10 +210,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="@string/storage_tidy_up"
-                android:textAppearance="@style/Text.Section" />
+                android:textAppearance="@style/V2.Text.Section" />
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/App.Card"
+                style="@style/V2.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp">
@@ -248,15 +248,15 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/cleanup_title"
-                                android:textColor="@color/on_surface"
-                                android:textSize="15sp" />
+                                android:textColor="@color/v2_text"
+                                android:textSize="@dimen/v2_text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/cleanup_card_desc"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
+                                android:textColor="@color/v2_muted"
+                                android:textSize="@dimen/v2_text_label" />
                         </LinearLayout>
 
                         <ImageView
@@ -265,13 +265,13 @@
                             android:layout_marginStart="12dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_chevron_right_v2"
-                            app:tint="@color/text_secondary" />
+                            app:tint="@color/v2_muted" />
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/glass_edge" />
+                        android:background="@color/v2_glass_edge" />
 
                     <LinearLayout
                         android:id="@+id/sourcesButton"
@@ -296,15 +296,15 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/sources_title"
-                                android:textColor="@color/on_surface"
-                                android:textSize="15sp" />
+                                android:textColor="@color/v2_text"
+                                android:textSize="@dimen/v2_text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/sources_card_desc"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
+                                android:textColor="@color/v2_muted"
+                                android:textSize="@dimen/v2_text_label" />
                         </LinearLayout>
 
                         <ImageView
@@ -313,13 +313,13 @@
                             android:layout_marginStart="12dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_chevron_right_v2"
-                            app:tint="@color/text_secondary" />
+                            app:tint="@color/v2_muted" />
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/glass_edge" />
+                        android:background="@color/v2_glass_edge" />
 
                     <LinearLayout
                         android:id="@+id/backupHealthButton"
@@ -344,15 +344,15 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/health_title"
-                                android:textColor="@color/on_surface"
-                                android:textSize="15sp" />
+                                android:textColor="@color/v2_text"
+                                android:textSize="@dimen/v2_text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/health_card_desc"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
+                                android:textColor="@color/v2_muted"
+                                android:textSize="@dimen/v2_text_label" />
                         </LinearLayout>
 
                         <ImageView
@@ -361,13 +361,13 @@
                             android:layout_marginStart="12dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_chevron_right_v2"
-                            app:tint="@color/text_secondary" />
+                            app:tint="@color/v2_muted" />
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/glass_edge" />
+                        android:background="@color/v2_glass_edge" />
 
                     <LinearLayout
                         android:id="@+id/safeShareButton"
@@ -392,15 +392,15 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/safe_share_title"
-                                android:textColor="@color/on_surface"
-                                android:textSize="15sp" />
+                                android:textColor="@color/v2_text"
+                                android:textSize="@dimen/v2_text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/safe_share_card_desc"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
+                                android:textColor="@color/v2_muted"
+                                android:textSize="@dimen/v2_text_label" />
                         </LinearLayout>
 
                         <ImageView
@@ -409,13 +409,13 @@
                             android:layout_marginStart="12dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_chevron_right_v2"
-                            app:tint="@color/text_secondary" />
+                            app:tint="@color/v2_muted" />
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/glass_edge" />
+                        android:background="@color/v2_glass_edge" />
 
                     <LinearLayout
                         android:id="@+id/trashButton"
@@ -440,15 +440,15 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/trash_title"
-                                android:textColor="@color/on_surface"
-                                android:textSize="15sp" />
+                                android:textColor="@color/v2_text"
+                                android:textSize="@dimen/v2_text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/trash_card_desc"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="13sp" />
+                                android:textColor="@color/v2_muted"
+                                android:textSize="@dimen/v2_text_label" />
                         </LinearLayout>
 
                         <ImageView
@@ -457,7 +457,7 @@
                             android:layout_marginStart="12dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_chevron_right_v2"
-                            app:tint="@color/text_secondary" />
+                            app:tint="@color/v2_muted" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="vault_d_tries_left">
+        <item quantity="one">%d try left before a wait.</item>
+        <item quantity="other">%d tries left before a wait.</item>
+    </plurals>
+    <string name="vault_d_next_try_waits">The next wrong try starts a wait.</string>
+</resources>

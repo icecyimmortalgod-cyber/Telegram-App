@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="private_results_header">Private</string>
+    <item name="private_row_thumb" type="id" />
+    <item name="private_row_date" type="id" />
+</resources>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="move_private_action">Move to Private</string>
+    <string name="move_private_title">Move to Private?</string>
+    <string name="move_private_message">This file is sent to your Private channel in Telegram. Once Telegram confirms it, the normal copy is deleted from the app and from its channel, and it can no longer be opened in this app. Keep your own copy of anything you cannot lose.</string>
+    <string name="move_private_confirm">Move</string>
+    <string name="move_private_done">Moved to Private</string>
+    <string name="remove_phone_option">Remove from phone after upload</string>
+    <string name="remove_phone_unsupported">Needs Android 11 or newer</string>
+    <string name="remove_phone_title">Remove from this phone?</string>
+    <plurals name="remove_phone_message">
+        <item quantity="one">%1$d private file was uploaded. Remove the copy on this phone? Android will ask you to confirm.</item>
+        <item quantity="other">%1$d private files were uploaded. Remove the copies on this phone? Android will ask you to confirm.</item>
+    </plurals>
+    <string name="remove_phone_keep">Keep them</string>
+    <string name="remove_phone_confirm">Remove</string>
+    <string name="move_vault_action">Move to Vault</string>
+    <string name="move_vault_done">Moved to Vault</string>
+    <string name="move_vault_delete_failed">Saved in the Vault, but the normal copy could not be deleted: %1$s. Move it to the trash yourself.</string>
+    <string name="offline_save_action">Save offline copy</string>
+    <string name="private_filter_any">All types</string>
+    <string name="private_filter_videos">Videos</string>
+    <string name="private_filter_photos">Photos</string>
+    <string name="private_range_any">Any time</string>
+    <string name="private_range_day">Last 24 hours</string>
+    <string name="private_range_week">Last 7 days</string>
+    <string name="private_range_month">Last 30 days</string>
+    <string name="offline_wipe_action">Wipe all offline copies</string>
+    <string name="offline_wipe_confirm">Delete every offline copy this app saved? The files in your Vault stay.</string>
+    <string name="offline_wiped">Offline copies deleted: %1$d</string>
+    <string name="offline_delete_action">Delete</string>
+    <string name="offline_saving">Saving an encrypted copy…</string>
+    <string name="offline_saved">Offline copy saved. Keep it with your recovery code. It cannot be opened without your passphrase.</string>
+    <string name="offline_save_failed">Could not save the offline copy: %1$s</string>
+    <string name="offline_bring_back">Bring back from offline file</string>
+    <plurals name="offline_brought_back">
+        <item quantity="one">%1$d file brought back into the Vault</item>
+        <item quantity="other">%1$d files brought back into the Vault</item>
+    </plurals>
+    <string name="offline_bring_back_failed">%1$d of %2$d files brought back. Last problem: %3$s</string>
+    <string name="move_private_message_many">The selected files are sent to your Private channel in Telegram one after another. As each one is confirmed by Telegram, its normal copy is deleted from the app and from its channel, and it can no longer be opened in this app. Keep your own copy of anything you cannot lose.</string>
+    <plurals name="selection_moved_private">
+        <item quantity="one">%d file moved to Private</item>
+        <item quantity="other">%d files moved to Private</item>
+    </plurals>
+    <string name="selection_moved_private_partial">%1$d moved to Private, %2$d failed: %3$s</string>
+    <plurals name="selection_moving_private">
+        <item quantity="one">Moving %d file to Private in the background. You can close the app.</item>
+        <item quantity="other">Moving %d files to Private in the background. You can close the app.</item>
+    </plurals>
+    <string name="move_channel_name">Moving to Private</string>
+    <string name="move_notification_title">Moving files to Private</string>
+    <string name="move_notification_starting">Starting…</string>
+    <string name="move_notification_progress">File %1$d of %2$d</string>
+    <string name="move_done_with_failures">%1$d moved to Private, %2$d failed. Open the app and try again.</string>
+    <string name="move_progress_label">Moving to Private: %1$d of %2$d</string>
+</resources>

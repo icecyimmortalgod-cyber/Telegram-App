@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Vault unlock. Lilac badge (Private = lilac everywhere); the fast way in (fingerprint or face) is the main button. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -12,23 +13,30 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <com.example.telegramstorage.ui.main.GlassFolderView
-            android:id="@+id/vault_d_art"
-            android:layout_width="164dp"
-            android:layout_height="wrap_content"
+        <FrameLayout
+            android:layout_width="72dp"
+            android:layout_height="72dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="20dp"
-            android:clickable="false"
-            android:focusable="false"
-            android:importantForAccessibility="no" />
+            android:background="@drawable/bg_lock_badge"
+            android:importantForAccessibility="no">
+
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_line_lock"
+                app:tint="@color/v2_private" />
+        </FrameLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
             android:gravity="center"
             android:text="@string/vault_d_unlock_title"
-            android:textColor="@color/warm_white"
-            android:textSize="26sp"
+            android:textColor="@color/v2_text"
+            android:textSize="@dimen/v2_text_screen"
             android:textStyle="bold" />
 
         <TextView
@@ -37,27 +45,48 @@
             android:layout_marginTop="4dp"
             android:gravity="center"
             android:text="@string/vault_d_unlock_subtitle"
-            android:textColor="@color/cool_grey" />
+            android:textAppearance="@style/V2.Text.Meta" />
 
         <TextView
             android:id="@+id/vault_d_panic_hint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:gravity="center"
             android:text="Panic mode is active. Use your passphrase to unlock."
-            android:textColor="@color/peach_pale"
+            android:textColor="@color/v2_secondary"
             android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/vault_d_biometric_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:minHeight="56dp"
+            android:text="@string/vault_unlock_biometric"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/ic_line_fingerprint"
+            app:iconGravity="textStart" />
+
+        <TextView
+            android:id="@+id/vault_d_or_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/vault_unlock_or_passphrase"
+            android:textAppearance="@style/V2.Text.Meta" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:background="@drawable/bg_glass"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card_private"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="16dp">
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Glass.Field.Secret"
+                style="@style/V2.Field.Secret"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
@@ -70,31 +99,19 @@
                     android:layout_height="wrap_content"
                     android:importantForAutofill="no"
                     android:inputType="textPassword|textNoSuggestions"
-                    android:textColor="@color/warm_white"
-                    android:textSize="16sp" />
+                    android:textColor="@color/v2_text"
+                    android:textSize="@dimen/v2_text_body" />
             </com.google.android.material.textfield.TextInputLayout>
 
-        <Button
-            android:id="@+id/vault_d_passphrase_button"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/bg_cta"
-            android:minHeight="60dp"
-            android:textColor="@color/cta_text"
-            app:backgroundTint="@null"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/vault_d_unlock_button" />
-
-        <Button
-            android:id="@+id/vault_d_biometric_button"
-            style="?attr/borderlessButtonStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="Unlock with fingerprint / face"
-            android:textAllCaps="false"
-            android:textColor="@color/warm_white" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/vault_d_passphrase_button"
+                style="@style/V2.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="52dp"
+                android:text="@string/vault_d_unlock_button"
+                app:cornerRadius="26dp" />
         </LinearLayout>
 
         <TextView
@@ -103,6 +120,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:accessibilityLiveRegion="polite"
-            android:textColor="@color/error_text" />
+            android:gravity="center"
+            android:textColor="@color/v2_error" />
     </LinearLayout>
 </ScrollView>

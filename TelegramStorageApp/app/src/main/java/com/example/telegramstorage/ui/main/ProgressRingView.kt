@@ -19,11 +19,11 @@ class ProgressRingView @JvmOverloads constructor(
 
     private val stroke = 4f * resources.displayMetrics.density
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = stroke; color = themed(R.attr.v2RingTrack, R.color.sky_ring)
+        style = Paint.Style.STROKE; strokeWidth = stroke; color = themed(R.attr.v2RingTrack, R.color.v2_bg)
     }
     private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND
-        color = themed(R.attr.v2RingProgress, R.color.ring_progress)
+        color = themed(R.attr.v2RingProgress, R.color.v2_accent_deep)
     }
     private val box = RectF()
     private var percent = 0
@@ -46,7 +46,7 @@ class ProgressRingView @JvmOverloads constructor(
         this.active = active
         this.percent = percent.coerceIn(0, 100)
         indeterminate = active && (percent < 0 || waiting)
-        arc.color = themed(R.attr.v2RingProgress, R.color.ring_progress)
+        arc.color = themed(R.attr.v2RingProgress, R.color.v2_accent_deep)
         if (indeterminate && isAttachedToWindow) { if (!spinner.isRunning) spinner.start() } else spinner.cancel()
         invalidate()
     }
